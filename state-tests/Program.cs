@@ -506,13 +506,15 @@ Check(NightView(ActorTier.Upper, 6, ActorContractState.Delivered).IsReady &&
     "resolved bookings become available exactly on the threshold, while unusable data is not called pending");
 var actorOptions = new[] { new ActorOption("vacation", 225), new ActorOption("dream", 150),
     new ActorOption("food", 250) };
-var actorBooking = ActorContract.Start(Guid.NewGuid(), ActorTier.Upper, 4, 0, 100, true, true, false, actorOptions)!;
+var actorBooking = ActorContract.Start(Guid.NewGuid(), ActorTier.Upper, 4, 0, 50, true, true, false, actorOptions)!;
 Check(ActorContract.MayUnlock(ActorTier.Upper, true, false, false) &&
       !ActorContract.MayUnlock(ActorTier.Dark, true, false, false) && ActorContract.MayUnlock(ActorTier.Dark, true, true, false) &&
       actorBooking.Due == 5 && actorBooking.Options.Select(o => o.QuoteFor(Array.Empty<string>())).SequenceEqual(new[] {94, 75, 113}),
       "actor service dependency and next-day fixed three-option quotes");
-Check(ActorContract.Start(Guid.NewGuid(), ActorTier.Upper, 4, 0, 99, true, true, false, actorOptions) == null &&
-      ActorContract.Start(Guid.NewGuid(), ActorTier.Dark, 4, 2, 300, true, true, false, actorOptions) == null &&
+Check(ActorContract.Start(Guid.NewGuid(), ActorTier.Upper, 4, 0, 49, true, true, false, actorOptions) == null &&
+      ActorContract.Start(Guid.NewGuid(), ActorTier.Dark, 4, 2, 200, true, true, false, actorOptions) == null &&
+      ActorContract.Start(Guid.NewGuid(), ActorTier.Dark, 7, 0, 199, true, true, false, actorOptions) == null &&
+      ActorContract.Start(Guid.NewGuid(), ActorTier.Dark, 7, 0, 200, true, true, false, actorOptions) != null &&
       ActorContract.Start(Guid.NewGuid(), ActorTier.Upper, 4, 0, 100, true, true, false,
           new[] {actorOptions[0], actorOptions[0], actorOptions[1]}) == null,
       "actor booking cannot bypass credits, minimum tier interval or unique options");

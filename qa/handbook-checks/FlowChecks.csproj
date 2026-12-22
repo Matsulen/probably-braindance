@@ -18,4 +18,5 @@
     <Compile Include="$(ModRoot)/BraindanceSpecialization.cs;$(ModRoot)/StarterTapeRules.cs;$(ModRoot)/BuybackRules.cs" />
     <Compile Include="$(ModRoot)/CopyRules.cs;$(ModRoot)/TapeComplexity.cs;$(ModRoot)/TapeMarketRules.cs;$(ModRoot)/ConfirmedThemeRules.cs" />
   </ItemGroup>
+  <ItemGroup><Compile Include="$(ModRoot)/Tape.cs;$(ModRoot)/TapeCodec.cs" /></ItemGroup>
 </Project>

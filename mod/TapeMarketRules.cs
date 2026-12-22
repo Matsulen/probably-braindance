@@ -92,7 +92,7 @@ namespace BraindanceExpansion
                 _ => ExpandedTraits.EditValue(edit)
             };
 
-        private static int Subtotal(Tape tape)
+        internal static int CalculateSubtotal(Tape tape)
         {
             var content = tape.Content;
             int value = PrimaryContribution(tape);
@@ -107,30 +107,30 @@ namespace BraindanceExpansion
         }
 
         internal static int ExplicitDiscountContribution(Tape tape) => !tape.Content.HasExplicitAdvertising ? 0 :
-            FinishedValue(tape) - Math.Max(MinimumPrice, Subtotal(tape));
+            tape.FinishedValue() - Math.Max(MinimumPrice, tape.Subtotal());
 
         internal static int Baseline(Tape tape)
         {
-            int value = FinishedValue(tape);
+            int value = tape.FinishedValue();
             if (tape.Role == TapeRole.Raw) return Percent(value, 50);
             return IsCopy(tape) ? Percent(value, CopyPercent) : value;
         }
 
         // Rebuild the value from recorded content. Item features, market changes, the rental
         // sticker and any earlier discount on the physical carrier must not feed back into it.
-        internal static int CopyWorkValue(Tape tape) => FinishedValue(tape);
+        internal static int CopyWorkValue(Tape tape) => tape.FinishedValue();
 
         internal static int CopyContribution(Tape tape)
         {
             if (!IsCopy(tape)) return 0;
-            int full = FinishedValue(tape);
+            int full = tape.FinishedValue();
             return Percent(full, CopyPercent) - full;
         }
 
-        private static int FinishedValue(Tape tape)
+        internal static int CalculateFinishedValue(Tape tape)
         {
             if (tape.Content.Release == CinemaRelease.Gold) return CinemaRelease.GoldPrice;
-            int value = Subtotal(tape);
+            int value = tape.Subtotal();
             if (tape.Content.HasExplicitAdvertising) return Math.Max(MinimumPrice, Percent(value, ExplicitAdPercent));
             return tape.Content.RecordedPrimaryBase.HasValue ? Math.Max(MinimumPrice, value) : value;
         }

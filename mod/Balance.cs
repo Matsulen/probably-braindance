@@ -7,6 +7,7 @@ namespace BraindanceExpansion
     internal static class Balance
     {
         private static IReadOnlyDictionary<string, int> values = new Dictionary<string, int>(StringComparer.Ordinal);
+        internal static object Revision { get; private set; } = new object();
         private static Action<string>? warn;
         private static readonly HashSet<string> warned = new HashSet<string>(StringComparer.Ordinal);
 
@@ -15,6 +16,7 @@ namespace BraindanceExpansion
             warn = warning;
             warned.Clear();
             values = Parse(text, warning);
+            Revision = new object();
         }
 
         internal static IReadOnlyDictionary<string, int> Parse(string? text, Action<string>? warning = null)

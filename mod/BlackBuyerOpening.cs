@@ -6,6 +6,12 @@ namespace BraindanceExpansion
     {
         private const string Key = "black_buyer_opening_v1";
         private static bool enabled;
+        internal static bool IsUnlocked =>
+#if BRAINDANCE_ACTORS
+            ActorAppointments.DarkUnlocked;
+#else
+            false;
+#endif
 
         internal static void Enable()
         {
@@ -29,7 +35,7 @@ namespace BraindanceExpansion
             runId = "";
             day = 0;
             if (!enabled || !PlayerStore.HasInstance || StoreStation.Instance == null ||
-                !CashOnlyEditorService.EditorUnlocked) return false;
+                !IsUnlocked) return false;
             store = PlayerStore.Instance;
             runId = store.runID;
             day = StoreStation.GetDayCounter();
@@ -105,7 +111,7 @@ namespace BraindanceExpansion
             var store = PlayerStore.Instance;
             int day = StoreStation.Instance == null ? 0 : StoreStation.GetDayCounter();
             var runId = store.runID;
-            bool unlocked = CashOnlyEditorService.EditorUnlocked;
+            bool unlocked = IsUnlocked;
             if (!TryRead(out var prior)) return "unreadable";
             var next = BlackBuyerOdds.ForOpening(prior, unlocked, day);
             int roll = string.IsNullOrWhiteSpace(runId) || day <= 0 ? -1 : BlackBuyerOdds.StableRoll(runId, day);

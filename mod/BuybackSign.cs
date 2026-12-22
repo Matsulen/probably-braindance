@@ -196,39 +196,13 @@ namespace BraindanceExpansion
         private static bool IsGuest(StoreClient? client) => client != null &&
             client.sourceModId == ExpansionMod.Id && BuybackRules.IsSignGuest(client.identifier);
 
-        private static string? DailyStatusKey(int day)
+        private static bool AlreadyInvited(int day)
         {
             var store = PlayerStore.Instance;
-            if (IsGuest(store.currentClientInstance?.GetClientBlueprint()) ||
-                (day > 0 && ModHelper.GetModDataInt(ExpansionMod.Id, LastVisitKey, 0) == day))
-                return "buyback_sign_status_visited";
-            if (store.storeClientManager?.GetClientStack()?.Exists(IsGuest) == true)
-                return "buyback_sign_status_queued";
-            return day == missedDay ? "buyback_sign_status_missed" : null;
-        }
-
-        private static bool AlreadyInvited(int day) => DailyStatusKey(day) != null;
-
-        // Status lines belong to the UI, never to the native invitation/odds list.
-        [HarmonyPatch(typeof(ClienteleUIManager), nameof(ClienteleUIManager.RefreshUI))]
-        private static class ClienteleSignStatusPatch
-        {
-            private static void Postfix(UnityEngine.GameObject ___panel, TMPro.TextMeshProUGUI ___normalCustomerTMP)
-            {
-                if (!enabled || !PlayerStore.HasInstance || StoreStation.Instance == null ||
-                    ___panel == null || !___panel.activeSelf || ___normalCustomerTMP == null) return;
-
-                string? key = DailyStatusKey(StoreStation.GetDayCounter());
-                if (key == null && !HasDisplayedSign() &&
-                    ContainsSign(EmporiumEntry.Instance?.GetAllOwnedItems(false, false), ownedOnly: true))
-                    key = "buyback_sign_status_inactive";
-                if (key == null) return;
-
-                string status = ExpansionMod.L(key);
-                if (string.IsNullOrWhiteSpace(status) || status == key) return;
-                string previous = ___normalCustomerTMP.text;
-                ___normalCustomerTMP.text = string.IsNullOrEmpty(previous) ? status : previous.TrimEnd() + "\n" + status;
-            }
+            return day == missedDay ||
+                (day > 0 && ModHelper.GetModDataInt(ExpansionMod.Id, LastVisitKey, 0) == day) ||
+                IsGuest(store.currentClientInstance?.GetClientBlueprint()) ||
+                store.storeClientManager?.GetClientStack()?.Exists(IsGuest) == true;
         }
 
         private static void RecordArrival()

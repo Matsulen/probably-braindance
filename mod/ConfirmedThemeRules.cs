@@ -43,10 +43,17 @@ namespace BraindanceExpansion
         internal bool MatchesBase(int value) => Valid() && (Step == 0 ? value == FixedBase :
             value >= Min && value <= Max && (value - Min) % Step == 0);
 
-        internal Tape? CreateRaw(Guid physical, int complexity, int originalBase, string extraIds = "", bool special = false, bool previouslyRecorded = false)
+        internal Tape? CreateRaw(Guid physical, int complexity, int originalBase, string extraIds = "", bool special = false, bool previouslyRecorded = false) =>
+            CreateRawWithFaults(physical, complexity, originalBase, extraIds, special, previouslyRecorded, RecordingContent.Noise);
+
+        internal Tape? CreateCleanActorRaw(Guid physical, int complexity, int originalBase, string extraIds, bool special) =>
+            LegalOrdinary ? CreateRawWithFaults(physical, complexity, originalBase, extraIds, special, true, "") : null;
+
+        private Tape? CreateRawWithFaults(Guid physical, int complexity, int originalBase, string extraIds,
+            bool special, bool previouslyRecorded, string faults)
         {
             if (previouslyRecorded ? originalBase < 100 || originalBase > 1000000 : !MatchesBase(originalBase)) return null;
-            var data = RecordingContent.Read(Id, extraIds, RecordingContent.Noise, EditKind.None, IsBlack, special,
+            var data = RecordingContent.Read(Id, extraIds, faults, EditKind.None, IsBlack, special,
                 originalBase, OriginalContrabandLevel);
             return data == null ? null : Tape.Raw(physical, complexity, data);
         }
@@ -121,11 +128,18 @@ namespace BraindanceExpansion
             return true;
         }
 
+        internal static int StandardActorQuotePercent => Balance.Int("actors.quote_percent", 75, 1, 1000,
+            "暗网演员和旧上层区订单的片酬占粗剪估值的百分比（%）。");
+        internal static int UpperActorQuotePercent => Balance.Int("actors.upper_quote_percent", 60, 1, 1000,
+            "新上层区订单的片酬占按带噪音估算的粗剪估值的百分比（%）；预约时锁定。");
+
+        internal static int ActorQuote(int finishedValue) => ActorQuoteAtPercent(finishedValue, StandardActorQuotePercent);
+
         // Currency is whole credits. A positive half-credit rounds away from zero.
-        internal static int ActorQuote(int finishedValue)
+        internal static int ActorQuoteAtPercent(int finishedValue, int percent)
         {
             if (finishedValue < 0) throw new ArgumentOutOfRangeException(nameof(finishedValue));
-            return checked((int)(((long)finishedValue * Balance.Int("actors.quote_percent", 75, 1, 1000, "上层区与暗网演员片酬占粗剪后成品估值的百分比（%）") + 50) / 100));
+            return checked((int)(((long)finishedValue * percent + 50) / 100));
         }
     }
 }

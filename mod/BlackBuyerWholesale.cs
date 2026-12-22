@@ -110,13 +110,32 @@ namespace BraindanceExpansion
             return index >= 0 && code[index].opcode == (isStatic ? OpCodes.Call : OpCodes.Callvirt) ? index : -1;
         }
 
+        private static int FindCashierDisplayTotal(List<CodeInstruction> code)
+        {
+            int index = Unique(code, step => step.operand is MethodInfo method && method.Name == "DisplayTotal" &&
+                method.DeclaringType?.FullName == "BetterCashier.CashierPricePass" &&
+                method.DeclaringType.Assembly.GetName().Name == "BetterCashier");
+            return index >= 0 && code[index].operand is MethodInfo call &&
+                call.GetParameters() is ParameterInfo[] args && args.Length == 1 &&
+                args[0].ParameterType == typeof(List<GameItem>) ? UniqueCall(code, call, typeof(int), true) : -1;
+        }
+
         private static IEnumerable<CodeInstruction> PatchQuote(IEnumerable<CodeInstruction> source, bool tablet)
         {
             var code = source.ToList();
             int list = UniqueCall(code, AccessTools.Method(typeof(NegociationUIManager), "GetSellableBackInvItems",
                 new[] { typeof(StoreClient) }), typeof(List<GameItem>), true);
-            int sum = UniqueCall(code, AccessTools.Method(typeof(NegociationUIManager), "SumNegociatedValue",
-                new[] { typeof(List<GameItem>) }), typeof(int), true);
+            var nativeSum = AccessTools.Method(typeof(NegociationUIManager), "SumNegociatedValue",
+                new[] { typeof(List<GameItem>) });
+            int sum = UniqueCall(code, nativeSum, typeof(int), true);
+            // Better Cashier redirects the same typed sum to its display cache.
+            // Accept only the substitution, not a method with both kinds of sum.
+            if (tablet)
+            {
+                int cashierSum = FindCashierDisplayTotal(code);
+                if (cashierSum >= 0)
+                    sum = nativeSum != null && !code.Any(step => step.Calls(nativeSum)) ? cashierSum : -1;
+            }
             int label = tablet ? Unique(code, step => step.opcode == OpCodes.Ldstr && Equals(step.operand, "ui_nego_total")) : -1;
             bool match = list >= 0 && sum > list && code[sum].blocks.Count == 0 &&
                 (tablet ? MatchesTablet(code, list, sum, label) : sum == list + 1);

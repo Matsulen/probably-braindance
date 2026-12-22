@@ -20,7 +20,6 @@ namespace BraindanceExpansion
         private static readonly Func<StoreClient> BlackFactory = CreateBlack;
         private static readonly Func<StoreClient> DealerFactory = CreateDealer;
         private static bool enabled;
-        private static readonly List<string> Category = new List<string> { NativeCategory.Type };
         private static readonly ConditionalWeakTable<StoreClient, TabletRequest> Requests =
             new ConditionalWeakTable<StoreClient, TabletRequest>();
 
@@ -133,13 +132,13 @@ namespace BraindanceExpansion
         private static class AddBraindanceToNativeRanking
         {
             [HarmonyPriority(Priority.Last)]
-            private static void Postfix(PlayerStore __instance, List<GameItem> __0, List<string> __1,
+            private static void Postfix(List<GameItem> __0, List<string> __1,
                 List<KeyValuePair<string, int>> __result)
             {
                 if (!enabled || showcaseRankingDepth == 0 || __result == null ||
                     !ReferenceEquals(__1, TypeHelper.MAJOR_TYPES_LIST)) return;
                 var qualifying = Qualifying(__0);
-                var score = qualifying.Count == 0 ? 0 : __instance.GetTypesByValue(qualifying, Category).FirstOrDefault().Value;
+                int score = ScoreForForecast(qualifying, item => item.GetNegociatedValue());
                 ShowcaseRanking.MergeCategoryScore(__result, NativeCategory.Type, score);
             }
         }
@@ -165,6 +164,19 @@ namespace BraindanceExpansion
             items.Where(item => item != null && GeneralHelper.IsItemOwned(item) &&
                 (IsPlayer(item) || (IsTape(item) && TapeMarketRules.MayBuy(ExpansionMod.ReadTape(item), false,
                     ContrabandHelper.IsContraband(item))))).ToList();
+
+        private static int ScoreForForecast(List<GameItem> qualifying, Func<GameItem, long> price)
+        {
+            // Match the native ranking price, but don't require the redundant category tag
+            // once the item itself has qualified. Some old or modded items lack the tag.
+            long total = 0;
+            foreach (var item in qualifying)
+            {
+                total += Math.Min(int.MaxValue, Math.Max(0L, price(item)));
+                if (total >= int.MaxValue) return int.MaxValue;
+            }
+            return (int)total;
+        }
 
         private static int DisplayTotal(List<GameItem> qualifying)
         {

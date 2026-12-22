@@ -18,4 +18,5 @@
     <Compile Include="$(ModRoot)/SupplyBalance.cs;$(ModRoot)/PlayerCatalog.cs;$(ModRoot)/TapeComplexity.cs;$(ModRoot)/TapeMarketRules.cs" />
     <Compile Include="$(ModRoot)/EditorCommerceRules.cs;$(ModRoot)/EditorServiceRules.cs;$(ModRoot)/SpriteKeys.cs" />
   </ItemGroup>
+  <ItemGroup><Compile Include="$(ModRoot)/Tape.cs;$(ModRoot)/TapeCodec.cs" /></ItemGroup>
 </Project>

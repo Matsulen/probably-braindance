@@ -1,6 +1,6 @@
 # Braindance Expansion
 
-Source snapshot for version 1.0.3 of the Braindance Expansion mod for Probably Stolen. The Windows game assemblies and artwork are not redistributed in this repository. The playable download is available on [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3858690947).
+Source snapshot for version 1.0.4 of the Braindance Expansion mod for Probably Stolen. The Windows game assemblies and artwork are not redistributed in this repository. The playable download is available on [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3858690947).
 
 ## Build
 

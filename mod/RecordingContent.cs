@@ -141,6 +141,7 @@ namespace BraindanceExpansion
         private const EditKind SupportedEdits = EditKind.Denoise | EditKind.Mosaic | EditKind.Stabilization |
             EditKind.Dolby | EditKind.PremiumEdit | EditKind.ExplicitAdvertising | EditKind.HiddenAdvertising | EditKind.BiancaStyle | ExpandedTraits.Mask;
         private const int MaxEntries = 24;
+        private static readonly IReadOnlyList<string> NoNames = Array.AsReadOnly(Array.Empty<string>());
         internal string PrimaryTheme { get; }
         internal CinemaRelease? Release { get; }
         internal IReadOnlyList<string> ExtraContent { get; }
@@ -165,8 +166,8 @@ namespace BraindanceExpansion
         {
             PrimaryTheme = primary;
             Release = release;
-            ExtraContent = Array.AsReadOnly(extra);
-            Faults = Array.AsReadOnly(faults);
+            ExtraContent = extra.Length == 0 ? NoNames : Array.AsReadOnly(extra);
+            Faults = faults.Length == 0 ? NoNames : Array.AsReadOnly(faults);
             Edits = edits;
             Rental = rental;
             RentalThirdParty = rentalThirdParty;
@@ -250,6 +251,12 @@ namespace BraindanceExpansion
         internal static RecordingContent? Read(string primary, string extra, string faults, EditKind edits,
             bool black, bool special, int? recordedPrimaryBase = null, int? contrabandLevel = null,
             RentalMode rental = RentalMode.None, bool rentalThirdParty = false)
+            => ReadFields(primary.AsSpan(), extra.AsSpan(), faults.AsSpan(), edits, black, special, recordedPrimaryBase,
+                contrabandLevel, rental, rentalThirdParty);
+
+        internal static RecordingContent? ReadFields(ReadOnlySpan<char> primary, ReadOnlySpan<char> extra,
+            ReadOnlySpan<char> faults, EditKind edits, bool black, bool special, int? recordedPrimaryBase,
+            int? contrabandLevel, RentalMode rental, bool rentalThirdParty)
         {
             if (primary.Length != 0 && !ValidName(primary) || (edits & ~SupportedEdits) != EditKind.None || (edits & AdvertisingModes) == AdvertisingModes ||
                 (recordedPrimaryBase.HasValue && (primary.Length == 0 || recordedPrimaryBase < 100 || recordedPrimaryBase > 1000000)) ||
@@ -260,23 +267,51 @@ namespace BraindanceExpansion
             var extraNames = Names(extra);
             var faultNames = Names(faults);
             if (extraNames == null || faultNames == null ||
-                extraNames.Contains(primary, StringComparer.Ordinal) ||
-                ((edits & EditKind.Denoise) != 0 && faultNames.Contains(Noise, StringComparer.Ordinal)))
+                Contains(extraNames, primary) ||
+                ((edits & EditKind.Denoise) != 0 && Contains(faultNames, Noise.AsSpan())))
                 return null;
-            return new RecordingContent(primary, extraNames, faultNames, edits, black, special, recordedPrimaryBase,
+            return new RecordingContent(primary.ToString(), extraNames, faultNames, edits, black, special, recordedPrimaryBase,
                 contrabandLevel, rental, rentalThirdParty);
         }
 
-        private static string[]? Names(string field)
+        private static string[]? Names(ReadOnlySpan<char> field)
         {
-            if (field.Length == 0) return Array.Empty<string>();
-            var list = field.Split(',');
-            if (list.Length > MaxEntries || list.Any(id => !ValidName(id)) ||
-                list.Distinct(StringComparer.Ordinal).Count() != list.Length) return null;
-            return list;
+            if (field.IsEmpty) return Array.Empty<string>();
+
+            // Preserve insertion order and reject duplicate/empty names without a split array,
+            // a second enumerable pass, or a hash set; each saved list is capped at 24 names.
+            Span<Range> ranges = stackalloc Range[MaxEntries];
+            var remaining = field;
+            int count = 0, start = 0;
+            while (true)
+            {
+                int separator = remaining.IndexOf(',');
+                if (count == MaxEntries) return null;
+                int length = separator == -1 ? remaining.Length : separator;
+                var name = remaining.Slice(0, length);
+                if (!ValidName(name)) return null;
+                for (int i = 0; i < count; i++)
+                    if (field[ranges[i]].SequenceEqual(name)) return null;
+                ranges[count++] = new Range(start, start + length);
+                if (separator == -1) break;
+                remaining = remaining.Slice(length + 1);
+                start += length + 1;
+            }
+
+            var names = new string[count];
+            for (int i = 0; i < count; i++)
+                names[i] = field[ranges[i]].ToString();
+            return names;
         }
 
-        private static bool ValidName(string value)
+        private static bool Contains(string[] names, ReadOnlySpan<char> target)
+        {
+            foreach (var name in names)
+                if (target.SequenceEqual(name.AsSpan())) return true;
+            return false;
+        }
+
+        private static bool ValidName(ReadOnlySpan<char> value)
         {
             if (value.Length == 0 || value.Length > 48) return false;
             foreach (char ch in value)

@@ -299,6 +299,36 @@ LocalPair(OpCodes.Stloc,300,OpCodes.Ldloc,local,false,"duplicate write through a
 LocalPair(OpCodes.Stloc,300,OpCodes.Ldloc,local,false,"unreadable second write cannot prove uniqueness",true,"300");
 Rewritten("TabletQuote","BuildBuying");
 Check(Ready() && Total(418)==377,"native wholesale is restored after a rejected layout");
+if (args.Length > 2) {
+    var cashier=AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.GetFullPath(args[2]));
+    var pricePass=cashier.GetType("BetterCashier.CashierPricePass",true)!;
+    var redirect=pricePass.GetMethod("Redirect",flags)!;
+    var displayTotal=pricePass.GetMethod("DisplayTotal",flags)!;
+    IList CashierIL(IList code) {
+        var changed=(IList)Activator.CreateInstance(code.GetType())!;
+        foreach (var node in (IEnumerable)redirect.Invoke(null,new[]{code})!) changed.Add(node);
+        return changed;
+    }
+    var compatible=CashierIL(Source("BuildBuying"));
+    Check(compatible.Cast<object>().Count(n=>Equals(Operand(n),displayTotal))==1 &&
+          !compatible.Cast<object>().Any(n=>Calls(n,"SumNegociatedValue")),
+          "actual Better Cashier redirects the native tablet sum");
+    var patched=Run("TabletQuote",compatible);
+    Check(Ready() && Total(418)==377 && CallsName(patched,"BatchTotal",wholesale) &&
+          CallsName(patched,"TotalLabel",wholesale) &&
+          patched.Count(n=>Equals(Operand(n),displayTotal))==1,
+          "both mods preserve the Cashier sum and apply the registered discount exactly once");
+    var reversed=CashierIL(Run("TabletQuote",Source("BuildBuying")).Aggregate(
+        (IList)Activator.CreateInstance(compatible.GetType())!, (list,node)=>{list.Add(node);return list;}));
+    Check(Ready() && reversed.Cast<object>().Count(n=>Equals(Operand(n),displayTotal))==1 &&
+          CallsName(reversed.Cast<object>().ToList(),"BatchTotal",wholesale),
+          "Cashier can also redirect the preserved original call after our patch");
+    var duplicate=CashierIL(Source("BuildBuying"));
+    duplicate.Add(duplicate.Cast<object>().Single(n=>Equals(Operand(n),displayTotal)));
+    Check(Run("TabletQuote",duplicate).SequenceEqual(duplicate.Cast<object>()) &&
+          !Ready() && Total(418)==418, "duplicate Cashier sum still triggers safe fallback");
+    Rewritten("TabletQuote","BuildBuying");
+}
 var checkout=Get("BetterFeelCheckout");
 var chipType=Get("BetterFeelChips");
 var line=checkout.GetMethod("NativeLinePrice",flags)!;

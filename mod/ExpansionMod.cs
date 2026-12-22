@@ -1,10 +1,9 @@
 using System;
 using System.Collections.Generic;
-using System.Runtime.CompilerServices;
 
 namespace BraindanceExpansion
 {
-    public sealed class ExpansionMod : IMod
+    public sealed partial class ExpansionMod : IMod
     {
         internal const string Id = "braindance_expansion";
         internal const string MasterId = "braindance_master_tape"; // Existing registered ID; now raw.
@@ -15,9 +14,6 @@ namespace BraindanceExpansion
         internal const string MosaicChipId = "braindance_mosaic_chip_test";
         internal const string CategoryTag = "braindance_expansion.category";
         internal const string TapeTag = "braindance_expansion.tape_v1";
-        private const string ContrabandMarkupFeature = "contrabandMarkUp";
-        private static readonly HashSet<GameItem> RentalMediaLoaded = new HashSet<GameItem>();
-        private static readonly HashSet<GameItem> MaskedMediaLoaded = new HashSet<GameItem>();
         private ModLog? log;
 
         public void Init(ModManifest manifest)
@@ -228,17 +224,6 @@ namespace BraindanceExpansion
                 dir.Add(product.Id, () => CreatePlayerProduct(product));
         }
 
-        private static GameItem CreateTape(string id, Tape state)
-        {
-            var item = ItemDirectory.CreateEmptyItem(id);
-            item.SetSpriteAndShapeFromMod(Id, SpriteKeys.TapeForFootprint(state.Role, horizontal: true, vertical: false, content: state.Content));
-            InventoryArt.SetNewFootprint(item, SpriteKeys.TapeWidth, SpriteKeys.TapeHeight);
-            LimitToOne(item);
-            WriteTape(item, state);
-            item.onLoaded += OnTapeLoaded;
-            return item;
-        }
-
         private static GameItem CreateEditChip(EditorStockProduct chip)
         {
             var item = ItemDirectory.CreateEmptyItem(chip.Id);
@@ -354,250 +339,6 @@ namespace BraindanceExpansion
             item.maxSlotAmountItemFunc = (element, inventory, slot) => 1;
             item.SetUnitCount(1);
         }
-
-        // A single drag can probe multiple machine inputs, outputs and collection slots.
-        // Only the immutable decoded payload is reusable. Always recheck the physical item.
-        private sealed class TapeCache
-        {
-            internal string? Payload;
-            internal Tape? Decoded;
-        }
-        private static readonly ConditionalWeakTable<GameItem, TapeCache> Tapes =
-            new ConditionalWeakTable<GameItem, TapeCache>();
-
-        internal static Tape? ReadTape(GameItem? item)
-        {
-            if (item == null || item.unitCount != 1 ||
-                (item.identifier != MasterId && item.identifier != CarrierId)) return null;
-            var payload = item.ReadTagString(TapeTag);
-            if (string.IsNullOrEmpty(payload)) return null;
-            var cache = Tapes.GetValue(item, _ => new TapeCache());
-            if (cache.Payload != payload)
-            {
-                cache.Decoded = Tape.Read(payload);
-                cache.Payload = payload;
-            }
-            var tape = cache.Decoded;
-            if (tape == null) return null;
-            return (item.identifier == MasterId && tape.Role != TapeRole.Blank && tape.Source == Guid.Empty) ||
-                   (item.identifier == CarrierId && (tape.Role == TapeRole.Blank ||
-                    (tape.Role == TapeRole.Finished && tape.Source != Guid.Empty))) ? tape : null;
-        }
-
-        internal static void WriteTape(GameItem item, Tape state)
-        {
-            var previous = ReadTape(item);
-            if (previous?.Role == TapeRole.Finished && previous.Revision != state.Revision) BraindanceSpecialization.ClearStarterEstimate(item);
-            if (previous?.Content.IsRental == true && !state.Content.IsRental) RentalNativeLabel.ClearSupplierSticker(item);
-            item.ModifyTag(TapeTag, tag => { tag.SetEnabled(true); tag.SetString(state.Encode()); }, skipValidate: true);
-            ApplyPresentation(item, state);
-        }
-
-        private static void ApplyPresentation(GameItem item, Tape? state)
-        {
-            item.RemoveGameItemType(TypeHelper.LOWTECH);
-            ApplyCategory(item, state?.Role == TapeRole.Finished);
-            NativeCategory.SyncCopy(item, state);
-            bool isLuxury = TapeMarketRules.HasLuxuryType(state);
-            if (isLuxury && !item.IsGameItemType(TypeHelper.LUXURY_ITEM))
-                item.SetGameItemType(TypeHelper.LUXURY_ITEM);
-            else if (!isLuxury && item.IsGameItemType(TypeHelper.LUXURY_ITEM))
-                item.RemoveGameItemType(TypeHelper.LUXURY_ITEM);
-            if (state?.Role == TapeRole.Raw && NativeCategory.EnsureUnfinished())
-            {
-                if (!item.IsGameItemType(NativeCategory.UnfinishedType))
-                    item.SetGameItemType(NativeCategory.UnfinishedType);
-            }
-            else if (item.IsGameItemType(NativeCategory.UnfinishedType))
-                item.RemoveGameItemType(NativeCategory.UnfinishedType);
-            if (state == null)
-            {
-                item.name = L("unreadable_tape");
-                return;
-            }
-            var name = L(state.Role == TapeRole.Raw ? "raw" : state.Role == TapeRole.Blank ? "blank" :
-                state.Content.IsBlack ? "finished_black" : "finished");
-            item.name = state.Content.Release is CinemaRelease film
-                ? L(film == CinemaRelease.Gold ? "cinema_gold_name" : "cinema_name", L(film.TitleKey)) :
-                state.Role == TapeRole.Finished && ConfirmedThemeCatalog.Find(state.Content.PrimaryTheme) is PrimaryDefinition theme
-                ? L("finished_with_theme", name, L("primary_theme_" + theme.Id)) : name;
-            // Loaded items retain their saved footprint. A state change only rebinds art.
-            bool vertical = InventoryArt.HasFullFootprint(item, 1, 2);
-            bool square = InventoryArt.HasFullFootprint(item, 1, 1);
-            var sprite = state.Content.Release != null ? CinemaArt.FilmSprite(state.Content.Release, vertical, square) :
-                state.IsSurplusValueOriginal && !vertical && !square ? SpriteKeys.SurplusValueDisc :
-                SpriteKeys.TapeForFootprint(state.Role, !vertical && !square, vertical, state.Content);
-            item.SetSpriteQuick(Id, sprite);
-            BiancaRewards.Apply(item, state);
-            if (state.Content.IsMosaicked)
-                RemoveCurrentContraband(item);
-            else if (state.Content.IsEffectivelyContraband)
-            {
-                if (state.Content.RecordedPrimaryBase.HasValue)
-                {
-                    int targetLevel = state.Content.EffectiveContrabandLevel;
-                    if (ContrabandHelper.GetContrabandLevelInInt(item) != targetLevel)
-                    {
-                        if (item.FindItemFeatureByCategory(ContrabandMarkupFeature) != null)
-                            item.RemoveFeatureByCategory(ContrabandMarkupFeature);
-                        ContrabandHelper.InitContrabandItem(item, targetLevel);
-                    }
-                }
-                else if (!ContrabandHelper.IsContraband(item)) ContrabandHelper.InitContrabandItem(item);
-            }
-            // Special-content trial premium is item-local; vanilla applies any contraband markup itself.
-            var value = BraindanceSpecialization.Price(item, state);
-            item.SetValue(value);
-            item.unitBaseValue = value;
-            RentalNativeLabel.Apply(item, state);
-            RentalCategory.Sync(item, state);
-        }
-
-        private static void OnTapeLoaded(GameItem item)
-        {
-            var state = ReadTape(item);
-            ApplyPresentation(item, state);
-            if (state?.Content.IsMosaicked == true) MaskedMediaLoaded.Add(item);
-            if (state?.Role == TapeRole.Finished) RentalMediaLoaded.Add(item);
-        }
-
-        private static void FinishMaskedLoad()
-        {
-            // Native saved item features can restore after onLoaded. Visit only masked tapes from that load.
-            try
-            {
-                foreach (var item in RentalMediaLoaded)
-                {
-                    var rentalTape = ReadTape(item);
-                    if (rentalTape == null) continue;
-                    NativeCategory.SyncCopy(item, rentalTape);
-                    RentalNativeLabel.Apply(item, rentalTape);
-                    RentalCategory.Sync(item, rentalTape);
-                }
-                foreach (var item in MaskedMediaLoaded)
-                {
-                    var state = ReadTape(item);
-                    if (state?.Content.IsMosaicked != true) continue;
-                    RemoveCurrentContraband(item);
-                    var value = BraindanceSpecialization.Price(item, state);
-                    item.SetValue(value);
-                    item.unitBaseValue = value;
-                }
-            }
-            finally { MaskedMediaLoaded.Clear(); RentalMediaLoaded.Clear(); }
-        }
-
-        private static void RemoveCurrentContraband(GameItem item)
-        {
-            // This changes only the item now, not any prior sale, suspicion, heat, or investigation.
-            ContrabandHelper.RemoveContrabandStatus(item);
-            if (item.FindItemFeatureByCategory(ContrabandMarkupFeature) != null)
-                item.RemoveFeatureByCategory(ContrabandMarkupFeature);
-        }
-
-        private static void ApplyCategory(GameItem item, bool finishedOrPlayer)
-        {
-            item.SetEnableDisableTag(CategoryTag, finishedOrPlayer);
-            // The category drives native gameplay even before the localized label is ready.
-            if (finishedOrPlayer)
-            {
-                if (!item.IsGameItemType(NativeCategory.Type))
-                    item.SetGameItemType(NativeCategory.Type);
-            }
-            else if (item.IsGameItemType(NativeCategory.Type))
-                item.RemoveGameItemType(NativeCategory.Type);
-        }
-
-        private static void AddTapeInfo(RichTextBuilder builder, GameItem item)
-        {
-            if (ProgrammableEditChip.IsChip(item)) { ProgrammableEditChip.Tooltip(builder, item); return; }
-            if (item.identifier != MasterId && item.identifier != CarrierId) return;
-            var tape = ReadTape(item);
-            if (tape == null || tape.Role == TapeRole.Blank) return;
-            builder.AddLine(L("complexity", TapeComplexity.Score(tape)));
-            var content = tape.Content;
-            if (content.Release == CinemaRelease.Gold)
-            {
-                builder.AddLine(L("cinema_gold_desc"), true, (RenderHandler.ColorPalette)0xFFD477);
-                builder.AddLine(L("cinema_gold_locked"));
-            }
-            else if (content.Release != null)
-            {
-                builder.AddLine(L("cinema_locked"));
-                CinemaCollectionScanner.AddHint(builder, content.Release);
-            }
-            if (TapeMarketRules.IsCopy(tape)) builder.AddLine(L("bd_copy_value", TapeMarketRules.CopyPercent));
-            if (tape.Role == TapeRole.Raw) builder.AddLine(L("reader_master_value"));
-            var row = new TraitNameRow(builder);
-            if (ConfirmedThemeCatalog.Find(content.PrimaryTheme) is PrimaryDefinition topic)
-            {
-                foreach (var classification in ThemeClassification.ForTheme(topic.Id))
-                    row.Add("tape_classification_line", ThemeClassification.Label(classification), 0, ThemeClassification.Color);
-                row.Add("tape_catalog_theme", L("primary_theme_" + topic.Id), TapeMarketRules.PrimaryContribution(tape));
-            }
-
-            var seen = new HashSet<string>(StringComparer.Ordinal);
-            foreach (string trait in content.ExtraContent)
-                row.Add("tape_extra_trait", TraitLabel(trait), TapeMarketRules.TraitContribution(content, trait, seen));
-            foreach (string fault in content.Faults)
-                row.Add("tape_fault_trait", TraitLabel(fault), TapeMarketRules.TraitContribution(content, fault, seen));
-
-            foreach (var chip in EditorCommerceRules.RegisteredChips)
-            {
-                // Covert ads deliberately have no visible player-facing trait.
-                if (chip.Edit == EditKind.HiddenAdvertising || chip.Edit == EditKind.Rental ||
-                    chip.Edit == EditKind.TrackedRental || chip.Edit == EditKind.RemoveRental || !content.HasEdit(chip.Edit)) continue;
-                var delta = chip.Edit == EditKind.ExplicitAdvertising ? TapeMarketRules.ExplicitDiscountContribution(tape) :
-                    TapeMarketRules.EditContribution(content, chip.Edit);
-                row.Add("tape_edits", L(chip.TraitLabel), delta);
-            }
-            row.End();
-            if (tape.IsSurplusValueOriginal)
-                builder.AddLine(L("sv_disc_blood", L("rental_scanner_name")));
-        }
-
-
-        private struct TraitNameRow
-        {
-            private readonly RichTextBuilder builder;
-            private string? group;
-            private string suffix;
-            internal TraitNameRow(RichTextBuilder builder) { this.builder = builder; group = null; suffix = ""; }
-
-            internal void Add(string category, string label, int delta, int? fixedColor = null)
-            {
-                if (group != category)
-                {
-                    End();
-                    group = category;
-                    var heading = L(category, "{0}");
-                    var slot = heading.IndexOf("{0}", StringComparison.Ordinal);
-                    if (slot < 0) builder.Add(heading + " ");
-                    else
-                    {
-                        builder.Add(heading.Substring(0, slot));
-                        suffix = heading.Substring(slot + 3);
-                    }
-                }
-                else builder.Add(" ");
-
-                var color = (RenderHandler.ColorPalette)(fixedColor ?? ReaderReport.TraitColor(delta));
-                builder.Add("[" + label + "]", color);
-            }
-
-            internal void End()
-            {
-                if (group == null) return;
-                if (suffix.Length != 0) builder.Add(suffix);
-                builder.NextLine();
-                suffix = "";
-                group = null;
-            }
-        }
-
-        private static string TraitLabel(string id) => TapeMarketRules.IsKnownTrait(id) ? L("content_" + id) : id;
-
-        private static void ResetPendingTapeLoads(string unused) { RoughCutPanel.CloseAll(); MaskedMediaLoaded.Clear(); RentalMediaLoaded.Clear(); }
 
         internal static GameItem? Single(GameSlotInventory slot)
         {

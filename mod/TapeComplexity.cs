@@ -14,7 +14,9 @@ namespace BraindanceExpansion
             return (Math.Max(1, complexity) * percent + 99) / 100;
         }
 
-        internal static int Score(Tape tape)
+        internal static int Score(Tape tape) => tape.Score();
+
+        internal static int CalculateScore(Tape tape)
         {
             if (tape.Role == TapeRole.Blank) return 0;
             var content = tape.Content;

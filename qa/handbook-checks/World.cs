@@ -33,6 +33,7 @@ namespace BraindanceExpansion
         public static void WriteTape(GameItem item,Tape tape)=>item.Tape=tape;
     }
     static class Balance {
+        public static object Revision { get; } = new object();
         public static int Int(string key, int d, int min, int max, string desc) => d;
         public static long SpeedScale(int performance,int quality)=>10000;
     }

@@ -18,4 +18,6 @@
     <None Include="../mod/Data/confirmed-primary-themes.json" Link="confirmed-primary-themes.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../mod/Textures/Items/chip-b*-horizontal.png" Link="Items/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
-<ItemGroup><Compile Include="../mod/Balance.cs" /></ItemGroup></Project>
+<ItemGroup><Compile Include="../mod/Balance.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../mod/Tape.cs;../mod/TapeCodec.cs" /></ItemGroup>
+</Project>

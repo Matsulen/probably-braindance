@@ -177,6 +177,23 @@ foreach(var saved in order)
         Data("apprentice_kit_v1")==0 && (saved==apprentice || !IsUnlocked(apprentice)),
         "reloading one paid service preserves funds, cooldown, entitlement and group: "+saved);
 }
+{
+    var station=Un(N("StoreStation"));
+    N("StoreStation").GetField("instance",flags)!.SetValue(null,station);
+    M("ActorAppointments").GetField("enabled",flags)!.SetValue(null,true);
+    bool BlackBuyerUnlocked() => (bool)M("BlackBuyerOpening").GetProperty("IsUnlocked",flags)!.GetValue(null)!;
+    LoadRun("apprentice");
+    Refresh();
+    Check(!BlackBuyerUnlocked(),"new shop does not unlock natural black braindance buyers");
+    Set(dict[editor]!,"state",2);
+    Check(!BlackBuyerUnlocked(),"formal editor alone no longer unlocks natural black braindance buyers");
+    Set(dict[editor]!,"state",1);
+    Set(dict[apprentice]!,"state",2);
+    Set(dict[upper]!,"state",2);
+    Check(!BlackBuyerUnlocked(),"upper performer alone does not unlock natural black braindance buyers");
+    Set(dict[dark]!,"state",2);
+    Check(BlackBuyerUnlocked() && !IsUnlocked(editor),"existing dark performer entitlement unlocks natural black buyers without formal editor");
+}
 LoadRun(shopId);
 Refresh();
 Static("CashOnlyEditorService","Disable");

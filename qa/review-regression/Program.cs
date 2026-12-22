@@ -675,7 +675,7 @@ Set(shop,"<showcaseElement>k__BackingField",showcase);
         "an active hanging sign qualifies with an empty shelf");
     hangingCount=0;
     Check(!HasExtendedSign(),"off, removed, or no hanging mod does not activate the sign");
-    string? SignDailyStatus() => (string?)Static("BuybackSign","DailyStatusKey",10);
+    bool SignInvited() => (bool)Static("BuybackSign","AlreadyInvited",10);
     var sign=Item(signId);
     Set(sign,"parentInventory",showcase); Bag(showcase).Add(sign);
     Check(Forecast().SequenceEqual(new[]{nativeRow,(supplierId,75,signId)}) &&
@@ -713,14 +713,14 @@ Set(shop,"<showcaseElement>k__BackingField",showcase);
         Apply(N("ModHelper"),"SetClientSource",null,guestForSign,bd);
         Set(guestForSign,"identifier",role);Set(guestForSign,"attractedItemId",signId);
         pending.Add(guestForSign);
-        Check(SignDailyStatus()=="buyback_sign_status_queued","queued sign visitor has a distinct UI status");
+        Check(SignInvited() && Forecast().SequenceEqual(new[]{nativeRow}),"queued sign visitors leave only native forecast rows");
         late.DynamicInvoke(signManager);
         Check(Available()==default && pending.Count==1,role+" suppresses any second sign invitation while queued");
         pending.Clear();
         Check(Available()==(50,50) && Get("buyback_sign_last_visit_day")=="",
             "a lost transient queue can be rebuilt before arrival");
         Set(visit,"storeClient",guestForSign);
-        Check(SignDailyStatus()=="buyback_sign_status_visited","current sign visitor has an arrived status");
+        Check(SignInvited() && Forecast().SequenceEqual(new[]{nativeRow}),"arrived sign visitors leave only native forecast rows");
         late.DynamicInvoke(signManager);
         Check(Available()==default && pending.Count==0,role+" also reserves the slot while at the counter");
         Static("BuybackSign+SignSellerPatch","Postfix",guestForSign);
@@ -737,8 +737,8 @@ Set(shop,"<showcaseElement>k__BackingField",showcase);
         Put("buyback_sign_last_visit_day","");
     }
     M("BuybackSign").GetField("missedDay", flags)!.SetValue(null,10);
-    Check(SignDailyStatus()=="buyback_sign_status_missed" && Available()==default &&
-        Forecast().SequenceEqual(new[]{nativeRow}),"a missed sign visit has a UI status without reentering either roll");
+    Check(SignInvited() && Available()==default &&
+        Forecast().SequenceEqual(new[]{nativeRow}),"a missed sign visit does not reenter either roll or add a forecast row");
     M("BuybackSign").GetField("missedDay", flags)!.SetValue(null,-1);
     const string blackCut="braindance_expansion.rough_cut_black", upperCut="braindance_expansion.rough_cut_upper";
     var cutReps=(IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(N("StoreReputation")))!;
@@ -810,6 +810,13 @@ Check(!(bool)Apply(N("GameItem"),"IsGameItemType",ordinaryDisc,nativeBdType)!,
     "unfinished or blank tape does not keep the native category");
 Set(ordinaryDisc,"parentInventory",showcase);
 Check(Display()==(600,0) && Pick(14,0)==null,"exactly 600 credits does not qualify");
+var forecastEligible=(IList)Static("BraindanceBuyers","Qualifying",Bag(showcase));
+Check(forecastEligible.Count==1 && ReferenceEquals(forecastEligible[0],ordinaryDisc) &&
+      !(bool)Apply(N("GameItem"),"IsGameItemType",ordinaryDisc,nativeBdType)! &&
+      (int)Static("BraindanceBuyers","ScoreForForecast",forecastEligible,valuation)==600,
+      "owned finished tape without a native tag counts; blanks, masters and unpaid goods do not");
+Check((int)Static("BraindanceBuyers","ScoreForForecast",forecastEligible,(Func<object,long>)(_=>long.MaxValue))==int.MaxValue,
+      "extreme modded prices cannot overflow the Braindance forecast score");
 var ordinaryBlank=Static("Tape","Blank",Guid.NewGuid());
 var ordinaryJob=Static("CopyJob","Start",Guid.NewGuid(),sample,ordinaryBlank);
 var ordinaryCopy=Static("Tape","Finish",ordinaryJob,sample,ordinaryBlank);
@@ -1571,4 +1578,118 @@ void CheckNailsEvidence()
 }
 CheckNailsEvidence();
 
+void CheckAdMerchantPaidCustody()
+{
+    const string name="BetterFeelAdMerchant", key="betterfeel_first_batch_v1";
+    var merchant=M(name);
+    var visitType=merchant.GetNestedType("Visit",flags)!;
+    var lineType=merchant.GetNestedType("StockLine",flags)!;
+    var paymentType=merchant.GetNestedType("Payment",flags)!;
+    var chip=M("BetterFeelChips");
+    var ptr=N("EmporiumEntry").BaseType!.BaseType!.BaseType!.BaseType!.GetField("m_CachedPtr",flags)!;
+    var oldPtr=ptr.GetValue(shop); var oldCash=Cash(); var oldLedger=Get(key);
+    var oldEnabled=merchant.GetField("enabled",flags)!.GetValue(null);
+    var tracking=M("BetterFeelBatchTracking").GetField("enabled",flags)!;
+    var oldTracking=tracking.GetValue(null);
+    var payField=merchant.GetField("payment",flags)!;
+    object Make(Type type,params object[] args)=>Activator.CreateInstance(type,flags,null,args,null)!;
+    object Flag(string name)=>Enum.Parse(chip,name);
+    var batchType=M("BetterFeelFirstBatch");
+    object Fresh()
+    {
+        var record=batchType.GetProperty("Empty",flags)!.GetValue(null)!;
+        var order=Guid.NewGuid(); var tape=Guid.NewGuid();
+        record=Apply(batchType,"AddPaidTape",record,order,tape,8,100)!;
+        record=Apply(batchType,"CloseSupplyVisit",record,order)!;
+        record=Apply(batchType,"RecordCashSale",record,tape,9,100)!;
+        return Apply(batchType,"ShowIntro",record,10)!;
+    }
+    object Ledger()
+    {
+        object?[] a={Get(key),null};
+        Check((bool)Apply(batchType,"TryDecode",null,a)!,"ad merchant persisted ledger decodes");
+        return a[1]!;
+    }
+    bool Owned(object item)=>(bool)Apply(N("GeneralHelper"),"IsItemOwned",null,item)!;
+    // Real native GameGridInventory data, with only the Unity drawing method suppressed.
+    var ab=System.Reflection.Emit.AssemblyBuilder.DefineDynamicAssembly(
+        new AssemblyName("AdMerchantHeadlessGrid"),System.Reflection.Emit.AssemblyBuilderAccess.Run);
+    var tb=ab.DefineDynamicModule("main").DefineType("HeadlessGrid",TypeAttributes.Public,N("GameGridInventory"));
+    var ctor=tb.DefineConstructor(MethodAttributes.Public,CallingConventions.Standard,new[]{typeof(int),typeof(int)});
+    var il=ctor.GetILGenerator();
+    il.Emit(System.Reflection.Emit.OpCodes.Ldarg_0);il.Emit(System.Reflection.Emit.OpCodes.Ldarg_1);il.Emit(System.Reflection.Emit.OpCodes.Ldarg_2);
+    il.Emit(System.Reflection.Emit.OpCodes.Call,N("GameGridInventory").GetConstructor(new[]{typeof(int),typeof(int)})!);
+    il.Emit(System.Reflection.Emit.OpCodes.Ret);
+    var method=tb.DefineMethod("Validate",MethodAttributes.Public|MethodAttributes.Virtual,typeof(void),Type.EmptyTypes);
+    method.GetILGenerator().Emit(System.Reflection.Emit.OpCodes.Ret);
+    tb.DefineMethodOverride(method,N("GameGridInventory").GetMethod("Validate")!);
+    var headless=tb.CreateType()!;
+    object Counter()
+    {
+        var grid=Un(headless);
+        N("GameGridInventory").GetField("items",flags)!.SetValue(grid,Activator.CreateInstance(typeof(List<>).MakeGenericType(N("GameItem"))));
+        return grid;
+    }
+    try
+    {
+        ptr.SetValue(shop,(IntPtr)1);
+        Enable(name);Enable("BetterFeelBatchTracking");
+        foreach(var scenario in new[]{"Explicit","Hidden","Both","None","Unpaid","WrongReceipt"})
+        {
+            var outer=Counter();var inner=Counter();
+            Set(shop,"<frontInvinvElement>k__BackingField",outer);
+            Set(shop,"<backInvinvElement>k__BackingField",inner);
+            var state=Fresh();Put(key,(string)Apply(batchType,"Encode",state)!);
+            var live=Make(visitType,store,seller,true,10,0);
+            var a=Item("braindance_explicit_ad_chip",false); var b=Item("braindance_hidden_ad_chip",false);
+            Set(a,"parentInventory",outer);Bag(outer).Add(a);
+            Set(b,"parentInventory",inner);Bag(inner).Add(b);
+            var al=Make(lineType,a,Flag("Explicit"));var bl=Make(lineType,b,Flag("Hidden"));
+            var stock=(IList)visitType.GetField("Stock",flags)!.GetValue(live)!;stock.Add(al);stock.Add(bl);
+            bool bulk=scenario=="Both", hidden=scenario=="Hidden", paid=scenario!="None" && scenario!="Unpaid", valid=paid && scenario!="WrongReceipt";
+            var choice=Flag(bulk?"Both":hidden?"Hidden":"Explicit");
+            var lines=Array.CreateInstance(lineType,bulk?2:1);lines.SetValue(hidden?bl:al,0);if(bulk)lines.SetValue(bl,1);
+            Set(store,"playerCash",1000);
+            int amount=bulk?360:hidden?300:100;
+            var pending=Make(paymentType,live,lines,choice,amount,bulk);
+            payField.SetValue(null,pending);
+            var observed=(IDictionary)paymentType.GetField("Observed",flags)!.GetValue(pending)!;
+            if(scenario!="None") observed.Add(hidden?bl:al,hidden?300:bulk?90:100);
+            if(bulk) observed.Add(bl,270);
+            if(paid)
+            {
+                Tag(hidden?b:a,"BOUGHT_PRICE_TAG",scenario=="WrongReceipt"?99:hidden?300:bulk?90:100);
+                if(bulk)Tag(b,"BOUGHT_PRICE_TAG",270);
+                Set(store,"playerCash",1000-amount);
+                // Simulate vanilla ownership on checkout, but leave the first chip on the
+                // outside counter, which the old reconciliation rejects.
+                Tag(hidden?b:a,"IS_OWNED_TAG",true);
+                if(bulk)Tag(b,"IS_OWNED_TAG",true);
+            }
+            if(scenario=="Hidden") Tag(b,"IS_OWNED_TAG",false);
+            Static(name,"Commit",pending);
+            var mask=(int)Convert.ToInt32(Read(Ledger(),"Chips"));
+            int expected=valid?(bulk?3:hidden?2:1):0;
+            Check(mask==expected,"ad merchant records exactly the paid chip(s): "+scenario);
+            // Restore only confirmed paid items at dismissal; the other item must stay unowned.
+            payField.SetValue(null,null);
+            if(scenario=="Explicit") Tag(a,"IS_OWNED_TAG",false);
+            Static(name,"Close",live);
+            Check(Owned(a)==(paid&&!hidden) && Owned(b)==(paid&&(hidden||bulk)),
+                "dismissal protects purchased chip only: "+scenario);
+            Check((int)lineType.GetField("PaidPrice",flags)!.GetValue(al)! ==(valid && !hidden ? (bulk?90:100):0) &&
+                (int)lineType.GetField("PaidPrice",flags)!.GetValue(bl)! ==(valid && (hidden||bulk) ? (bulk?270:300):0),
+                "only exact paid item references have departure protection: "+scenario);
+        }
+    }
+    finally
+    {
+        payField.SetValue(null,null);merchant.GetField("enabled",flags)!.SetValue(null,oldEnabled);
+        tracking.SetValue(null,oldTracking);Put(key,oldLedger);Set(store,"playerCash",oldCash);
+        ptr.SetValue(shop,oldPtr);
+        Set(shop,"<frontInvinvElement>k__BackingField",front);
+        Set(shop,"<backInvinvElement>k__BackingField",back);
+    }
+}
+CheckAdMerchantPaidCustody();
 Console.WriteLine("PASS "+passed+" review regression assertions");

@@ -25,8 +25,8 @@ namespace BraindanceExpansion
         internal static int EditorIntroduction => Balance.Int("services.editor_unlock", 2000, 0, 1000000, "王尔德解锁超梦编辑师服务的费用（信用点）");
         internal static int UpperIntroduction => Balance.Int("services.upper_actor_unlock", 800, 0, 1000000, "王尔德解锁上层区演员介绍服务的费用（信用点）");
         internal static int DarkIntroduction => Balance.Int("services.dark_actor_unlock", 1200, 0, 1000000, "王尔德解锁暗网演员介绍服务的费用（信用点）");
-        internal static int UpperBooking => Balance.Int("services.upper_actor_booking", 100, 0, 100000, "夜间预约上层区演员的费用（信用点）");
-        internal static int DarkBooking => Balance.Int("services.dark_actor_booking", 300, 0, 100000, "夜间预约暗网演员的费用（信用点）");
+        internal static int UpperBooking => Balance.Int("services.upper_actor_booking", 50, 0, 100000, "夜间预约上层区演员的费用（信用点）");
+        internal static int DarkBooking => Balance.Int("services.dark_actor_booking", 200, 0, 100000, "夜间预约暗网演员的费用（信用点）");
         internal static int UpperInterval => Balance.Int("services.upper_actor_cooldown", 4, 1, 365, "上层区演员两次预约的冷却期（游戏天）");
         internal static int DarkInterval => Balance.Int("services.dark_actor_cooldown", 7, 1, 365, "暗网演员两次预约的冷却期（游戏天）");
 

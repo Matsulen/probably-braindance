@@ -62,8 +62,10 @@ internal static class UpperActorChecks
             ModHelper.Failing = false;
             var id = Guid.Parse("576bd7a6-0dd9-4e1f-951d-7ab8ddac680f");
             ActorContract Book(ActorTier tier, IEnumerable<PrimaryDefinition> topics, int portrait = 1) =>
-                ActorContract.Start(id, tier, 10, -1, 9999, true, true, false,
-                    topics.Take(3).Select(t => new ActorOption(t.Id, t.SampleBase(0))).ToArray(), portrait)!;
+                (portrait == ActorPortrait.LegacyVariant ? ActorContract.Start(id, tier, 10, -1, 9999, true, true, false,
+                    topics.Take(3).Select(t => new ActorOption(t.Id, t.SampleBase(0))).ToArray(), portrait)
+                : ActorContract.StartNew(id, tier, 10, -1, 9999, true, true, false,
+                    topics.Take(3).Select(t => new ActorOption(t.Id, t.SampleBase(0))).ToArray(), portrait))!;
             ActorContract Reload() => ActorContract.Read(ModHelper.Data, ConfirmedThemeCatalog.Find)!;
             Dialogue Visit(ActorContract booking)
             {
@@ -155,7 +157,8 @@ internal static class UpperActorChecks
                 var automatic = order.PlanExtras(0, false);
                 var raw = paid.BuildDelivery(paid.Due, special[0], 3, false)!;
                 var finished = Tape.Edit(Tape.Read(raw.Encode())!, EditKind.RoughCut, Guid.NewGuid())!;
-                int fee = (TapeMarketRules.Baseline(finished) * 75 + 50) / 100;
+                int noisyValue = TapeMarketRules.CommissionValue(paid.Selected!.RolledBase, paid.ExtraIds);
+                int fee = (noisyValue * 60 + 50) / 100;
                 string request = pick == 3 ? ExpansionMod.L("actor_upper_auto") :
                     ExpansionMod.L("content_" + paid.ExtraIds.Last());
                 check(store.Charges == 1 && store.Cash == 9999-fee &&
@@ -165,22 +168,25 @@ internal static class UpperActorChecks
                     paid.Encode() == saved && paid.PortraitVariant == 1 && paid.SelectedIndex == 0 &&
                     paid.ExtraIds.Count == 3 && paid.ExtraIds.Take(2).SequenceEqual(automatic.Take(2)) &&
                     paid.ExtraIds.SequenceEqual(automatic) == (pick == 3) &&
-                    raw.Content.ExtraContent.SequenceEqual(paid.ExtraIds) && raw.Content.HasNoise &&
+                    raw.Content.ExtraContent.SequenceEqual(paid.ExtraIds) && !raw.Content.HasNoise &&
+                    TapeMarketRules.Baseline(finished) > noisyValue && paid.Encode().StartsWith("4|") &&
                     raw.Content.PrimaryTheme == special[0].Id && paid.BuildDelivery(paid.Due-1, special[0], 3, false) == null,
-                    "confirmed upper request " + pick + " charges the shown 75% once and delivers the saved plan");
+                    "confirmed upper request " + pick + " charges the shown 60% of the old value once and delivers a clean master");
             }
 
-            Balance.Load("theme.space-yacht.base_price=900\nactors.upper_extra_count=4");
+            Balance.Load("theme.space-yacht.base_price=900\nactors.upper_extra_count=4\nactors.upper_quote_percent=45");
             check(ConfirmedThemeCatalog.Load(new ModLog()) &&
                 ConfirmedThemeCatalog.Find("space-yacht")!.FixedBase == 900, "exclusive base price is configurable");
             var oldPaid = Reload();
             var recorded = oldPaid.BuildDelivery(oldPaid.Due, ConfirmedThemeCatalog.Find("space-yacht")!, 3, false)!;
             check(recorded.Content.RecordedPrimaryBase == 500 && recorded.Content.ExtraContent.Count == 3 &&
-                recorded.Content.ExtraContent.SequenceEqual(oldPaid.ExtraIds),
+                recorded.Content.ExtraContent.SequenceEqual(oldPaid.ExtraIds) && !recorded.Content.HasNoise &&
+                oldPaid.Quote(0, oldPaid.ExtraIds) == (TapeMarketRules.CommissionValue(500, oldPaid.ExtraIds) * 60 + 50) / 100,
                 "paid orders keep their booked price and extras after a config change");
             var updated = Book(ActorTier.Upper, ConfirmedThemeCatalog.UpperExclusive());
             Follow(Details(Visit(updated), updated, 0), 2).Choices[0].Select();
-            check(Reload().Selected!.RolledBase == 900 && Reload().ExtraIds.Count == 4,
+            check(Reload().Selected!.RolledBase == 900 && Reload().ExtraIds.Count == 4 && Reload().Quote(0, Reload().ExtraIds) ==
+                    (TapeMarketRules.CommissionValue(900, Reload().ExtraIds) * 45 + 50) / 100,
                 "new offers honor configured prices and four slots without adding a fifth");
             Balance.Load(null);
             ConfirmedThemeCatalog.Load(new ModLog());
@@ -189,14 +195,17 @@ internal static class UpperActorChecks
             var oldMenu = Visit(legacy);
             Follow(Details(oldMenu, legacy, 2), 3).Choices[0].Select();
             check(ModHelper.Data.StartsWith("1|") && Reload().ExtraIds.SequenceEqual(legacy.PlanExtras(2, false)) &&
-                Reload().Options.Select(o => o.Theme).SequenceEqual(legacy.Options.Select(o => o.Theme)),
+                Reload().Options.Select(o => o.Theme).SequenceEqual(legacy.Options.Select(o => o.Theme)) &&
+                !Reload().CleanMaster && Reload().BuildDelivery(Reload().Due, ConfirmedThemeCatalog.Find(Reload().Selected!.Theme)!, 3, false)!.Content.HasNoise,
                 "v1 unpaid offers keep their three original themes and automatic traits");
             var darkOrder = Book(ActorTier.Dark, ConfirmedThemeCatalog.Black());
             var darkMenu = Visit(darkOrder);
             var (_, darkThemes, darkSlot) = FindTopic(darkMenu, darkOrder, 1);
             darkThemes.Choices[darkSlot].Select();
             check(darkMenu.Choices.Count <= 4 && darkThemes.Choices.Count <= 4 && store.Charges == 1 && Reload().State == ActorContractState.AwaitingDelivery &&
-                Reload().ExtraIds.SequenceEqual(darkOrder.PlanExtras(1, true)),
+                Reload().ExtraIds.SequenceEqual(darkOrder.PlanExtras(1, true)) && !Reload().CleanMaster &&
+                Reload().BuildDelivery(Reload().Due, ConfirmedThemeCatalog.Find(Reload().Selected!.Theme)!, 3, false)!.Content.HasNoise &&
+                store.Cash == 9999 - (TapeMarketRules.CommissionValue(Reload().Selected!.RolledBase, Reload().ExtraIds) * 75 + 50) / 100,
                 "dark actor pays directly from the selected category without changing its original terms");
         }
         finally

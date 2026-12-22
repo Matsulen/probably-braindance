@@ -119,6 +119,10 @@ namespace BraindanceExpansion
                 visit.Closing = true;
                 return;
             }
+            // The native dismissal removes every non-owned counter item.
+            // Only restore recorded purchases, never the remaining seller stock.
+            foreach (var line in visit.Stock)
+                if (line.PaidPrice > 0) EnsurePaidOwnership(line);
             visit.Closed = true;
             visits.Remove(visit.Client);
             if (!BetterFeelBatchTracking.TryRead(out var state)) return;
@@ -271,16 +275,38 @@ namespace BraindanceExpansion
             {
                 if (!pending.Observed.TryGetValue(line, out int price) ||
                     price != BetterFeelCheckout.NativeLinePrice(line.Flag, pending.Wholesale) ||
-                    line.Item.parentInventory == null || ReferenceEquals(line.Item.parentInventory, shop.frontInvinvElement) ||
-                    !GeneralHelper.IsItemOwned(line.Item))
+                    !HasReceipt(line.Item, price) || line.Item.parentInventory == null)
                 { Warn(pending); return; }
             }
+            // Cash debit, the native purchase event and the receipt must all agree.
+            // An owned chip on the outside counter is still a valid purchase.
+            foreach (var line in pending.Lines)
+            {
+                line.PaidPrice = pending.Observed[line];
+                EnsurePaidOwnership(line);
+            }
+            foreach (var line in pending.Lines)
+                if (!GeneralHelper.IsItemOwned(line.Item)) { Warn(pending); return; }
             if (!BetterFeelBatchTracking.TryRead(out var state)) { Warn(pending); return; }
             var next = state.RecordNativeChipSale(pending.Choice, pending.Visit.Intro, pending.Visit.Day,
                 pending.Visit.PhoneDue, pending.Visit.Paid, pending.Amount);
             if (ReferenceEquals(next, state)) { Warn(pending); return; }
             BetterFeelBatchTracking.Change(state, next);
             pending.Visit.Paid |= pending.Choice;
+        }
+
+        private static bool HasReceipt(GameItem item, int price) =>
+            price > 0 && item.IsTag("BOUGHT_PRICE_TAG") && item.GetTagReadonly("BOUGHT_PRICE_TAG").GetInt() == price;
+
+        private static void EnsurePaidOwnership(StockLine line)
+        {
+            var item = line.Item;
+            var shop = EmporiumEntry.Instance;
+            if (shop == null || item.unitCount != 1 || GeneralHelper.IsItemOwned(item) ||
+                !HasReceipt(item, line.PaidPrice) ||
+                !(ReferenceEquals(item.parentInventory, shop.frontInvinvElement) ||
+                  ReferenceEquals(item.parentInventory, shop.backInvinvElement))) return;
+            GeneralHelper.SetItemOwned(item);
         }
 
         private static void Warn(Payment pending) =>
@@ -298,6 +324,7 @@ namespace BraindanceExpansion
         {
             internal readonly GameItem Item;
             internal readonly BetterFeelChips Flag;
+            internal int PaidPrice;
             internal StockLine(GameItem item, BetterFeelChips flag) { Item = item; Flag = flag; }
         }
 

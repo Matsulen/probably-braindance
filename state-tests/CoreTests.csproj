@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup><Compile Include="../actor-prep/ActorOffers.cs" Link="ActorOffers.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../mod/ShowcaseRanking.cs" Link="ShowcaseRanking.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../mod/BuyerRequest.cs" Link="BuyerRequest.cs" /></ItemGroup>
+  <PropertyGroup><DefineConstants>$(DefineConstants);BRAINDANCE_ACTORS</DefineConstants></PropertyGroup>
+  <ItemGroup><Compile Include="../mod/SurplusValueRecording.cs" Link="SurplusValueRecording.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../mod/SurplusValueRules.cs" Link="SurplusValueRules.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../mod/CashCommit.cs" Link="CashCommit.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../mod/CinemaRelease.cs" Link="CinemaRelease.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../actor-prep/StreetOrder.cs" Link="StreetOrder.cs" /></ItemGroup>
+  <ItemGroup>
+    <Compile Include="../actor-prep/StreetRecordings.cs;../actor-prep/PaidMasterCounter.cs;../mod/DialoguePages.cs;../mod/ConfirmedThemeCatalog.cs;../mod/ThemeClassification.cs" />
+    <None Include="../mod/Data/confirmed-primary-themes.json;../mod/Localization/zh.csv" CopyToOutputDirectory="PreserveNewest" Link="%(Filename)%(Extension)" />
+  </ItemGroup>
+  <PropertyGroup><TargetFramework>net10.0</TargetFramework><OutputType>Exe</OutputType><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings><TreatWarningsAsErrors>true</TreatWarningsAsErrors><NuGetAudit>false</NuGetAudit></PropertyGroup>
+  <ItemGroup><Compile Include="../mod/BetterFeelCheckout.cs" Link="BetterFeelCheckout.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../mod/BetterFeelFirstBatch.cs" Link="BetterFeelFirstBatch.cs" /><Compile Include="../mod/BetterFeelIntroRules.cs" Link="BetterFeelIntroRules.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../mod/BlackBuyerOdds.cs" Link="BlackBuyerOdds.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../mod/CopyRules.cs" Link="CopyRules.cs" /><Compile Include="../mod/SupplyBalance.cs" Link="SupplyBalance.cs" /><Compile Include="../mod/ConfirmedThemeRules.cs" Link="ConfirmedThemeRules.cs" /><Compile Include="../mod/EditorJob.cs" Link="EditorJob.cs" /><Compile Include="../mod/EditorCommerceRules.cs" Link="EditorCommerceRules.cs" /><Compile Include="../mod/EditorServiceRules.cs" Link="EditorServiceRules.cs" /><Compile Include="../actor-prep/ActorContract.cs" Link="ActorContract.cs" /><Compile Include="../actor-prep/ActorCounterRules.cs" Link="ActorCounterRules.cs" /><Compile Include="../actor-prep/TemporaryRows.cs" Link="TemporaryRows.cs" /><Compile Include="../mod/RecordingContent.cs" Link="RecordingContent.cs" /><Compile Include="../mod/BuybackRules.cs" Link="BuybackRules.cs" /><Compile Include="../mod/BlackLampRules.cs" Link="BlackLampRules.cs" /><Compile Include="../mod/SpriteKeys.cs" Link="SpriteKeys.cs" /><Compile Include="../mod/PlayerCatalog.cs" Link="PlayerCatalog.cs" /><Compile Include="../mod/TapeMarketRules.cs" Link="TapeMarketRules.cs" /><Compile Include="../mod/AdReceiptData.cs" Link="AdReceiptData.cs" /></ItemGroup>
+<ItemGroup><Compile Include="../mod/Balance.cs" /><Compile Include="../mod/TapeComplexity.cs" /></ItemGroup><ItemGroup><Compile Include="../mod/StarterTapeRules.cs" /><Compile Include="../mod/RentalRules.cs" /></ItemGroup></Project>

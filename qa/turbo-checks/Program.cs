@@ -1,0 +1,637 @@
+using System.Collections;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Runtime.Loader;
+using Mono.Cecil;
+using Mono.Cecil.Cil;
+
+// The executable loads the published mod unchanged. Unity cannot draw in a console,
+// so intercept only the headless boundaries in a private, in-memory game image.
+// Keep the tool's actual selection/use delegates, machine events, power draw,
+// progress, job tags, tape commit, locks and native inventory transfer.
+var dir = args[0];
+AssemblyLoadContext.Default.Resolving += (ctx, name) =>
+{
+    var path = Path.Combine(dir, name.Name + ".dll");
+    return File.Exists(path) ? ctx.LoadFromAssemblyPath(path) : null;
+};
+using var resolver = new DefaultAssemblyResolver();
+resolver.AddSearchDirectory(dir);
+using var game = ModuleDefinition.ReadModule(Path.Combine(dir, "Assembly-CSharp.dll"), new ReaderParameters { AssemblyResolver = resolver });
+MethodDefinition G(string type, string name, int argc = -1) => game.GetType(type).Methods.Single(m => m.Name == name && (argc < 0 || m.Parameters.Count == argc));
+MethodReference Mock(string name) => game.ImportReference(typeof(Shims).GetMethod(name)!);
+ILProcessor Replace(MethodDefinition m)
+{
+    m.Body = new Mono.Cecil.Cil.MethodBody(m);
+    return m.Body.GetILProcessor();
+}
+void Ignore(string type, string name)
+{
+    foreach (var m in game.GetType(type).Methods.Where(m => m.Name == name && m.ReturnType.Name == "Void"))
+        Replace(m).Emit(OpCodes.Ret);
+}
+// Only replace the factory's call to Directory<GameItem>.Empty(). All game code
+// that configures and dispatches the disposable tool itself still runs.
+{
+    var factory = G("ToolDirectory", "CreateTurboBooster");
+    var empty = factory.Body.Instructions.Single(i => i.OpCode == OpCodes.Callvirt && i.Operand is MethodReference m && m.Name == "Empty");
+    var il = factory.Body.GetILProcessor();
+    il.InsertBefore(empty, il.Create(OpCodes.Pop));
+    empty.OpCode = OpCodes.Call;
+    empty.Operand = Mock("NewTool");
+    il.InsertAfter(empty, il.Create(OpCodes.Castclass, game.GetType("GameItem")));
+    var sprite = Replace(G("GameItem", "SetSpriteAndShape"));
+    sprite.Emit(OpCodes.Ldarg_0);
+    sprite.Emit(OpCodes.Ret);
+    var loc = Replace(G("LocHelper", "GetLocalizedItem"));
+    loc.Emit(OpCodes.Ldarg_0);
+    loc.Emit(OpCodes.Ret);
+}
+Ignore("AudioHelper", "InitPlasticMachinery");
+Ignore("PowerHelper", "UpdateEnergyCreditSprite");
+Ignore("Debug", "Log");
+Ignore("Debug", "LogWarning");
+Ignore("MachineryProgressBar", "Validate");
+Ignore("MachineryText", "Validate");
+foreach (var m in game.GetType("MachineryText").Methods.Where(m => m.Name == "SetText" || m.Name == "GetText"))
+{
+    var il = Replace(m);
+    if (m.ReturnType.Name != "Void") il.Emit(OpCodes.Ldnull);
+    il.Emit(OpCodes.Ret);
+}
+Ignore("MachineryStack", "Validate");
+Ignore("OverlayHandler", "UpdateInventoryStateUI");
+foreach (var m in game.GetType("PixelElement").Methods.Where(m => m.Name == "RemoveRenderingParent" || m.Name == "SetRenderingParent"))
+{
+    var il = Replace(m);
+    il.Emit(OpCodes.Ldc_I4_1);
+    il.Emit(OpCodes.Ret);
+}
+Ignore("GameSlotInventory", "Validate");
+Ignore("GameGridInventory", "Validate");
+foreach (var m in game.GetType("GameItem").Methods.Where(m => m.Name == "SetSpriteQuick"))
+{
+    var il = Replace(m);
+    if (m.ReturnType.Name != "Void") il.Emit(OpCodes.Ldarg_0);
+    il.Emit(OpCodes.Ret);
+}
+// Count exactly which object the game asks to destroy, without deleting a real
+// item. Count turbo audio requests without initializing an audio device.
+{
+    var il = Replace(G("GameItemElement", "Destroy"));
+    il.Emit(OpCodes.Ldarg_0);
+    il.Emit(OpCodes.Call, Mock("Destroy"));
+    il.Emit(OpCodes.Ret);
+    var au = Replace(G("AudioManager", "get_Instance"));
+    au.Emit(OpCodes.Call, Mock("Audio"));
+    au.Emit(OpCodes.Castclass, game.GetType("AudioManager"));
+    au.Emit(OpCodes.Ret);
+    var play = Replace(G("AudioManager", "Play2", 1));
+    play.Emit(OpCodes.Ldarg_1);
+    play.Emit(OpCodes.Call, Mock("Play"));
+    play.Emit(OpCodes.Ret);
+}
+using var bytes = new MemoryStream();
+game.Write(bytes);
+bytes.Position = 0;
+var native = AssemblyLoadContext.Default.LoadFromStream(bytes);
+var mod = AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.GetFullPath(args[1]));
+const BindingFlags flags = BindingFlags.Static | BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+Type N(string name) => native.GetType(name, true)!;
+Type M(string name) => mod.GetType("BraindanceExpansion." + name, true)!;
+object Un(Type t) => RuntimeHelpers.GetUninitializedObject(t);
+object? Apply(Type t, string method, object? instance, params object?[] p) => t.GetMethods(flags).Single(x => x.Name == method && x.GetParameters().Length == p.Length && !x.IsGenericMethod).Invoke(instance, p);
+object Static(string type, string method, params object?[] p) => Apply(M(type), method, null, p)!;
+void Set(object o, string name, object? v)
+{
+    if (o.GetType().GetField(name, flags) is FieldInfo f) f.SetValue(o, v);
+    else o.GetType().GetProperty(name, flags)!.SetValue(o, v);
+}
+object Read(object o, string name) => o.GetType().GetProperty(name, flags)!.GetValue(o)!;
+int passed = 0;
+void Check(bool ok, string message) { if (!ok) throw new Exception("FAIL " + message); Console.WriteLine("PASS " + message); passed++; }
+object Item(string id, bool owned = true)
+{
+    var item = Un(N("GameItemElement"));
+    Set(item, "validateLock", true);
+    foreach (var member in new[] { "itemTypes", "itemFeatures" })
+    {
+        var field = N("GameItem").GetField(member, flags)!;
+        field.SetValue(item, Activator.CreateInstance(field.FieldType));
+    }
+    // As in machine-checks, initialize both tag stores in this
+    // no-render fixture. Native ValidateShapeState still refreshes tags.
+    var tags = Activator.CreateInstance(N("TagSystem"))!;
+    foreach (string member in new[] { "state", "modifiedState" }) Set(item, member, tags);
+    Set(item, "identifier", id); Set(item, "unitCount", 1);
+    var sh = Activator.CreateInstance(N("GridShapeBuilder"), 1, 1)!;
+    foreach (string member in new[] { "shape", "modifiedShape" }) Set(item, member, sh);
+    Tag(item, "IS_OWNED_TAG", owned);
+    return item;
+}
+void Tag(object it, string key, object value)
+{
+    foreach (var sys in new[] { "state", "modifiedState" })
+    {
+        var dict = (IDictionary)Read(Read(it, sys), "dict");
+        var t = Activator.CreateInstance(N("TagState"), key, key)!;
+        Apply(N("TagState"), "SetEnabled", t, value is bool b ? b : true);
+        if (value is int i) Apply(N("TagState"), "SetInt", t, i);
+        else if (value is string s) Apply(N("TagState"), "SetString", t, s);
+        dict[key] = t;
+    }
+}
+object Slot(object? current = null) { var slot = Un(N("GameSlotInventory")); Set(slot, "currentItem", current); return slot; }
+object Grid() { var grid = Un(N("GameGridInventory")); Set(grid, "items", Activator.CreateInstance(typeof(List<>).MakeGenericType(N("GameItem")))); return grid; }
+IList Contents(object grid) => (IList)N("GameGridInventory").GetField("items", flags)!.GetValue(grid)!;
+object DiscGrid(int rows = 3)
+{
+    var grid = Grid();
+    var gridShape = Activator.CreateInstance(N("GridShapeBuilder"), 2, rows)!;
+    Apply(N("GridShapeBuilder"), "SetDataFill", gridShape, (byte)0);
+    Apply(N("GridShapeBuilder"), "SetDataOutside", gridShape, (byte)1);
+    Set(grid, "inventoryShape", Apply(N("GridShapeBuilder"), "Build", gridShape));
+    return grid;
+}
+void Put(object grid, object it)
+{
+    Set(it, "parentInventory", grid);
+    Contents(grid).Add(it);
+}
+object Disc(string id, object tape, bool owned)
+{
+    var it = Item(id, owned);
+    var footprint = Activator.CreateInstance(N("GridShapeBuilder"), 2, 1)!;
+    Apply(N("GridShapeBuilder"), "SetDataFill", footprint, (byte)1);
+    var built = Apply(N("GridShapeBuilder"), "Build", footprint)!;
+    Set(it, "shape", built); Set(it, "modifiedShape", built);
+    Tag(it, "braindance_expansion.tape_v1", Apply(M("Tape"), "Encode", tape)!);
+    return it;
+}
+var ui = Un(N("UISettings")); Set(ui, "gridSize", 16); N("UISettings").GetField("current", flags)!.SetValue(null, ui);
+void InstallRule(object owner, object destination)
+{
+    var pred = owner.GetType().GetMethods(flags).Single(x => x.Name.StartsWith("<.ctor>") && x.ReturnType == typeof(bool) && x.GetParameters().Length == 2);
+    var prop = destination.GetType().GetProperty("mayInventoryAddItemFunc", flags)!;
+    Set(destination, "mayInventoryAddItemFunc", pred.CreateDelegate(prop.PropertyType, owner));
+}
+
+var baseline = args.Length > 2 && args[2] == "baseline";
+var patch = mod.GetType("BraindanceExpansion.DisposableEditorTurbo", !baseline);
+var factoryType = N("ToolDirectory");
+var td = Un(factoryType);
+N("GameMaster").GetField("<current>k__BackingField", flags)!.SetValue(null, Un(N("GameMaster")));
+var station = Un(N("StoreStation"));
+N("StoreStation").GetField("instance", flags)!.SetValue(null, station);
+var player = Un(N("PlayerStore"));
+N("PlayerStore").GetField("instance", flags)!.SetValue(null, player);
+Set(player, "startingPerks", Activator.CreateInstance(N("PlayerStore").GetField("startingPerks", flags)!.FieldType));
+N("OverlayHandler").GetField("current", flags)!.SetValue(null, Un(N("OverlayHandler")));
+Shims.audio = Un(N("AudioManager"));
+
+// Use a real tracked rental whose removal takes three ordinary steps at stock
+// speed. The test-only balance is isolated from all player-edited files.
+Static("Balance", "Load", "machines.editor.base_workload=6\nmachines.editor.energy=8\nmachines.editor.speed=16\nmachines.workload_percent=150\nmachines.editor.trackerRemovalMultiplier=2\ncomplexity.theme.animal-senses=13", null);
+var details = Static("RecordingContent", "Read", "animal-senses", "", "noise", Enum.Parse(M("EditKind"), "None"), false, false, 750, 0, Enum.Parse(M("RentalMode"), "None"), false);
+object Edit(object it, string kind) => Static("Tape", "Edit", it, Enum.Parse(M("EditKind"), kind), Guid.NewGuid());
+var source = Edit(Edit(Static("Tape", "Raw", Guid.NewGuid(), 3, details), "RoughCut"), "TrackedRental");
+const string masterId = "braindance_master_tape", paidTag = "braindance_expansion.editor_charged_day", jobTag = "braindance_expansion.editor_job_v1";
+const string energyTag = "power_source_item_energy";
+int Number(object it, string k) => (int)Apply(N("GameItem"), "ReadTagInt", it, k)!;
+bool Has(object it, string k) => (bool)Apply(N("GameItem"), "IsTag", it, k)!;
+
+object NewTool(bool external = false)
+{
+    Shims.tool = Item("turbo_booster");
+    var tool = Apply(factoryType, "CreateTurboBooster", td)!;
+    Set(tool, "canUseOutsideCombat", true);
+    if (external)
+    {
+        var check = (Delegate)Read(tool, "canThisTargetItemFunc");
+        var act = (Delegate)Read(tool, "onThisTargetItemFunc");
+        var veto = typeof(Shims).GetMethod("ForeignCheck")!.CreateDelegate(check.GetType());
+        var listen = typeof(Shims).GetMethod("ForeignUse")!.CreateDelegate(act.GetType());
+        Set(tool, "canThisTargetItemFunc", Delegate.Combine(veto, check, veto));
+        Set(tool, "onThisTargetItemFunc", Delegate.Combine(listen, act, listen));
+    }
+    // Manually dispatch the production postfix without installing global detours.
+    patch?.GetMethod("Postfix", flags)!.Invoke(null, new[] { tool });
+    return tool;
+}
+bool Allowed(object tool, object target) =>
+    (bool)Apply(N("GameItem"), "MayTarget", tool, target)! &&
+    (bool)Apply(N("GameItem"), "CanTarget", tool, target)!;
+void Use(object tool, object target) => Apply(N("GameItem"), "Target", tool, target);
+void Dispatch(object host, string prop)
+{
+    if (Read(host, prop) is Delegate method) method.DynamicInvoke(host, null, null);
+}
+const string programmer="braindance_programmable_edit_chip", clean="braindance_edit_chip_test", rental="braindance_rental_chip", removal="braindance_remove_rental_chip";
+const string memoryKey="braindance_expansion.edit_memory_v1", activeKey="braindance_expansion.edit_active_v1";
+object ProgramOp(string name,params object[] args)=>Static("ProgrammableEditChip",name,args);
+string Selected(object chip)=>Static("ExpansionMod","GetEditKind",chip).ToString()!;
+void Programs()
+{
+    var chip=Item(programmer);
+    var first=Item(clean);
+    int Scan(object other)=>(int)ProgramOp("Scan",chip,other);
+    bool Change(string id)=>(bool)ProgramOp("Activate",chip,id);
+    bool Remove(string id)=>(bool)ProgramOp("Delete",chip,id);
+    Check(Selected(chip)=="None" && !Change(clean) && !Remove(clean),"empty programmable chip");
+    Check(Scan(Item("programmable_printer_chip"))==0 && Scan(Item("braindance_rough_cut_chip"))==0 &&
+        Scan(chip)==0 && Scan(Item(clean,false))==0 && Scan(Item(masterId))==0,"reject printers, rough cut, self, unowned chips and media");
+    Check(Scan(first)==1 && Selected(chip)=="Denoise" && Scan(first)==0 &&
+        (int)Read(first,"unitCount")==1 && Has(first,"IS_OWNED_TAG"),"first scan activates, no duplicate or consumption");
+    Check(Scan(Item(rental))==1 && Selected(chip)=="Denoise" && Change(rental) && Selected(chip)=="Rental","additional scan preserves selection");
+    var copy=Item(programmer);
+    Check((int)ProgramOp("Scan",copy,chip)==2 && Selected(copy)=="Rental" && Scan(copy)==0,"programmer copies memory and active recipe");
+    Check((int)ProgramOp("Scan",copy,Item(removal))==1 && Change(clean) && Scan(copy)==1 && Selected(chip)=="Denoise","only missing entries merge");
+    Tag(chip,"LOCKED_TAG",true);
+    Check(!Change(removal) && !Remove(clean) && Remove(rental) && Selected(chip)=="Denoise","busy chip protects selected function only");
+    Tag(chip,"LOCKED_TAG",false);
+    Check(Remove(clean) && Selected(chip)=="None" && Change(removal) && Selected(chip)=="RemoveRental","delete active clears it without selecting another");
+    var loaded=Item(programmer);
+    foreach(string key in new[]{memoryKey,activeKey}) Tag(loaded,key,(string)Apply(N("GameItem"),"ReadTagString",chip,key)!);
+    Check(Selected(loaded)=="RemoveRental" && ((IList)ProgramOp("Memory",loaded)).Count==1,"saved program tags restore selection");
+    Tag(loaded,memoryKey,"unknown;prefix"+clean+";"+clean+"suffix;braindance_rough_cut_chip");
+    Tag(loaded,activeKey,clean);
+    Check(Selected(loaded)=="None" && !(bool)ProgramOp("Activate",loaded,clean) && Scan(loaded)==0,"invalid and partial IDs never execute");
+    Tag(loaded,activeKey,"braindance_rough_cut_chip");
+    Check(Selected(loaded)=="None","injected rough cut remains unusable");
+    Tag(chip,"IS_OWNED_TAG",false);
+    Check(!Change(removal) && !Remove(removal) && Scan(first)==0,"stale UI actions after sale are harmless");
+}
+void Editor(string mode)
+{
+    Shims.Reset();
+    Set(station, "dayCounter", 12);
+    var host = Item("braindance_editor");
+    var op = Un(M("OvernightEditor"));
+    Set(op, "machine", host);
+    Tag(host, "STANDARD_MACHINE_TAG", true);
+    Tag(host, "MACHINERY_DRAWN_POWER_BASE", 8);
+    Tag(host, "machinery_drawn_power", 8);
+    var power = Item("energy_credit");
+    Tag(power, "power_source_item", true);
+    Tag(power, energyTag, 99);
+    Tag(power, "power_source_item_max_energy", 100);
+    var cell = Slot(power);
+    Set(op, "battery", cell);
+    Set(power, "parentInventory", cell);
+    var chip = Item(mode=="program" ? programmer : removal);
+    Set(chip, "uniqueId", 121);
+    var tape = Disc(masterId, source, true);
+    var first = Slot(chip);
+    var work = Slot(tape);
+    Set(chip, "parentInventory", first);
+    Set(tape, "parentInventory", work);
+    Set(op, "editChipSlot", first);
+    Set(op, "workSlot", work);
+    Set(op, "workLocks", M("BraindanceWorkLocks").GetConstructors(flags).Single(c => !c.IsStatic).Invoke(new[] { host, first, work }));
+    var output = Un(M("BraindanceMachineOutput"));
+    var grid = DiscGrid(2);
+    Set(output, "Grid", grid);
+    InstallRule(output, grid);
+    Set(op, "output", output);
+    Set(op, "modules", Grid());
+    Set(op, "workloadLabel", Un(N("MachineryText")));
+    Set(op, "progressLayout", Un(N("MachineryStack")));
+    Set(op, "bar", Un(N("MachineryProgressBar")));
+    Apply(N("MachineProgressHelper"), "InitProgressTypeMachine", null, host, 16, false);
+    var callback = M("OvernightEditor").GetMethods(flags).Single(x => x.Name.StartsWith("<.ctor>") && x.ReturnType == typeof(void) && x.GetParameters().Length == 3);
+    var eventType = N("GameItemFunc").GetProperty("onCycleEndSlotItemFunc", flags)!.PropertyType;
+    var fn = callback.CreateDelegate(eventType, op);
+    Set(host, "onCycleEndSlotItemFunc", fn);
+    Set(host, "onCycleEndEarlySlotItemFunc", typeof(Shims).GetMethod("Early")!.CreateDelegate(eventType));
+    M("OvernightEditor").GetMethod("BindTurbo", flags)?.Invoke(null, new[] { op });
+    int Energy() => Number(power, energyTag);
+    int Progress() => Number(host, "MACHINE_PROGRESS_CURRENT_TAG");
+    int Target() => Number(host, "MACHINE_PROGRESS_TARGET_TAG");
+    int Day() => Number(host, paidTag);
+    void Night()
+    {
+        Dispatch(host, "onCycleEndEarlySlotItemFunc");
+        Dispatch(host, "onCycleEndSlotItemFunc");
+    }
+    void Boost()
+    {
+        var tool = NewTool();
+        if (!Allowed(tool, host)) throw new Exception("valid turbo rejected");
+        Use(tool, host);
+    }
+    void Complete(int count)
+    {
+        Check(Energy() == 75 && !Has(host, jobTag) && Progress() == 0 &&
+            ReferenceEquals(Read(tape, "parentInventory"), grid) && Contents(grid).Count == 1 && ReferenceEquals(Contents(grid)[0], tape),
+            mode + " commits the same disc and ejects it exactly once");
+        var updated = Static("ExpansionMod", "ReadTape", tape);
+        Check(!(bool)Read(Read(updated, "Content"), "IsRental") && !Has(chip, "LOCKED_TAG") && !Has(tape, "LOCKED_TAG"),
+            mode + " removes the tracker and releases locks");
+        Check(Shims.count == count && Shims.sounds == count && Shims.early == 3, mode + " one tool and sound per successful boost");
+        var extra = NewTool();
+        Check(!Allowed(extra, host), mode + " no repeat after commit");
+        Use(extra, host);
+        Night();
+        Check(Shims.count == count && Shims.sounds == count && Energy() == 75 && Contents(grid).Count == 1, mode + " stale action and idle night do nothing");
+    }
+    if (mode == "external listeners")
+    {
+        var tool = NewTool(true);
+        Check(Allowed(tool, host), "native target reduction keeps external listeners");
+        Use(tool, host);
+        Check(Shims.trace == "01" && Shims.count == 1 && Progress() == 16, "external action order preserved");
+        return;
+    }
+    if (mode == "duplicate callback")
+    {
+        Set(host, "onCycleEndSlotItemFunc", Delegate.Combine(fn, fn));
+        Boost();
+        Check(Energy() == 91 && Progress() == 16 && Shims.count == 1, "duplicate event advances only once");
+        return;
+    }
+    if (mode == "baseline")
+    {
+        Boost();
+        Check(Energy() == 91 && Progress() == 16 && Day() == 12, "old tool wrongly sets the night marker");
+        Boost();
+        Check(Energy() == 91 && Progress() == 16 && Shims.count == 2 && Shims.sounds == 2, "old second tool consumed without progress");
+        Night();
+        Check(Energy() == 91 && Progress() == 16, "old same-day night lost");
+        Set(station, "dayCounter", 13);
+        Night();
+        Check(Energy() == 83 && Progress() == 32 && Day() == 13, "old next-day callback resumes");
+        return;
+    }
+    if (mode == "two boosts then night" || mode == "finish on boost")
+    {
+        Boost();
+        Check(Energy() == 91 && Progress() == 16 && Target() == 48 && !Has(host, paidTag) && Shims.count == 1, mode + " first step");
+        Boost();
+        Check(Energy() == 83 && Progress() == 32 && !Has(host, paidTag) && Shims.count == 2, mode + " second step");
+        if (mode == "finish on boost") Boost(); else Night();
+        Check(Day() == (mode == "finish on boost" ? 0 : 12), mode + " overnight billing isolated");
+        Complete(mode == "finish on boost" ? 3 : 2);
+        return;
+    }
+    if (mode == "existing night")
+    {
+        Night();
+        Boost();
+        Check(Energy() == 83 && Progress() == 32 && Day() == 12, mode + " prior night marker preserved");
+        Night();
+        Check(Energy() == 83 && Progress() == 32 && Day() == 12, mode + " duplicate nightly callback still rejected");
+        Set(station, "dayCounter", 13);
+        Night();
+        Check(Energy() == 75 && !Has(host, jobTag) && Day() == 13 && Contents(grid).Count == 1, mode + " next night completes normally");
+        return;
+    }
+    if (mode == "program")
+    {
+        Check(!Allowed(NewTool(),host),"blank program refuses boost");
+        Night();
+        Check(!Has(host,jobTag) && Energy()==99 && !Has(host,paidTag),"blank program does not spend a night");
+        Shims.Reset();
+        Check((int)ProgramOp("Scan",chip,Item(removal))==1 && (int)ProgramOp("Scan",chip,Item(clean))==1 &&
+            Selected(chip)=="RemoveRental","program loaded in editor");
+        Boost();
+        Check(Progress()==16 && Target()==48 && !(bool)ProgramOp("Activate",chip,clean) &&
+            !(bool)ProgramOp("Delete",chip,removal),"in-flight program locked to the paid operation");
+        var job=Apply(op.GetType(),"Active",op)!;
+        Tag(host,jobTag,(string)Apply(job.GetType(),"Encode",job)!);
+        Apply(op.GetType(),"OnLoad",op);
+        Check(Selected(chip)=="RemoveRental" && Progress()==16 && Energy()==91,"program restored during a running job");
+        Boost(); Night(); Complete(2);
+        Check((bool)ProgramOp("Activate",chip,clean) && Selected(chip)=="Denoise","completed job releases programmer");
+        return;
+    }
+    if (mode == "same-day reload")
+    {
+        Boost();
+        var job = Apply(op.GetType(), "Active", op)!;
+        var encoded = (string)Apply(job.GetType(), "Encode", job)!;
+        Tag(host, jobTag, encoded);
+        Apply(op.GetType(), "OnLoad", op);
+        Check(Progress() == 16 && !Has(host, paidTag) && Energy() == 91, "reload retains progress and unspent overnight slot");
+        Boost();
+        Night();
+        Complete(2);
+        return;
+    }
+    if (mode == "blocked then resume")
+    {
+        Boost();
+        Tag(power, energyTag, 7);
+        var stalled = NewTool();
+        Check(!Allowed(stalled, host), "reject low power mid-job");
+        Use(stalled, host);
+        Check(Progress() == 16 && Energy() == 7 && Shims.count == 1 && Shims.sounds == 1, "unchanged job after refusal");
+        Tag(power, energyTag, 16);
+        Use(stalled, host);
+        Check(Progress() == 32 && Energy() == 8 && Shims.count == 2, "retry same tool after recharging");
+        Night();
+        Check(Energy() == 0 && Contents(grid).Count == 1 && !Has(host, jobTag), "exactly funded final night");
+        return;
+    }
+    var reserved = NewTool();
+    if (!Allowed(reserved, host)) throw new Exception("ready state rejected");
+    switch (mode)
+    {
+        case "missing cell": Set(cell, "currentItem", null); break;
+        case "missing chip": Set(first, "currentItem", null); break;
+        case "missing tape": Set(work, "currentItem", null); break;
+        case "unowned chip": Tag(chip, "IS_OWNED_TAG", false); break;
+        case "unowned host": Tag(host, "IS_OWNED_TAG", false); break;
+        case "unowned tool": Tag(reserved, "IS_OWNED_TAG", false); break;
+        case "insufficient energy": Tag(power, energyTag, 7); break;
+        case "invalid old job": Tag(host, jobTag, "invalid"); break;
+        case "zero speed": Tag(host, "TOTAL_PERCENTAGE_PERFORMANCE_BONUS_INT", -100); break;
+        case "missing cycle callback": Set(host, "onCycleEndSlotItemFunc", null); break;
+        case "power lost in early callback": Shims.before = () => Tag(power, energyTag, 0); break;
+        case "blocked output":
+            for (int i = 0; i < 2; i++)
+            {
+                var disc = Disc(masterId, source, true);
+                Apply(N("GridShapeBuilder"), "SetTransform", Read(disc, "modifiedShape"), 0, i, false, 0);
+                Put(grid, disc);
+            }
+            Apply(output.GetType(), "RefreshSpace", output, tape); break;
+        default: throw new Exception("unexpected case " + mode);
+    }
+    if (mode != "power lost in early callback" && mode != "missing cycle callback")
+        Check(!Allowed(reserved, host), mode + " admission refused");
+    int before = Energy();
+    Use(reserved, host); // Call even after rejection to exercise stale UI dispatch.
+    Check(Shims.count == 0 && Shims.sounds == 0 && Progress() == 0 && Energy() == (mode == "power lost in early callback" ? 0 : before),
+        mode + " no tool, sound or billing");
+}
+// Restore the same partially paid job into fresh inventories on every run.
+// SaveManager attaches the saved children in storage order. PlayerStore then
+// reinstalls native removal rules, whose delegates differ from a fresh lock.
+var original = Static("Tape", "FromOrdinarySupplier", Guid.NewGuid(), Guid.NewGuid(), 3);
+var blank = Static("Tape", "Blank", Guid.NewGuid());
+var copyJob = Static("CopyJob", "Start", Guid.NewGuid(), original, blank);
+void RestoreCopier(string mode)
+{
+    const string jobKey = "braindance_expansion.copy_job_v1", inputLock = "braindance_expansion.input_lock";
+    var host = Item("braindance_duplicator");
+    var op = Un(M("Duplicator"));
+    var first = Slot();
+    var blanks = DiscGrid();
+    var output = Un(M("BraindanceMachineOutput"));
+    var grid = DiscGrid();
+    Set(output, "Grid", grid);
+    InstallRule(output, grid);
+    Set(op, "output", output);
+    Set(op, "machine", host);
+    Set(op, "sourceSlot", first);
+    Set(op, "carrierSlot", blanks);
+    Set(op, "modules", Grid());
+    Set(op, "workLocks", M("BraindanceWorkLocks").GetConstructors(flags).Single(c => !c.IsStatic).Invoke(new[] { host, first, blanks }));
+    Set(op, "workloadLabel", Un(N("MachineryText")));
+    Set(op, "progressLayout", Un(N("MachineryStack")));
+    Set(op, "bar", Un(N("MachineryProgressBar")));
+    var power = Item("energy_credit");
+    Tag(power, "power_source_item", true);
+    Tag(power, energyTag, 99);
+    Tag(power, "power_source_item_max_energy", 100);
+    var cell = Slot(power);
+    Set(op, "battery", cell);
+    Set(power, "parentInventory", cell);
+    Tag(host, "STANDARD_MACHINE_TAG", true);
+    Tag(host, "MACHINERY_DRAWN_POWER_BASE", 12);
+    Tag(host, "machinery_drawn_power", 12);
+    Apply(N("MachineProgressHelper"), "InitProgressTypeMachine", null, host, 12, false);
+    int target = (int)Read(copyJob, "Workload");
+    string encoded = (string)Apply(M("CopyJob"), "Encode", copyJob)!;
+    if (mode == "v2 missing locks") encoded = "2" + encoded[1..encoded.LastIndexOf('|')];
+    Tag(host, jobKey, encoded);
+    Tag(host, "LOCKED_WORKING_TAG", true);
+    Tag(host, "MACHINE_PROGRESS_CURRENT_TAG", target - 1);
+    Tag(host, "MACHINE_PROGRESS_TARGET_TAG", target);
+    var tape = Disc(masterId, original, true);
+    var carrier = Disc("braindance_carrier", blank, true);
+    var removalRule = N("GameItem").GetProperty("mayInventoryRemoveItemFunc", flags)!.PropertyType;
+    var prior = typeof(Shims).GetMethod("AllowRemoval")!.CreateDelegate(removalRule);
+    Set(tape, "mayInventoryRemoveItemFunc", prior);
+    if (mode != "v2 missing locks")
+        foreach (var disc in new[] { tape, carrier }) { Tag(disc, inputLock, true); Tag(disc, "LOCKED_TAG", true); }
+    bool Removable(object item) => (bool)Apply(N("GameItem"), "MayRemove", item)!;
+    void Refresh() => Apply(op.GetType(), "Refresh", op);
+    Action<object, object, object> added = (_, _, _) => Refresh();
+    Set(first, "onSlotAddItemEndFunc", added);
+    Set(blanks, "onSlotAddItemEndFunc", added);
+    void Attach(object inventory, object disc)
+    {
+        if (inventory == blanks)
+            Apply(N("GridShapeBuilder"), "SetTransform", Read(disc, "modifiedShape"), 0, Contents(blanks).Count, false, 0);
+        if (!(bool)Apply(inventory.GetType(), "UncheckedAccept", inventory, disc)!) throw new Exception("attachment failed");
+    }
+    var decoding = N("SaveManager").GetProperty("IsDecoding", flags)!;
+    decoding.SetValue(null, true);
+    try
+    {
+        if (mode == "blank first") Attach(blanks, carrier);
+        Attach(first, tape);
+        Check(Has(tape, "LOCKED_TAG") && Has(host, "LOCKED_WORKING_TAG"), mode + " retains source and module locks during decoding");
+        if (mode == "full queue")
+            for (int i = 0; i < 2; i++) Attach(blanks, Disc("braindance_carrier", Static("Tape", "Blank", Guid.NewGuid()), true));
+        if (mode != "blank first" && mode != "missing blank") Attach(blanks, carrier);
+    }
+    finally { decoding.SetValue(null, false); }
+    if (mode == "blank first") Apply(op.GetType(), "OnLoad", op);
+    foreach (var disc in Contents(blanks).Cast<object>().Append(tape)) Apply(N("GeneralHelper"), "LoadLockItem", null, disc);
+    Apply(op.GetType(), "OnLoad", op);
+    Refresh();
+    void Cycle() => Apply(op.GetType(), "Cycle", op);
+    if (mode == "missing blank")
+    {
+        Cycle();
+        Check(!Has(host, jobKey) && Removable(tape) && Number(power, energyTag) == 99, "invalid job releases the restored source without charge");
+        return;
+    }
+    Check(!Removable(tape) && !Removable(carrier) && Number(host, "MACHINE_PROGRESS_CURRENT_TAG") == target - 1 &&
+        Contents(blanks).Cast<object>().Where(it => it != carrier).All(Removable), mode + " locks only the active pair and keeps paid progress");
+    if (mode == "cancel")
+    {
+        var rule = typeof(Shims).GetMethod("ForeignCheck")!.CreateDelegate(removalRule);
+        Set(tape, "mayInventoryRemoveItemFunc", rule);
+        Tag(host, "TOTAL_PERCENTAGE_PERFORMANCE_BONUS_INT", -100);
+        Check((bool)Apply(op.GetType(), "CanCancel", op, host)!, "restored stalled copy can be cancelled");
+        Apply(op.GetType(), "End", op, (object?)null);
+        Refresh();
+        Check(ReferenceEquals(Read(tape, "mayInventoryRemoveItemFunc"), rule) && !Has(tape, inputLock) &&
+            !Has(tape, "LOCKED_TAG") && Removable(carrier) && Number(power, energyTag) == 99, "cancel preserves a later removal rule");
+        return;
+    }
+    if (mode == "full queue")
+    {
+        for (int i = 0; i < 3; i++)
+        {
+            var disc = Disc(masterId, source, true);
+            Apply(N("GridShapeBuilder"), "SetTransform", Read(disc, "modifiedShape"), 0, i, false, 0);
+            Put(grid, disc);
+        }
+        Cycle();
+        Check(!Removable(tape) && !Removable(carrier) && Number(power, energyTag) == 99, "blocked copy retains locks without charge");
+        Contents(grid).Clear();
+    }
+    Cycle();
+    Check(ReferenceEquals(Read(tape, "mayInventoryRemoveItemFunc"), prior), mode + " restores the original removal rule");
+    Check(!Has(host, jobKey) && !Has(host, "LOCKED_WORKING_TAG") && !Has(tape, inputLock) && !Has(tape, "LOCKED_TAG") &&
+        Removable(tape) && Removable(carrier) && Number(power, energyTag) == 87 && Contents(grid).Count == 1 &&
+        ReferenceEquals(Contents(grid)[0], carrier), mode + " commits to the scheduled blank and frees both discs");
+}
+if (baseline) Editor("baseline");
+else
+{
+    Programs(); Editor("program");
+    foreach (string mode in new[] { "external listeners", "duplicate callback", "two boosts then night", "finish on boost", "existing night", "same-day reload", "blocked then resume", "missing cell", "missing chip", "missing tape", "unowned chip", "unowned host", "unowned tool", "insufficient energy", "invalid old job", "zero speed", "missing cycle callback", "power lost in early callback", "blocked output" })
+        Editor(mode);
+    Shims.Reset();
+    var machine = Item("unrelated_machine");
+    Tag(machine, "STANDARD_MACHINE_TAG", true);
+    var eventType = N("GameItemFunc").GetProperty("onCycleEndSlotItemFunc", flags)!.PropertyType;
+    Set(machine, "onCycleEndEarlySlotItemFunc", typeof(Shims).GetMethod("Early")!.CreateDelegate(eventType));
+    Set(machine, "onCycleEndSlotItemFunc", typeof(Shims).GetMethod("Regular")!.CreateDelegate(eventType));
+    var tool = NewTool();
+    Check(Allowed(tool, machine), "unrelated standard machine accepted");
+    Use(tool, machine);
+    Check(Shims.early == 1 && Shims.regular == 1 && Shims.count == 1 && Shims.sounds == 1, "unrelated machine retains original callback chain");
+    foreach (string mode in new[] { "source first", "blank first", "full queue", "cancel", "missing blank", "v2 missing locks" })
+        RestoreCopier(mode);
+}
+Console.WriteLine("PASS " + passed + " turbo checks");
+public static class Shims
+{
+    public static object tool = null!, audio = null!;
+    public static int count, sounds, early, regular;
+    public static string trace = "";
+    public static void ForeignUse(object source, object target) => trace += count;
+    public static bool ForeignCheck(object source, object target) => false;
+    public static bool AllowRemoval(object item, object inventory) => true;
+    public static Action? before;
+    public static object NewTool() => tool;
+    public static void Destroy(object o)
+    {
+        if (!ReferenceEquals(o, tool)) throw new Exception("wrong item destroyed");
+        count++;
+    }
+    public static object Audio() => audio;
+    public static bool Play(string key)
+    {
+        if (key == "turbo") sounds++;
+        return true;
+    }
+    public static void Early(object item, object inventory, object marker)
+    {
+        early++;
+        before?.Invoke();
+    }
+    public static void Regular(object item, object inventory, object marker) => regular++;
+    public static void Reset()
+    {
+        count = sounds = early = regular = 0;
+        before = null;
+        trace = "";
+    }
+}

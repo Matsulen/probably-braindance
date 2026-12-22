@@ -1,0 +1,7 @@
+# Preserve exact bytes for Unity assets, translations and reproducible builds.
+* -text
+*.png binary
+*.gif binary
+*.aseprite binary
+*.wav binary
+*.ogg binary

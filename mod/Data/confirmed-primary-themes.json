@@ -1,0 +1,889 @@
+{
+  "schemaVersion": 1,
+  "primaryThemes": [
+    {
+      "id": "sex",
+      "labelZh": "性",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 600,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "luxury-life",
+      "labelZh": "亿万富翁的一天",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 550,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "real-meat-feast",
+      "labelZh": "吃天然牛排",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 250,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "barefoot-snow",
+      "labelZh": "真实雪地踩踏体验",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 100,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "vacation",
+      "labelZh": "度假",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 0,
+      "min": 100,
+      "max": 500,
+      "step": 25
+    },
+    {
+      "id": "romance",
+      "labelZh": "恋爱",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 150,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "arena-headliner",
+      "labelZh": "万人舞台演唱",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 300,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "star-date",
+      "labelZh": "和明星约会",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 200,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "sky-banquet",
+      "labelZh": "上层区私人派对",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 100,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "dynasty-wedding",
+      "labelZh": "世纪婚礼",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 100,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "extreme-sports",
+      "labelZh": "极限运动",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 250,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "racing",
+      "labelZh": "赛车",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 250,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "combat-sports",
+      "labelZh": "格斗",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 250,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "diving",
+      "labelZh": "潜水",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 250,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "space-exploration",
+      "labelZh": "太空探索",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 250,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "space-racing",
+      "labelZh": "太空竞速",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 250,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "spaceship-piloting",
+      "labelZh": "飞船驾驶",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 200,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "orbital-drop",
+      "labelZh": "从太空跳伞",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 200,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "whale-swim",
+      "labelZh": "和鲸鱼一起游泳",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 200,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "cyberflight",
+      "labelZh": "军用义体飞行",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 200,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "dual-body",
+      "labelZh": "同时操控两具身体",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 200,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "lucid-dream",
+      "labelZh": "清醒梦",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 150,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "murder",
+      "labelZh": "杀人",
+      "edition": "black",
+      "level": 3,
+      "fixedBase": 1500,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "cyberware-rampage",
+      "labelZh": "义体暴走",
+      "edition": "black",
+      "level": 3,
+      "fixedBase": 1500,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "buried-alive",
+      "labelZh": "被活埋",
+      "edition": "black",
+      "level": 3,
+      "fixedBase": 1500,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "torture",
+      "labelZh": "酷刑",
+      "edition": "black",
+      "level": 3,
+      "fixedBase": 1500,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "brain-in-a-vat",
+      "labelZh": "大脑离体",
+      "edition": "black",
+      "level": 3,
+      "fixedBase": 1500,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "prison-break",
+      "labelZh": "越狱",
+      "edition": "black",
+      "level": 2,
+      "fixedBase": 1000,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "drug-use",
+      "labelZh": "吸毒",
+      "edition": "black",
+      "level": 2,
+      "fixedBase": 1000,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "black-market-body",
+      "labelZh": "更换肉体",
+      "edition": "black",
+      "level": 2,
+      "fixedBase": 1000,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "robbery",
+      "labelZh": "抢劫",
+      "edition": "black",
+      "level": 2,
+      "fixedBase": 750,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "high-rise-infiltration",
+      "labelZh": "偷窥",
+      "edition": "black",
+      "level": 2,
+      "fixedBase": 750,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "arson",
+      "labelZh": "纵火",
+      "edition": "black",
+      "level": 2,
+      "fixedBase": 750,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "neural-overclock",
+      "labelZh": "神经超频",
+      "edition": "black",
+      "level": 2,
+      "fixedBase": 750,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "eye-hijack",
+      "labelZh": "偷看别人的视野",
+      "edition": "black",
+      "level": 1,
+      "fixedBase": 600,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "memory-intrusion",
+      "labelZh": "窃取他人记忆",
+      "edition": "black",
+      "level": 1,
+      "fixedBase": 600,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "animal-senses",
+      "labelZh": "动物感官",
+      "edition": "black",
+      "level": 1,
+      "fixedBase": 800,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "horror",
+      "labelZh": "恐怖",
+      "edition": "black",
+      "level": 1,
+      "fixedBase": 800,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "near-death-experience",
+      "labelZh": "临死前的感受",
+      "edition": "black",
+      "level": 1,
+      "fixedBase": 800,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "taboo-sexual-experience",
+      "labelZh": "猎奇性体验",
+      "edition": "black",
+      "level": 1,
+      "fixedBase": 800,
+      "min": null,
+      "max": null,
+      "step": null
+    }
+  ],
+  "legacyPrimaryThemes": [
+    {
+      "id": "food",
+      "labelZh": "美食",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 250,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "shopping",
+      "labelZh": "购物",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 100,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "performance",
+      "labelZh": "演出",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 300,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "celebrity-social",
+      "labelZh": "名人社交",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 200,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "party",
+      "labelZh": "派对",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 100,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "interview",
+      "labelZh": "访谈",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 100,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "emergency-rescue",
+      "labelZh": "应急救援",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 200,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "medical",
+      "labelZh": "医疗",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 200,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "cyberware-modification",
+      "labelZh": "义体改装",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 200,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "scientific-experiment",
+      "labelZh": "科研实验",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 200,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "dream",
+      "labelZh": "梦境",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 150,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "assault",
+      "labelZh": "袭击",
+      "edition": "black",
+      "level": 3,
+      "fixedBase": 1500,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "kidnapping",
+      "labelZh": "绑架",
+      "edition": "black",
+      "level": 3,
+      "fixedBase": 1500,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "illegal-human-experiment",
+      "labelZh": "非法人体实验",
+      "edition": "black",
+      "level": 3,
+      "fixedBase": 1500,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "smuggling",
+      "labelZh": "走私",
+      "edition": "black",
+      "level": 2,
+      "fixedBase": 1000,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "drug-trade",
+      "labelZh": "毒品交易",
+      "edition": "black",
+      "level": 2,
+      "fixedBase": 1000,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "organ-trade",
+      "labelZh": "器官交易",
+      "edition": "black",
+      "level": 2,
+      "fixedBase": 1000,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "theft",
+      "labelZh": "盗窃",
+      "edition": "black",
+      "level": 2,
+      "fixedBase": 750,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "explosive-damage",
+      "labelZh": "爆破破坏",
+      "edition": "black",
+      "level": 2,
+      "fixedBase": 750,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "covert-filming",
+      "labelZh": "隐私偷拍",
+      "edition": "black",
+      "level": 1,
+      "fixedBase": 600,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "identity-theft",
+      "labelZh": "身份窃取",
+      "edition": "black",
+      "level": 1,
+      "fixedBase": 600,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "sight-restored",
+      "labelZh": "重获光明",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 200,
+      "min": null,
+      "max": null,
+      "step": null
+    },
+    {
+      "id": "blast-survivor",
+      "labelZh": "爆心生还",
+      "edition": "black",
+      "level": 2,
+      "fixedBase": 750,
+      "min": null,
+      "max": null,
+      "step": null
+    }
+  ],
+  "streetThemes": [
+    {
+      "id": "tower-cleaning",
+      "labelZh": "舱外换灯",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 125,
+      "allowedExtras": [
+        "vertigo",
+        "tactile-feedback"
+      ]
+    },
+    {
+      "id": "train-surfing",
+      "labelZh": "扒火车",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 175,
+      "allowedExtras": [
+        "adrenaline",
+        "vertigo"
+      ]
+    },
+    {
+      "id": "scrap-eva",
+      "labelZh": "太空拆船",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 250,
+      "allowedExtras": [
+        "eva",
+        "zero-gravity"
+      ]
+    },
+    {
+      "id": "flooded-tunnels",
+      "labelZh": "下水道潜水",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 150,
+      "allowedExtras": [
+        "restricted-breathing",
+        "temperature-sensation"
+      ]
+    },
+    {
+      "id": "pit-fight",
+      "labelZh": "打黑拳",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 200,
+      "allowedExtras": [
+        "real-pain",
+        "crowd-cheering"
+      ]
+    },
+    {
+      "id": "prosthetic-trial",
+      "labelZh": "安装廉价义肢",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 150,
+      "allowedExtras": [
+        "tactile-feedback",
+        "real-pain"
+      ]
+    },
+    {
+      "id": "pressure-loss-test",
+      "labelZh": "在失压舱里坚持一分钟",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 175,
+      "allowedExtras": [
+        "adrenaline",
+        "restricted-breathing"
+      ]
+    },
+    {
+      "id": "tear-gas",
+      "labelZh": "被催泪瓦斯喷脸",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 150,
+      "allowedExtras": [
+        "temperature-sensation",
+        "tactile-feedback"
+      ]
+    },
+    {
+      "id": "awake-surgery",
+      "labelZh": "无麻醉手术",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 200,
+      "allowedExtras": [
+        "adrenaline",
+        "real-pain"
+      ]
+    },
+    {
+      "id": "loan-shark-chase",
+      "labelZh": "被高利贷追债",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 125,
+      "allowedExtras": [
+        "adrenaline",
+        "vertigo"
+      ]
+    },
+    {
+      "id": "paid-drug-trial",
+      "labelZh": "给药厂试药",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 175,
+      "allowedExtras": [
+        "vertigo",
+        "memory-gap"
+      ]
+    },
+    {
+      "id": "gravity-test",
+      "labelZh": "高重力测试",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 225,
+      "allowedExtras": [
+        "restricted-breathing",
+        "vertigo"
+      ]
+    }
+  ],
+  "legacyStreetThemes": [
+    {
+      "id": "mine-blast",
+      "labelZh": "矿井爆破",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 175,
+      "allowedExtras": [
+        "adrenaline",
+        "restricted-breathing"
+      ]
+    },
+    {
+      "id": "furnace-shift",
+      "labelZh": "熔炉出钢",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 150,
+      "allowedExtras": [
+        "temperature-sensation",
+        "tactile-feedback"
+      ]
+    },
+    {
+      "id": "live-grid",
+      "labelZh": "带电抢修",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 200,
+      "allowedExtras": [
+        "adrenaline",
+        "real-pain"
+      ]
+    },
+    {
+      "id": "courier-run",
+      "labelZh": "高架送货竞速",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 125,
+      "allowedExtras": [
+        "adrenaline",
+        "vertigo"
+      ]
+    }
+  ],
+  "upperActorThemes": [
+    {
+      "id": "space-yacht",
+      "labelZh": "私人太空游艇",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 500
+    },
+    {
+      "id": "zero-g-pool",
+      "labelZh": "零重力泳池",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 400
+    },
+    {
+      "id": "penthouse",
+      "labelZh": "顶层豪宅",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 350
+    },
+    {
+      "id": "private-beach",
+      "labelZh": "私人海滩",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 400
+    },
+    {
+      "id": "supercar-test-drive",
+      "labelZh": "超跑试驾",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 450
+    },
+    {
+      "id": "royal-banquet",
+      "labelZh": "皇室晚宴",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 500
+    },
+    {
+      "id": "first-class-flight",
+      "labelZh": "头等舱星际旅行",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 450
+    },
+    {
+      "id": "private-concert",
+      "labelZh": "私人演唱会",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 500
+    },
+    {
+      "id": "paradise-resort",
+      "labelZh": "人造天堂度假村",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 600
+    },
+    {
+      "id": "premium-cyberware",
+      "labelZh": "顶级义体试用",
+      "edition": "ordinary",
+      "level": 0,
+      "fixedBase": 550
+    }
+  ]
+}

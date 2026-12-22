@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Manifest>
+  <ID>braindance_expansion</ID>
+  <Name>Braindance Expansion</Name>
+  <Author>Stelaphix</Author>
+  <ModVersion>1.0.3</ModVersion>
+  <Description>Braindance Expansion with market news and advance tips from the information broker.</Description>
+  <GameVersions><Version>1.0.1.5</Version></GameVersions>
+  <Prerequisites />
+  <Assemblies><Assembly>BraindanceExpansion.dll</Assembly></Assemblies>
+  <Capabilities />
+</Manifest>

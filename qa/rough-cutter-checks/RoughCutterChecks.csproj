@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup><Compile Include="../../mod/CinemaRelease.cs" Link="CinemaRelease.cs" /></ItemGroup>
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <NuGetAudit>false</NuGetAudit>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <UseSharedCompilation>false</UseSharedCompilation>
+    <ModRoot>../../mod</ModRoot>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Exercise the production machine, serialization and edit rules against a simulated game. -->
+    <Compile Include="$(ModRoot)/RoughCutter.cs;$(ModRoot)/RoughCutSession.cs" />
+    <Compile Include="$(ModRoot)/BuybackRules.cs;$(ModRoot)/CustomerRoughCut.cs;$(ModRoot)/DialoguePages.cs" />
+    <Compile Include="$(ModRoot)/Balance.cs;$(ModRoot)/CopyRules.cs;$(ModRoot)/RecordingContent.cs" />
+    <Compile Include="$(ModRoot)/SupplyBalance.cs;$(ModRoot)/PlayerCatalog.cs;$(ModRoot)/TapeComplexity.cs;$(ModRoot)/TapeMarketRules.cs" />
+    <Compile Include="$(ModRoot)/EditorCommerceRules.cs;$(ModRoot)/EditorServiceRules.cs;$(ModRoot)/SpriteKeys.cs" />
+  </ItemGroup>
+</Project>

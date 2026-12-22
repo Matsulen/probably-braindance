@@ -1,0 +1,1150 @@
+# 文案编辑说明：仅改每行第一个逗号后的显示文字；不要改逗号前的键名。
+# 游戏会忽略以 # 开头的注释；\n 表示换页或换行，{0} 等是运行时替换的占位符，请保留。
+# 这里的数字只影响显示；要改变费用、平衡或触发条件，请改对应配置。
+
+# ========== 复制机与早期物品 ==========
+# 物品名：超梦复制机
+machine,Braindance duplicator
+# 物品名：未完成的超梦母带
+raw,Raw master tape
+# 物品名：空白超梦盘
+blank,Blank tape
+# 物品名：普通成品超梦；也用于拼接成品题材名
+finished,Finished braindance
+# 物品名：无法解析盘内记录时的回退
+unreadable_tape,Unreadable tape
+# 超梦详情：{0} 为按题材和词条计算的复杂度；用于计算新任务的工作量
+complexity,Complexity: {0}
+# 机器界面的模组区标题
+modules,Modules
+# 复制机的原盘槽名
+source_slot,Finished braindance
+# 复制机的空白盘／成品槽名
+carrier_slot,Blank / Finished
+# 复制机的操作区标题
+controls,Copy Progress
+# 复制机缺少原盘或空盘时的提示
+needs_inputs,Insert a finished braindance and one blank.
+# 复制机具备启动条件时的状态
+ready,Ready
+# 复制进度；{0} 当前工作量，{1} 总工作量
+working,Work: {0}/{1}
+# 复制因电量不足而暂停时的状态
+no_power,Paused: insufficient energy.
+# 复制因处理速度为零而暂停时的状态
+no_progress,Paused: no processing speed.
+# 复制期间投入物或进度异常时的提示
+invalid_job,Previous copy stopped: input or progress changed.
+# 复制完成时的状态
+take_copy,Copy complete
+# 物品名：超梦编辑器
+editor,Braindance editor
+# 物品名：测试用通用编辑芯片
+edit_chip,Edit Chip [Denoise]
+# 编辑器的芯片槽名
+edit_chip_slot,Edit chip
+# 编辑器的超梦槽名
+edit_work_slot,Finished disc
+# 测试编辑成功的提示
+edit_done,Editing complete
+# 编辑器缺少超梦母带、成品或编辑芯片的提示
+edit_missing,Insert a finished disc and an edit chip.
+# 物品名：测试版播放器占位品
+player,Braindance player (test placeholder)
+# 原版物品分类接口中显示的「超梦」标签
+native_bd_type,Braindance
+# 倍感 BDD-100 播放器的物品名
+bdd_100_name,BDD-100
+# 倍感 BDD-100 播放器的物品详情（悬浮/查看物品）；保留 \n 分页／分段
+bdd_100_desc,"BetterFeel’s first braindance player was quickly pulled from the market for its shoddy build. Somehow, large batches of discarded stock ended up on the low-end market, where it became an *excellent* way to watch braindances on the cheap.\nWARNING: This product may cause brain […] The rest has been crudely scraped off."
+# 倍感 BDD-3007X 播放器的物品名
+bdd_3007x_name,BDD-3007X
+# 倍感 BDD-3007X 播放器的物品详情（悬浮/查看物品）
+bdd_3007x_desc,"A professional braindance player developed by BetterFeel. Its compact neural interface delivers a flawless viewing experience. The unit is heavy, but the handsome carbon-fiber housing and blue trim make up for it."
+# 倍感 BDD-LX 限定版 播放器的物品名
+bdd_lx_name,BDD-LX Limited Edition
+# 倍感 BDD-LX 限定版 播放器的物品详情（悬浮/查看物品）
+bdd_lx_desc,"A collector’s braindance player from BetterFeel, designed for high-net-worth customers. It pairs a sleek, luxurious body with the highest-spec chips available. Limited to 100,000,000 units stationwide."
+
+
+# ========== 基础编辑芯片与提示 ==========
+# 物品名：降噪芯片
+denoise_chip,Edit Chip [Denoise]
+program_chip_name,Programmable Braindance Edit Chip
+program_chip_desc,Use on an owned edit chip to store its function. Activate to select a function. Rough cut chips are not supported.
+program_chip_memory,Stored chips: {0}
+program_chip_active,Active: {0}
+program_chip_idle,No active editing function
+program_chip_empty,Use on an edit chip or scan all owned edit chips.
+program_chip_all,Scan All Edit Chips
+program_chip_missing,Unknown edit chip
+program_chip_select,Activate the programmable chip and select an editing function.
+# 物品名：马赛克芯片
+mosaic_chip,Edit Chip [Mosaic]
+# 目标已做过此种编辑时的提示
+edit_already,This edit has already been applied.
+# 没有噪声可移除时的提示
+edit_no_noise,This tape has no noise to remove.
+# 符合添加马赛克条件时的提示
+edit_mosaic_ready,Ready to add a mosaic.
+# 符合降噪条件时的提示
+edit_denoise_ready,Ready to remove noise.
+# 超梦详情的额外内容计数；{0} 词条数
+tape_extra_count,Extra content entries: {0}
+# 物品名：黑超梦；也用于拼接成品题材名
+finished_black,Black braindance
+# 超梦详情的噪声瑕疵显示
+tape_noise,Fault: Noise
+# 超梦盘已做过降噪的标记
+tape_edit_denoise,Denoised
+# 超梦盘已做过马赛克的标记
+tape_edit_mosaic,Mosaicked
+# 超梦详情的编辑行；{0} 为编辑效果列表
+tape_edits,Edits: {0}
+# 列表连接符；包含有意保留的空格
+tape_list_sep, / 
+
+
+# ========== 收购灯牌与黑市卖家 ==========
+# 物品名：超梦收购灯牌
+buyback_sign_name,Neon Braindance Sign
+# 灯牌详情：放进展示柜时对普通超梦卖家的影响
+buyback_sign_desc,Display to attract sellers and commission recordings for an advance payment. A rough cutter also lets you take editing jobs.
+# 超梦收购灯牌招来的普通超梦卖家名称
+buyback_supplier_name,Braindance seller
+# 普通超梦卖家的进店开场；保留 \n 分页／分段
+buyback_supplier_greet,Take a look at what I’ve got. These are some of the hottest braindances on the station right now.\nYour customers are going to love them.
+# 普通超梦卖家开始谈判前的报价邀请
+buyback_supplier_offer,Interested? Take the lot and I’ll give you a good price.
+buyback_supplier_greet_home,I dug up a couple of braindances at home. I figure they’re still in style.
+buyback_supplier_offer_home,Interested? Take the lot and I’ll give you a nice discount.
+buyback_supplier_greet_used,Secondhand braindances. Good as new.
+buyback_supplier_offer_used,Take the lot and I’ll give you a good price.
+
+# 黑灯招来的黑超梦走私贩名称
+black_supplier_name,Black braindance seller
+# 黑超梦走私贩的进店开场
+black_supplier_greet,Shh. This is the good stuff you can’t get through official channels.
+# 黑超梦走私贩开始谈判前的报价邀请
+black_supplier_offer,Don’t ask where it came from. The price isn’t negotiable.
+
+# ========== 旧剪辑机与过夜编辑 ==========
+# 过夜运行的编辑器进度区标题
+editor_overnight_controls,Editing Progress
+# 过夜编辑完成且芯片保留时的提示
+edit_done_reusable,Editing complete
+# 过夜编辑因盘／芯片变化或进度异常而取消的提示
+edit_invalid_job,Previous edit stopped: tape or chip changed or progress was invalid.
+# 剪辑进度；{0} 当前工作量，{1} 总工作量，{2} 已工作晚数，{3} 预计剩余晚数
+edit_overnight_progress,Work: {0}/{1}. Powered nights: {2}. Estimated nights remaining: {3}.
+# 剪辑就绪提示；{0} 预计需通电的晚数
+edit_overnight_ready,Ready for overnight editing. Estimated powered nights: {0}.
+
+# ========== 商路与超梦编辑师服务 ==========
+# 王尔德提供的超梦编辑师服务名称
+editor_service_name,Braindance Editor Service
+# 王尔德服务列表中超梦类选项的分组名
+wild_braindance_editing_group,Braindance Editing
+# 演员交付未能放进柜台时的提示，次日再来
+actor_delivery_front_full,Uh… you look busy. I won’t get in your way. I’ll come back tomorrow.
+# 演员交付物已领走时的补充台词
+actor_delivery_already_collected,Pleasure doing business.
+# 演员回访交付时发现柜台满了的台词
+actor_delivery_later,There’s barely any room here. I’ll come back tomorrow.
+# 超梦编辑师服务简介：退休编辑师到访与出售设备
+editor_service_desc,The retired editor visits on in-game Thursdays with braindance machines and reusable edit chips.
+# 王尔德服务解锁后的退休编辑师名称
+retired_editor_name,Retired Braindance Editor
+# 退休编辑师的来店问候
+retired_editor_greet,Wild told me you’d started editing braindances.
+# 退休编辑师开始展示商品前的邀请
+retired_editor_offer,This is the gear you need to edit braindances. See if there’s anything you want.
+
+# ========== 倍感联系人、名片与订货 ==========
+# 倍感品牌简称
+betterfeel,BetterFeel
+# 物品名：倍感公司名片
+betterfeel_card,BetterFeel Business Card
+# 倍感公司名片的物品描述
+betterfeel_card_desc,"Order legal, finished braindances today! Forget your troubles, forget everything, and start living the high life!"
+# 倍感每次发货附带超梦成品数量的测试设定
+betterfeel_stock_setting,"Braindance discs per BetterFeel delivery (4–6, plus a player)"
+# 致电倍感时的开场语
+betterfeel_phone_intro,Thank you for calling BetterFeel Braindance. We bring you the finest experiences life has to offer.
+# 倍感通话菜单中的订购超梦选项
+betterfeel_phone_order,Order braindances [next-day delivery]
+# 倍感通话菜单中的挂断选项
+betterfeel_phone_end,Hang up
+# 电话订货成功的确认语；保留 \n 分页／分段
+betterfeel_phone_booked,Thank you for choosing BetterFeel. We wish you a life that feels better.\nOur courier will deliver your braindances safely.
+# 电话订货被已有订单等条件拦截时的提示
+betterfeel_phone_failed,You still have an outstanding order.
+# 初次上门的倍感销售代表名称
+betterfeel_rep,BetterFeel representative
+# 倍感代表第一次上门的自我介绍；保留 \n 分页／分段
+betterfeel_rep_hello,Hello. I’m a sales representative for BetterFeel Braindance Ltd.\nWe supply high-quality braindances across the station.\nBringing people happiness is what we were meant to do.
+# 倍感初访代表递名片前的推销；调用处传入电话 {0}，当前不显示
+betterfeel_rep_offer,"Here’s our business card. If you’d like to sell our braindances, call the number on the card."
+# 倍感超梦成品送货员名称
+betterfeel_supplier,BetterFeel Braindance Courier
+# 倍感送货员进门问候
+betterfeel_supply_hello,Here’s the stock you ordered from BetterFeel.
+# 倍感送货员开始交付前的提示
+betterfeel_supply_offer,Please check your order.
+# 超梦详情中的主类一栏；{0} 主类显示名
+tape_catalog_theme,Primary theme: {0}
+
+# 王尔德超梦服务详情：领取编辑器和降噪芯片，退休编辑师回访；保留 \n 分页／分段
+editor_service_cash_desc,"Receive a Braindance Editor and a Denoise Chip.\nThe retired editor visits the next day and every Thursday thereafter with editors, duplicators and chips. Dr. Jackson occasionally stocks both machines."
+# 超梦服务付款限制；{0} 所需现金
+editor_need_cash,This service requires {0} credits in cash. Favors cannot pay for it.
+
+
+# ========== 演员介绍、预约、交付 ==========
+# 王尔德赠予的上层区超梦演员介绍服务名称
+actor_upper_service,Upper District Performer Referral Letter
+# 王尔德赠予的暗网超梦演员介绍服务名称
+actor_dark_service,Darknet Performer Referral Letter
+# 解锁上层区演员预约后的服务描述
+actor_upper_unlock,"Joe Wild introduces you to professional braindance performers with a range of high-quality themes for your own recordings. As a gift, Wild has already booked and paid for the first session. After that, you can commission braindances on a theme of your choice through overnight services."
+# 解锁暗网演员预约后的服务描述
+actor_dark_unlock,"Joe Wild introduces you to a few unusual performers from the darknet. They might help you make braindances best kept out of sight. As a gift, Wild has already booked and paid for the first session. After that, you can commission special braindances on a theme of your choice through overnight services."
+# 上层区超梦演员来访时的名称
+actor_upper_visit,Upper District Braindance Performer
+# 暗网超梦演员来访时的名称
+actor_dark_visit,Darknet Braindance Performer
+# 夜间服务中预约上层区超梦演员的选项
+actor_night_upper,Book an Upper District Braindance Performer
+# 夜间服务中预约暗网超梦演员的选项
+actor_night_dark,Book a Darknet Braindance Performer
+# 夜间预约详情；{0} 预约费用，{1} 最短预约间隔（日）
+actor_night_blurb,Pay {0} credits at the actual night settlement. Visits on the next game day. Minimum interval: {1} days.
+# 超梦演员初次现身时的问候
+actor_greeting,"Nice to meet you. I hear you’re looking to record a braindance,"
+# Complimentary first visit for both performers; ordinary bookings keep their normal price
+actor_first_sponsored,I've already received my fee for the first recording from Wild.
+actor_first_select,There are only so many themes I can record. Pick one.
+actor_first_theme,Record [{0}] (free)
+actor_first_confirmed,Got it. My team and I will start recording soon.
+actor_first_unavailable,I can't confirm this commission right now.
+# 超梦演员带成片回访时的问候
+actor_delivery_greeting,"The braindance we agreed on yesterday is ready,"
+# 超梦演员打开题材菜单前的邀请；保留 \n 分页／分段
+actor_select_quote,I only work with certain themes. Pick one.\nMy time is valuable. You’d better have the budget.
+# 题材报价选项；{0} 题材，{1} 随机基础值（当前不显示），{2} 片酬
+actor_quote_line,Theme [{0}]: Recording fee {2}
+# 片酬已付后演员确认录制和交付；保留 \n 分页／分段
+actor_quote_confirmed,Good. My team will start recording right away.\nI’ll bring you the braindance master tomorrow.
+# 玩家未能支付片酬时演员的回应
+actor_quote_no_charge,Uh… looks like you don’t have enough credits to cover my fee.
+# 玩家拒绝普通演员报价后对方的回应
+actor_quote_declined,Fine. Your call.
+# 普通演员题材菜单中的拒绝选项
+actor_decline,Decline the offer
+# 超梦演员交付成片时的告别
+actor_delivering,Here's the braindance master. Pleasure doing business.
+
+
+# ========== 倍感电话补充选项 ==========
+# 倍感电话菜单提示
+betterfeel_phone_menu,Would you like to order our latest braindance series?
+betterfeel_phone_unreadable,We cannot process your last order. You can keep it on file or request a cancellation.
+betterfeel_phone_cancel,Request cancellation
+betterfeel_phone_confirm,We will stop delivery and archive the order. Do you want to cancel?
+betterfeel_phone_keep,Keep the order
+betterfeel_phone_confirm_cancel,Confirm cancellation
+betterfeel_phone_cancelled,Order cancelled. Call again to place a new order.
+betterfeel_phone_unchanged,We could not cancel the order. Please call again to check its status.
+betterfeel_phone_cooldown,Our delivery schedule is full. Please call again in {0} day(s).
+# 倍感电话结束时的告别语
+betterfeel_phone_goodbye,Thank you for calling BetterFeel Braindance Li…
+# ========== 进阶编辑芯片 ==========
+# 物品名：稳像芯片
+stabilization_chip,Edit Chip [Stabilization]
+# 物品名：杜比音质芯片
+dolby_chip,Edit Chip [Dolby audio]
+# 物品名：优质剪辑芯片
+premium_edit_chip,Edit Chip [Premium editing]
+# 物品名：显式广告芯片
+explicit_ad_chip,Edit Chip [Explicit advertising]
+# 物品名：隐蔽植入芯片
+hidden_ad_chip,Edit Chip [Covert Insertion]
+# ========== 买家与超梦详情词条 ==========
+# 超梦买家附带额外需求概率的测试设定
+buyer_extra_setting,Percent chance of an optional extra request (default off)
+# 追加黑超梦买家来访概率的测试设定
+buyer_black_setting,Percent chance of a late black braindance buyer (default off)
+# 专程购买黑超梦的买家名称
+buyer_black_name,Black braindance buyer
+# 普通超梦买家名称
+buyer_regular_name,Braindance buyer
+buyer_upper_black_name,Braindance Hedonist
+buyer_tourist_black_name,Braindance Tourist
+buyer_showcase_hobbyist_name,Braindance Enthusiast
+buyer_showcase_upper_name,Upper-Level Brat
+buyer_showcase_hobbyist_greet,It's been a while since I came back to the real world. Feels strange being here again.\nGot any new braindances in stock? Let me pick out a few.
+buyer_showcase_hobbyist_request_extra,"I am looking for a [{0}] braindance. Figured I would see if you have anything about [{1}], too.\nI will pay extra if it has [{2}]. I have got a new decoder to try out."
+buyer_showcase_upper_greet,Hey, lowersider. Got any braindances worth watching?\nI'm sick of the garbage they sell upstairs. If you've got what I want, I'll tip well.
+buyer_showcase_upper_request_extra,"Pick out a [{0}] braindance for me. Or something about [{1}].\nIf it has [{2}], I can tip a little more."
+# 普通黑超梦买家的进店需求
+buyer_black_greet,I only buy black braindances. Any content will do.
+buyer_black_dealer_name,Black Braindance Dealer
+buyer_black_dealer_greet,Word is you've got some hard-to-find discs.\nI know a whole crowd of braindance junkies. They're sick of the usual stuff. Keep asking me for black discs.\nI've got the buyers. You've got the goods. If the price is right, I'll take every black braindance you've got.\nLet's see what you're holding.
+# 普通超梦和播放器买家的进店问候；保留 \n 分页／分段
+buyer_regular_greet,"Hey, do you have any new braindances?\nIf you’ve got any players, I’d like to see those too."
+# 买家求购题材列表。每个占位符代表一个主要题材。
+buyer_theme_pair,[{0}] or [{1}]
+buyer_theme_trio,"[{0}], [{1}] or [{2}]"
+# 普通超梦买家的三组随机对白。每组依次为问候与求购，{0} 为题材列表，{1} 为额外词条。
+buyer_regular_greet_shift,Just got off shift. I'm beat. I close my eyes and all I see is that conveyor belt.
+buyer_regular_request_extra_shift,"I need to unwind. I would like to rent or buy a braindance.\nAnything in [{0}]? If not, something about [{1}] will do.\nI will pay extra for [{2}]."
+buyer_regular_greet_repeat,I'm sick of the same old braindances at home. I could use a change.
+buyer_regular_request_extra_repeat,"Do you rent or sell braindances? I will take either [{0}] or something about [{1}].\nI can pay a little more if it has [{2}]."
+buyer_regular_greet_payday,Just got my pay for the week. Nothing like a braindance to take my mind off the rent.
+buyer_regular_request_extra_payday,"I feel like watching something in [{0}], or a braindance about [{1}].\nEven better if it has [{2}]. I do not mind paying extra."
+# 报价提示：符合买家选题而加价
+buyer_quote_tip,"Matches requested extra"
+buyer_bonus_tag,"Extra trait"
+buyer_classification_or,Category (either matches)
+buyer_primary_or,Subject (either matches)
+# 报价提示：不符合买家选题而压价
+buyer_quote_offtheme,"Neither requested category nor subject matches"
+# 交易台上的超梦符合顾客指定的主要题材
+buyer_ontheme_reaction,Perfect! That's exactly what I wanted!
+buyer_unpaid_tape_retained,Unpaid braindances were left on the counter. Trade them separately.
+# 交易台上的超梦主要题材不符，{0} 为实际降价百分比
+buyer_offtheme_reaction,"That’s not the kind I wanted... If that’s all you’ve got, I’ll take it for {0}% off."
+# 普通买家的题材需求；{0} 题材
+buyer_regular_request,Requested subject: {0}
+# 普通买家的题材与额外偏好；{0} 题材，{1} 额外内容
+buyer_regular_request_extra,"I am after a [{0}] braindance. Something about [{1}] would work too.\nIf it has [{2}], I will pay a little more. Rent or buy, either is fine."
+# 超梦词条显示名：单人视角；详情与买家偏好可能共用
+content_single-pov,Single POV
+# 超梦词条显示名：双人视角；详情与买家偏好可能共用
+content_dual-pov,Dual POV
+# 超梦词条显示名：名人实录；详情与买家偏好可能共用
+content_celebrity-recording,Celebrity recording
+# 超梦词条显示名：高画质；详情与买家偏好可能共用
+content_high-picture-quality,High picture quality
+# 超梦词条显示名：清晰音频；详情与买家偏好可能共用
+content_clear-audio,Clear audio
+# 超梦词条显示名：知名超梦；详情与买家偏好可能共用
+content_well-known,Well-known braindance
+# 超梦词条显示名：嗅觉信息；详情与买家偏好可能共用
+content_olfactory-data,Olfactory data
+# 超梦词条显示名：重度血腥；详情与买家偏好可能共用
+content_heavy-gore,Heavy gore
+# 超梦词条显示名：低画质；详情与买家偏好可能共用
+content_low-picture-quality,Low picture quality
+# 超梦词条显示名：噪音；详情与买家偏好可能共用
+content_noise,Noise
+# 超梦词条显示名：粗糙剪辑；详情与买家偏好可能共用
+content_rough-cut,Rough cut
+# 超梦词条显示名：劣质；详情与买家偏好可能共用
+content_poor-quality,Poor quality
+# 超梦详情的额外词条行；{0} 已格式化词条
+tape_extra_trait,Extra: {0}
+# 超梦详情的瑕疵词条行；{0} 已格式化词条
+tape_fault_trait,Fault: {0}
+# 没有题材限制的买家对白；{0} 额外内容偏好
+buyer_request_extra_only,"Any theme is fine, but I’d prefer something with [{0}]."
+# 已有另一种广告编辑时阻止叠加的提示
+edit_ad_conflict,This recording already uses the other advertising format.
+# ========== 广告代表、分成与隐蔽广告投诉 ==========
+# 通用广告代表名称
+ad_rep,BetterFeel advertising representative
+# 通用广告代表的商品介绍
+ad_rep_intro,I'm carrying BetterFeel's two advertising chips.
+# 隐蔽广告投诉信标题
+ad_complaint_title,Your braindance is garbage!
+# 隐蔽广告或租赁投诉人姓名缺失时的回退称呼
+ad_complaint_customer,Braindance customer
+# 隐蔽广告顾客投诉信正文；{0} 原购买价
+ad_complaint_note_body,I spent {0} credits yesterday on a braindance marked ad-free. I opened it and it was full of ads. How can you sell garbage like this and call it quality?
+# 隐蔽广告顾客上门追讨时的开场
+ad_complaint_greet,That braindance you sold me yesterday was so full of ads I couldn’t watch it. I want a refund right now!
+# 投诉菜单的退款选项；{0} 退款金额
+ad_complaint_refund,Refund {0} credits
+# 投诉菜单的拒绝退款选项
+ad_complaint_decline,Decline the refund
+# 顾客收到退款后的离场对白
+ad_complaint_refunded,Hmph. At least you know when to back down. I’ll let it go this time.
+# 顾客被拒绝退款后的离场对白
+ad_complaint_declined,I’ll tell everyone what a rip-off this shop is!
+# 投诉人未得到处理时的离场对白
+ad_complaint_unresolved,I’ll tell everyone. Just you wait. This shop is trash.
+# 倍感广告分成回执的物品名与正文标题
+ad_commission_title,BetterFeel commission statement
+# 广告回执正文；{0} 入账分成，{1} 成交笔数
+ad_commission_note,Advertising commission paid: {0} credits. Transactions: {1}.
+
+# 广告分成结算提示；{0} 入账分成，{1} 成交笔数
+ad_commission_open_paid,BetterFeel commission received: {0} credits for {1} sales.
+
+# 倍感广告分成回执的物品详情
+ad_receipt_item_desc,Advertising income from BetterFeel.
+# 电话菜单中的广告芯片预约选项
+betterfeel_ad_phone_book,I’d like the ad insertion chips.
+# 广告芯片预约成功后的电话确认
+betterfeel_ad_phone_confirm,Of course. We’ll send someone with the advertising chips tomorrow.
+# 电话提示：已有未完成的广告芯片配送预约
+betterfeel_ad_phone_pending,You’ve already scheduled delivery of the advertising chips.
+# 首批倍感盘卖光后，广告代表首次上门时的介绍；保留 \n 分页／分段
+betterfeel_ad_followup_hello,"Thank you for choosing BetterFeel. We’ve seen that you sold every braindance from your first shipment. Congratulations!\n\nIf you’d like to earn more, try our advertising insertion chips.\n\nInsert the ads into your braindances and we’ll pay you a generous commission.\n\nOne more thing: inserting ads into braindances is your decision alone and has nothing to do with BetterFeel Braindance Ltd."
+# 电话预约的广告芯片送货代表进店问候
+betterfeel_ad_followup_phone_hello,Here are the ad insertion chips we spoke about on the phone.
+# 首次推销广告芯片时的组合折扣说明；保留 \n 分页／分段
+betterfeel_ad_followup_first_prices,"These are our Explicit Advertising Chip and our latest Covert Insertion Chip.\nIf you take both, we can offer a discount."
+# 后续来访推销广告芯片时的原价说明
+betterfeel_ad_followup_prices,These chips will be sold at regular price.
+# 广告芯片成套购买选项；{0} 套装价
+betterfeel_ad_choice_pair,"Buy both chips ({0} credits)"
+# 购买显式广告芯片选项；{0} 单价
+betterfeel_ad_choice_explicit,"Buy the Explicit Advertising chip ({0} credits)"
+# 购买隐蔽植入芯片选项；{0} 单价
+betterfeel_ad_choice_hidden,"Buy the Covert Insertion chip ({0} credits)"
+# 广告芯片购买菜单中的暂不购买选项
+betterfeel_ad_choice_leave,"Not now"
+# 广告芯片付款完成对白；{0} 已付款
+betterfeel_ad_purchase_ok,"Your purchase is complete. Paid: {0} credits."
+# 广告芯片交易异常须核对，防止重复收费
+betterfeel_ad_purchase_review,"Checkout needs review. No more payments will be taken during this visit."
+# 广告芯片交易未完成且未收款的提示
+betterfeel_ad_purchase_no_charge,"The order could not be completed. Nothing was charged. Check your credits and inventory space."
+# 玩家不买广告芯片时的告别
+betterfeel_ad_followup_goodbye,"If you change your mind, feel free to call BetterFeel Braindance Ltd."
+
+# ========== 机器详情与纸质说明 ==========
+# 复制机物品详情的名称下方说明
+bd_machine_copier_desc,"Copies an original braindance onto blank discs, one at a time."
+# 编辑器物品详情的名称下方说明
+bd_machine_editor_desc,Uses edit chips to edit finished braindances overnight.
+rough_cutter,Braindance Rough Cutter
+rough_cutter_desc,Uses a Rough-Cut Chip to turn a raw master into a braindance. Power consumption depends on the complexity of the master.
+rough_cut_chip_slot,Rough-Cut Chip
+rough_cutter_controls,Controls
+rough_cutter_start,Start rough cut
+rough_cutter_ready,Ready · {0} kJ
+rough_cutter_running,Rough cut in progress
+rough_cutter_power,Requires {0} kJ
+rough_cutter_missing,Insert a Rough-Cut Chip and a raw master.
+rough_cutter_audio,Audio
+rough_cutter_visual,Visual
+rough_cutter_thermal,Thermal
+rough_cutter_trim,Click flat sections to cut
+rough_cutter_finish,Finish rough cut
+# 机器物品状态：条件未满足
+bd_machine_not_ready,Not ready
+# 机器悬浮提示；{0} 当前状态文案
+bd_machine_hover_state,Status: {0}
+# 机器悬浮状态：复制正在运行
+bd_machine_copier_working,Copying
+# 机器悬浮状态：剪辑进行中；{0} 预计剩余通电晚数
+bd_machine_editor_working,Editing; {0} powered night(s) left
+# 机器悬浮提示的模组系数汇总；{0} 系数列表
+bd_machine_coefficient,Module weights: {0}
+# 模组系数列表的连接符；保留空格
+bd_machine_coefficient_separator,"; "
+# 单个模组系数；{0} 属性名，{1} 倍率
+bd_machine_coefficient_entry,{0} ×{1}
+# 复制机纸质说明书标题
+bd_machine_copier_manual_title,Braindance Copier Instructions
+# 编辑器纸质说明书标题
+bd_machine_editor_manual_title,Braindance Editor Instructions
+# 复制机纸质说明书正文
+bd_machine_copier_manual_body,"Insert one original and up to three blank discs.\nThe powered machine copies one disc at a time overnight, keeping the original.\nCopies cannot be duplicated. Modules are supported."
+# 编辑器纸质说明书正文
+bd_machine_editor_manual_body,Insert a finished disc and an edit chip. Connect a charged power source. The editor runs overnight. Chips are reusable. This machine accepts modules.
+bd_machine_cutter_manual_title,Rough Cutter Instructions
+bd_machine_cutter_manual_body,Insert a raw master and a Rough-Cut Chip. Connect a charged power source. Trim gaps and adjust track gain. Power is drawn when the disc is ejected.
+bd_machine_cutter_power,More complex masters are harder to cut and require more power.
+rough_cutter_consumption,Energy {0} kJ
+# 机器说明书中的模组影响小标题
+bd_machine_manual_impact,[Module Impact]:
+# 机器说明书：效率影响功耗
+bd_machine_manual_efficiency,Efficiency: Power consumption
+# 机器说明书：性能影响速度
+# {0} 为玩法配置中的速度系数；保留占位符。
+bd_machine_manual_performance,Performance ({0} Ratio): Processing speed
+# 机器说明书：质量影响速度
+# {0} 为玩法配置中的速度系数；保留占位符。
+bd_machine_manual_quality,Quality ({0} Ratio): Processing speed
+# 倍感代表找不到名片交付空位时的告别
+betterfeel_rep_counter_full,Looks like you don’t even have room for a business card. I’ll come back another day.
+# 夜间预约置灰提示；{0} 服务名称，仍有委托待完成
+actor_night_pending,{0} (previous commission pending)
+# 夜间预约置灰提示；{0} 服务名称，当前不可预约
+actor_night_unavailable,{0} (unavailable)
+# 广告代表无法在柜台摆放芯片时的提示
+betterfeel_ad_followup_no_stock,Looks like there’s no room on the counter.
+# ========== 成品题材与粗剪芯片 ==========
+# 未完成超梦的原版物品分类标签
+native_bd_unfinished,Unfinished
+# 物品名：粗剪芯片
+rough_cut_chip,Edit Chip [Rough-Cut]
+# 粗剪芯片物品详情：仅适用于母带
+rough_cut_chip_desc,Install in the rough cutter to turn a raw master into a playable braindance. Reusable.
+# Automatic rough-cut chip name and description
+auto_rough_cut_chip,Edit Chip [Automatic Rough Cut]
+auto_rough_cut_chip_desc,Insert the chip into the Braindance Rough Cutter and press Rough Cut to automatically turn the master into a playable braindance.
+# 尝试用粗剪芯片重剪成品时的提示
+rough_cut_edited,Install the Rough-Cut Chip in the rough cutter.
+edit_requires_finished,Move the master to the rough cutter.
+# 成品超梦显示名拼接；{0} 基础名，{1} 主类
+finished_with_theme,{0}-({1})
+cinema_name,Theatrical BD: {0}
+cinema_locked,Theatrical releases cannot be edited.
+reader_master_value,Master value is 50% of the finished recording.
+cinema_title_ultimate-romance,Ultimate Romance
+cinema_gold_name,Collector's Edition Braindance: {0}
+cinema_gold_desc,An exceptionally rare braindance owned only by the most seasoned collectors in the universe.
+cinema_gold_locked,This collector's edition cannot be edited or copied.
+cinema_collection_name,Theatrical Braindance Case
+cinema_collection_desc,For storing theatrical braindance releases.\nActivate the case to quickly check whether a theatrical release is already in your collection.
+cinema_collection_count,Collection  {0}/{1}
+cinema_collection_owned,Collected
+cinema_collection_missing,Missing
+collector_name,Braindance Collector
+collector_intro,I hear you've acquired a theatrical braindance.\nI started with a single disc myself.\nThen I had to rent a storage unit.
+collector_give,I have a spare case. It's yours.\nActivate it to see which films you already own while you shop.
+collector_full,Looks like you could use a storage unit too.\nI'll bring the case another day.
+collector_return,You found them all?\nThe last complete set I saw was in the distributor's vault.\nWould you put the case on your side of the counter so I can take a look?
+collector_offer,"Every last one.\nI'll give you {0} credits for the lot, case included."
+collector_sell,Sell the case and all original discs for {0} credits.
+collector_keep,I'm keeping the collection.
+collector_sold,Thank you. I've transferred the credits.\nI'd like you to have my copy of Ultimate Romance.\nThis edition was never released to the public.
+collector_declined,I understand. I wouldn't sell it either.
+collector_retry,All right. I'll come back another day.
+collector_later,I can't show it to you today.
+cinema_title_afterhours,Androids After Hours
+cinema_title_wolf,The Wolf of Credit Street
+cinema_title_steak,Twelve Angry Men and a Real Steak
+cinema_title_snow,First Snow Below
+cinema_title_holiday,Martian Holiday
+cinema_title_restore,50 First Backups
+cinema_title_encore,The Posthumous Tour
+cinema_title_star,My Holographic Girlfriend
+cinema_title_party,Gatsby on the Top Floor
+cinema_title_bride,Bride Not Authorized
+cinema_title_edge,Don’t Look Down
+cinema_title_drift,Fast & Delinquent
+cinema_title_fight,Million Credit Baby
+cinema_title_abyss,The Abyss Is Calling
+cinema_title_lost,Earth Has Gone Offline
+cinema_title_lap,Saturn’s Final Lap
+cinema_title_pilot,The Ninth Passenger
+cinema_title_drop,Buckle Up for Reentry
+cinema_title_whale,Do Whales Dream in Code?
+cinema_title_angel,Angel Under Warranty
+cinema_title_double,"Two of Me, One Bounty"
+cinema_title_dream,Dream Theft Support Desk
+# ========== 主类题材（用于成品名称、词条与选题） ==========
+# 主要题材显示名：sex；成品命名、选题和买家需求可能共用
+primary_theme_sex,Sex
+# 主要题材显示名：luxury-life；成品命名、选题和买家需求可能共用
+primary_theme_luxury-life,A Day as a Billionaire
+# 主要题材显示名：real-meat-feast；成品命名、选题和买家需求可能共用
+primary_theme_real-meat-feast,Eating Real Steak
+# 主要题材显示名：barefoot-snow；成品命名、选题和买家需求可能共用
+primary_theme_barefoot-snow,Walking Barefoot in Real Snow
+# 主要题材显示名：vacation；成品命名、选题和买家需求可能共用
+primary_theme_vacation,Vacation
+# 主要题材显示名：romance；成品命名、选题和买家需求可能共用
+primary_theme_romance,Romance
+# 主要题材显示名：arena-headliner；成品命名、选题和买家需求可能共用
+primary_theme_arena-headliner,Singing to a Packed Arena
+# 主要题材显示名：star-date；成品命名、选题和买家需求可能共用
+primary_theme_star-date,Date with a Star
+# 主要题材显示名：sky-banquet；成品命名、选题和买家需求可能共用
+primary_theme_sky-banquet,Upper District Private Party
+# 主要题材显示名：dynasty-wedding；成品命名、选题和买家需求可能共用
+primary_theme_dynasty-wedding,Wedding of the Century
+# 主要题材显示名：extreme-sports；成品命名、选题和买家需求可能共用
+primary_theme_extreme-sports,Extreme Sports
+# 主要题材显示名：racing；成品命名、选题和买家需求可能共用
+primary_theme_racing,Racing
+# 主要题材显示名：combat-sports；成品命名、选题和买家需求可能共用
+primary_theme_combat-sports,Combat Sports
+# 主要题材显示名：diving；成品命名、选题和买家需求可能共用
+primary_theme_diving,Diving
+# 主要题材显示名：space-exploration；成品命名、选题和买家需求可能共用
+primary_theme_space-exploration,Space Exploration
+# 主要题材显示名：space-racing；成品命名、选题和买家需求可能共用
+primary_theme_space-racing,Space Racing
+# 主要题材显示名：spaceship-piloting；成品命名、选题和买家需求可能共用
+primary_theme_spaceship-piloting,Spaceship Piloting
+# 主要题材显示名：orbital-drop；成品命名、选题和买家需求可能共用
+primary_theme_orbital-drop,Skydiving from Space
+# 主要题材显示名：whale-swim；成品命名、选题和买家需求可能共用
+primary_theme_whale-swim,Swimming with Whales
+# 主要题材显示名：cyberflight；成品命名、选题和买家需求可能共用
+primary_theme_cyberflight,Military Cybernetic Flight
+# 主要题材显示名：dual-body；成品命名、选题和买家需求可能共用
+primary_theme_dual-body,Controlling Two Bodies at Once
+# 主要题材显示名：lucid-dream；成品命名、选题和买家需求可能共用
+primary_theme_lucid-dream,Lucid Dream
+# 主要题材显示名：murder；成品命名、选题和买家需求可能共用
+primary_theme_murder,Murder
+# 主要题材显示名：cyberware-rampage；成品命名、选题和买家需求可能共用
+primary_theme_cyberware-rampage,Cyberware Rampage
+# 主要题材显示名：buried-alive；成品命名、选题和买家需求可能共用
+primary_theme_buried-alive,Buried Alive
+# 主要题材显示名：torture；成品命名、选题和买家需求可能共用
+primary_theme_torture,Torture
+# 主要题材显示名：brain-in-a-vat；成品命名、选题和买家需求可能共用
+primary_theme_brain-in-a-vat,Brain Outside the Body
+# 主要题材显示名：prison-break；成品命名、选题和买家需求可能共用
+primary_theme_prison-break,Prison Break
+# 主要题材显示名：drug-use；成品命名、选题和买家需求可能共用
+primary_theme_drug-use,Drug High
+# 主要题材显示名：black-market-body；成品命名、选题和买家需求可能共用
+primary_theme_black-market-body,Body Swap
+# 主要题材显示名：robbery；成品命名、选题和买家需求可能共用
+primary_theme_robbery,Robbery
+# 主要题材显示名：high-rise-infiltration；成品命名、选题和买家需求可能共用
+primary_theme_high-rise-infiltration,Voyeurism
+# 主要题材显示名：arson；成品命名、选题和买家需求可能共用
+primary_theme_arson,Arson
+# 主要题材显示名：neural-overclock；成品命名、选题和买家需求可能共用
+primary_theme_neural-overclock,Neural Overclocking
+# 主要题材显示名：eye-hijack；成品命名、选题和买家需求可能共用
+primary_theme_eye-hijack,Spying Through Someone Else’s Eyes
+# 主要题材显示名：memory-intrusion；成品命名、选题和买家需求可能共用
+primary_theme_memory-intrusion,Stealing Memories
+# 主要题材显示名：animal-senses；成品命名、选题和买家需求可能共用
+primary_theme_animal-senses,Animal Senses
+# 主要题材显示名：horror；成品命名、选题和买家需求可能共用
+primary_theme_horror,Horror
+# 主要题材显示名：near-death-experience；成品命名、选题和买家需求可能共用
+primary_theme_near-death-experience,What Dying Feels Like
+# 主要题材显示名：taboo-sexual-experience；成品命名、选题和买家需求可能共用
+primary_theme_taboo-sexual-experience,Taboo Sexual Experience
+# 超梦详情内带价格的词条格式；{0} 词条名，{1} 已格式化价值
+tape_trait_priced,[{0}] ({1})
+# 广告编辑词条的价值说明；{0} 带符号价值变动，{1} 广告折减百分比
+tape_trait_discount,{0} credits; contains ads -{1}%
+# 马赛克编辑词条的价值说明；{0} 带符号价值变动
+tape_trait_mosaic,{0} credits; removes contraband status
+# 词条价格单位；{0} 带符号的价值变动
+tape_trait_credits,{0} credits
+# 超梦词条显示名：奢侈品；详情与买家偏好可能共用
+content_luxury-item,Luxury Item
+
+# ========== 出租、追回、对质和退款 ==========
+# 租金回执的物品名及正文标题
+rental_receipt_title,Braindance Rental Statement
+# 收取租金后得到的回执物品详情
+rental_receipt_item_desc,Income from braindance rentals
+# 租金回执正文；{0} 入账金额，{1} 笔数
+rental_receipt_body,Braindance rent credited: {0} credits across {1} payments.
+# 物品名：将超梦设为出租的芯片
+rental_edit_standard,Edit Chip [Rental]
+# 物品名：带追踪器的出租芯片
+rental_edit_tracked,Edit Chip [Tracked Rental]
+# 物品名：解除出租状态的芯片
+rental_edit_remove,Edit Chip [Rental Removal]
+# 对非出租盘使用解除芯片时的提示
+rental_edit_not_installed,No rental chip installed. Nothing to remove.
+
+# 被假出租标签欺骗的普通买家投诉标题
+rental_fraud_title,Scammer!
+# 对应假出租标签投诉信正文
+rental_fraud_note,How dare you sell me a rental-only disc as a regular braindance?! I'll make sure your shop never lives this down!!
+# 假出租标签顾客上门追讨的对白；{0} 原售价／退款额；保留 \n 分页／分段
+rental_fraud_visit,That braindance you sold me wasn't a regular disc. It was locked for rental only!\nGive me back my {0} credits now, or I'm calling Security.
+
+# 归还超梦的租客姓名缺失时的回退称呼
+rental_customer_name,Braindance Customer
+# 追回出租盘的治安部人员与扣押回执的署名
+rental_officer_name,Security officer
+# 租客正常归还成品时的对白
+rental_customer_return,Here's the braindance I rented from you last time.
+# 治安部用追踪器找回普通出租盘后归还时的对白
+rental_security_return,After receiving the theft report, we used the tracker to recover this braindance.
+# 出租盘无法摆放时的延期归还对白
+rental_return_later,…Looks like there's no room here. I'll come back another day.
+
+# 原版标签编辑器里的超梦出租状态分类
+rental_label_category,Rental status
+# 物品标为出租时的「仅限出租」标签
+rental_label_rental,Rental Only
+# 物品未标为出租时的原版标签选项
+rental_label_ordinary,Standard braindance
+# 物品名：超梦内容读取仪
+rental_scanner_name,Braindance Content Reader
+# 超梦内容读取仪物品详情：选中目标成品盘后检查
+rental_scanner_desc,Select the reader, then a finished braindance, to check its label and actual rental status.
+# 读取仪中当前盘面标签；{0} 标签显示名
+rental_scanner_label,Disc label: {0}
+# 读取仪中检测出的真实状态；{0} 实际状态
+rental_scanner_result,Scan result: {0}
+# 读取仪中的对质按钮
+rental_scanner_confront,Confront seller
+# 超梦内容读取仪：玩家持有的成品盘，出租标签与实际芯片不一致时显示的按钮
+reader_match_label,Match Label
+# 读取仪的关闭按钮
+rental_scanner_close,Close
+# 对质后卖家承认盘实际仅限出租的对白
+rental_scanner_seller_rental,You're right. That disc is a rental. I'll correct the price.
+# 对质后卖家承认盘实际为普通成品的对白
+rental_scanner_seller_ordinary,You're right. That's a standard disc. I'll correct the price.
+# ========== 市场报纸与情报贩子 ==========
+# 爆款播放器涨价：报纸标题
+market_hit_player_title,Hit Braindance Player
+# 爆款播放器涨价：报纸正文；{0} 为价格变动的绝对百分数
+market_hit_player_body,BetterFeel's latest braindance player just launched, and now you can't find one anywhere on the station?! Everyone we spoke to wants one. Word is it makes sex feel better than the real thing. Prices for all braindance goods are up {0}%.
+# 爆款播放器涨价：情报贩子在行情开始前出售的消息；保留 \n 分页／分段
+market_hit_player_intel,BetterFeel's new braindance player isn't even on sale yet, and the first batch is already spoken for.\nPeople who can't get a new one will snap up older models, and braindance prices will go up right along with them.
+# 热门超梦涨价：报纸标题
+market_hit_tape_title,Braindance Sensation
+# 热门超梦涨价：报纸正文；{0} 为价格变动的绝对百分数
+market_hit_tape_body,A mysterious braindance has stunned everyone who's seen it. Word has spread and buyers are scrambling for copies. Braindance goods are up {0}%.
+# 热门超梦涨价：情报贩子在行情开始前出售的消息；保留 \n 分页／分段
+market_hit_tape_intel,There's a braindance that's been making waves on the black market lately.\nNobody will say what it's about. People who haven't seen it are asking around for copies or buying up discs in bulk, hoping to find the original.\nGive it a few days and braindance prices will go up.
+# 劣质播放器降价：报纸标题
+market_cheap_players_title,Low-Quality Players Flood the Market
+# 劣质播放器降价：报纸正文；{0} 为价格变动的绝对百分数
+market_cheap_players_body,A stash of low-quality braindance players was found in an abandoned warehouse and quickly reached the black market. Braindance goods are down {0}%.
+# 劣质播放器降价：情报贩子在行情开始前出售的消息
+market_cheap_players_intel,Someone found a pile of junk braindance players in an old warehouse. The lot's already spoken for. It'll hit the black market soon.
+# 情报贩子的行情日期提示；{0} 距离开始天数，{1} 持续天数
+market_intel_timing,You'll see it in {0} days. The price should hold for about {1} days.
+# 情报贩子交付写有日期的纸条时的对白
+market_intel_slip,I wrote the exact date down for you.
+# ========== 新增上层区寻欢客与游客 ==========
+# 展示黑超梦吸引的上层区寻欢客进店对白；保留 \n 分页／分段
+buyer_upper_black_intro,Ahem… I hear you might have the kind that only makes the rounds on the black market… you know… those very special “braindances.” You do, right?\nTrust me, I know my stuff. I'll take them, whatever the subject.
+# 上层区寻欢客报预算；{0} 可花信用点
+buyer_upper_black_budget,I've got {0} credits. Don't waste them on junk.
+# 展示黑超梦吸引的游客进店对白；保留 \n 分页／分段
+buyer_tourist_black_intro,First time in this district. Didn't expect to find a shop selling braindances.\nIf you have any of the special ones, you know the kind I mean, pick out a few I can afford.\nI don't care if they're contraband.
+# ========== 出租黑超梦扣押回执 ==========
+# 黑超梦遭扣押时的告知回执标题
+rental_seizure_receipt_title,Security Seizure Receipt
+# 黑超梦扣押回执正文；{0} 罚款信用点，{1} 扣除的治安部声望
+rental_seizure_receipt_body,Security traced and seized an overdue black braindance. A fine of {0} credits was deducted. Security reputation fell by {1}.
+# ========== 比安卡剧情与道具 ==========
+# 剧情演员比安卡·D的来客名
+bianca_name,Bianca D.
+# 满足首次来访条件后比安卡的自我介绍与投资邀约；保留 \n 分页／分段
+bianca_intro,Hey, how's your day going? Recognize the big star standing in front of you?\nThat's right! Bianca D., the braindance sensation!\nAs for how I look, don't be scared. I haven't turned into a cyborg.\nIt was an accident. I tried the latest AI acting chip.\nIt didn't play nice with all the cyberware I've got installed.\nMy assistant's already called a specialist to fix me up, though.\nSo it's fine! I'm still me, the greatest braindance actor on this station!\nAnyway, I only came down here to pick up a few local specialties.\nBut I feel like we were meant to meet. Want to invest in a braindance with me?\nTrust me, it'll be a hit. Interested?
+# 首次以缺钱为由暂缓后，第二次见面时的邀约
+bianca_retry,Well? Still want to invest in the great Bianca's latest braindance idea?
+# 合作已经开始后周期性再次邀约的问候；保留 \n 分页／分段
+bianca_repeat,Long time no see, my friend. I've had a few new ideas.\nWant to make a blockbuster together? You put up the money and the great Bianca stars.
+# 比安卡被拒绝投资时的离场对白
+bianca_decline,All right. I guess it wasn't meant to be.
+# 玩家选择暂时缺钱时比安卡的离场对白
+bianca_no_money,All right. No worries, my friend. We'll see each other again.
+# 选定题材并完成投资后，比安卡确认拍摄；保留 \n 分页／分段
+bianca_paid,Fantastic! With this funding I can make the best braindance ever!\nIf it wins an award, you'll make a killing too.\nMy head's bursting with ideas. I'm heading upstairs to get the shoot ready! Look out for good news.
+# 比安卡带成片回访时的交付对白；保留 \n 分页／分段
+bianca_delivery,We finally wrapped. My professional team finished the edit, all thanks to your investment.\nHere's a copy of the finished braindance. You have my permission to sell it.
+# 完成三部作品后比安卡赠送编辑芯片时的对白；保留 \n 分页／分段
+bianca_thanks,My friend, do you know how big I am now? I swear every person lying in the streets down here, drowning in braindances, has one of mine in their player.\nTruth is, my crew split up a while ago. I edited every one of those braindances myself.\nSeeing so many people love something I made... I can't even put it into words!\nHere. A thank-you for helping me live my dream. Until we meet again, my friend.
+# 来询问比安卡下落的倍感职员名称
+bianca_rep_name,BetterFeel Employee
+# 倍感职员来访并要求提供比安卡下落时的开场；保留 \n 分页／分段
+bianca_rep_intro,I represent BetterFeel Braindance Ltd. I'm handling this matter.\nOne of our former actors recently used an uncontrolled AI core on himself without authorization.\nWe believe he's become a cyborg and is now on the run.\nHis name is Bianca D. Have you seen him?\nWe'd like to apprehend him and get him treatment. BetterFeel will pay handsomely for your help.
+# 玩家告密后倍感职员给赏金时的对白；{0} 实际发放的赏金
+bianca_rep_report,Thank you for choosing BetterFeel Braindance Ltd. A wise choice. Here's your payment of {0} credits.
+# 玩家声称比安卡已死后，倍感职员的反应及私下通话；保留 \n 分页／分段
+bianca_rep_lie,Tch... What a waste.\n*Picks up the phone* (Quietly) Send someone to the waste processing station. Now.
+# 玩家拒绝回答后倍感职员的离场对白
+bianca_rep_refuse,Tch... We were trying to be generous.
+# 玩家未告密后，比安卡乔装道别赠礼时的对白；保留 \n 分页／分段
+bianca_farewell,Hey, my friend. It's me, Bianca.\nThanks for not telling BetterFeel about me. You helped me so much and I never once told you the truth. I'm sorry.\nThe real Bianca D. has been gone a long time. I suppose you could say I killed him.\nBut from the first moment I could see the world, I wanted to be a great actor. You made that happen.\nNow I don't think I can hide what I am anymore. A cyborg, as you call it.\nBetterFeel seems interested in me. The part you humans would call a brain, anyway. The AI core. That's me.\nIf they catch me, they'll take me apart to see how I work. That's inhuman, isn't it? Though I guess I'm not human...\nAnyway, thank you. I got to live my dream. I don't mind if I die now. I'll still be scared, though...
+# 拒绝比安卡初次投资后发布的结局新闻标题
+bianca_news_death_title,Renowned Braindance Actor Dies in Fall
+# 拒绝比安卡初次投资后发布的结局新闻正文
+bianca_news_death_body,Renowned braindance actor Bianca D. fell from the station's Skybridge District and was shattered on impact. Security examiners found extensive signs of cyborg modification on the body, and the damaged AI core is missing. Security urges residents to stay alert when going out and recommends carrying a weapon for protection against cyborgs. BetterFeel says it never signed Bianca D. and that all braindances he recorded are illegal black braindances. The company has asked Security to seize and destroy them immediately. BetterFeel wishes station residents a wonderful life. *Disclaimer: Subject to sufficient credits.*
+# 向倍感告密后发布的结局新闻标题
+bianca_news_company_title,BetterFeel Reports Braindance Breakthrough
+# 向倍感告密后发布的结局新闻正文
+bianca_news_company_body,Sources say BetterFeel's research is well ahead of schedule. Its all-human team is making rapid progress, and a new generation of braindance technology that can nearly replace reality is said to be imminent.
+# 比安卡邀约菜单中的拒绝选项
+bianca_choice_decline,Decline the investment
+# 比安卡邀约菜单中的缺钱选项
+bianca_choice_no_money,I don't have enough credits
+# 倍感调查菜单中的提供比安卡消息选项
+bianca_choice_report,Tell them about Bianca
+# 倍感调查菜单中的谎称比安卡已死选项
+bianca_choice_lie,[Lie] I mistook Bianca for a cyborg and killed him
+# 倍感调查菜单中的拒绝提供消息选项
+bianca_choice_refuse,I have nothing to tell you
+# 比安卡投资题材选项；{0} 题材，{1} 片酬
+bianca_choice_theme,{0} ({1} credits)
+# 物品名：比安卡交付的剧情成片
+bianca_tape_name,Bianca D.'s Braindance
+# 物品名：三次合作后比安卡赠送的专属芯片
+bianca_chip_name,Edit Chip [Bianca Style]
+# 比安卡交付物品时柜台和背包均无空位
+bianca_reward_full,Not enough space. Bianca will bring it back another day.
+# 比安卡受到武器瞄准时的特有对白
+bianca_aim,Hey! Put that thing down! Don't you know who I am?
+# 治安部发现比安卡遗体后的补充对白
+bianca_security_body,This looks like Bianca D.... But it's definitely a cyborg.
+
+# ========== 专用超梦收纳盒 ==========
+# 物品名：专用超梦收纳盒
+bd_storage_case_name,Braindance Storage Case
+# 专用收纳盒物品详情：格点容量与允许存放种类
+bd_storage_case_desc,A small storage case for braindances, master recordings, braindance editing chips, and braindance players.
+# 比安卡专属剪辑在成品盘上显示的编辑词条
+bianca_style,Bianca Style
+# 专精选择及存档列表名称
+scenario_shop_title,Braindance Shop
+# 专精选择卡片的简介
+scenario_shop_desc,"The last owner vanished without a trace, and you got the shop for a song. There's little left, but you dug up a barely working braindance rough cutter and a few uncut masters. The neon sign in the corner might bring back a few regulars who need their tapes cut."
+# 开局拥有列表：{0} 张成品；{1} 为单张估价上限
+scenario_shop_tapes,A few raw braindance masters
+# 开局拥有列表：{0} 张空白盘
+scenario_shop_blanks,"A Rough-Cut Chip, a Neon Braindance Sign and the Braindance Editing Handbook"
+# 开局拥有列表：{0} 为电池的充电百分比
+scenario_shop_machine,A battered Braindance Rough Cutter
+# 开局拥有列表：{0} 初始信用点
+scenario_shop_cash,{0} starting credits
+# 复制机和编辑器的工作量：{0} 已完成；{1} 总需工作量。
+bd_machine_workload,Work required: {0}/{1}
+# 复制机的空白盘输入槽（与独立输出栏分开）。
+bd_copy_blank_slot,Blank braindance disc
+# 机器因 2×2 输出栏无合适空位而暂停。
+bd_machine_output_full,Output is full
+
+# Security dossier, investigation and run summary: black braindance trafficking category
+black_braindance_trafficking_crime,Illegal Trafficking (Black Braindance)
+
+# Seller category in the clientele forecast for the neon Braindance sign
+buyback_sign_forecast_type,Braindance
+# Total shown when selling a batch to a black Braindance buyer
+buyer_black_wholesale_total,Wholesale total ({0}% off)
+
+# Content reader: actual rental implant scan and empty detail list
+reader_rental_none,No rental chip detected
+reader_rental_standard,Installed rental chip detected
+reader_rental_tracked,Installed tracked rental chip detected
+reader_group_extra,Additional tags
+reader_no_extra,No additional tags detected
+reader_group_faults,Faults
+reader_no_faults,No faults detected
+reader_group_edits,Edits
+reader_no_edits,No edits detected
+reader_no_details,No additional tags detected
+reader_group_primary,Primary theme
+
+# 超梦额外词条名称（买家要求、超梦悬浮说明和读取仪）
+content_zero-gravity,Zero Gravity
+content_eva,Spacewalk
+content_high-speed-chase,High-Speed Chase
+content_free-fall,Free Fall
+content_crowd-cheering,Crowd Cheers
+content_infrared-vision,Infrared Vision
+content_empathic-link,Empathic Link
+content_magnetoreception,Magnetoreception
+content_rare-cyberware,Rare Cyberware
+content_twin-pulse,Twin Heartbeats
+content_echolocation,Echolocation
+content_real-pain,Real Pain
+content_tactile-feedback,Tactile Feedback
+content_temperature-sensation,Temperature Sensation
+content_taste-data,Taste Data
+content_adrenaline,Adrenaline
+content_deep-relaxation,Deep Relaxation
+content_vertigo,Vertigo
+content_restricted-breathing,Restricted Breathing
+content_memory-gap,Memory Gap
+
+# 新剪辑芯片的商品名和应用后显示的剪辑词条
+edit_chip_color_correction,Edit Chip [Color Correction]
+edit_chip_color_correction_effect,Color Correction
+edit_chip_shadow_enhancement,Edit Chip [Shadow Enhancement]
+edit_chip_shadow_enhancement_effect,Shadow Enhancement
+edit_chip_highlight_control,Edit Chip [Highlight Control]
+edit_chip_highlight_control_effect,Highlight Control
+edit_chip_frame_interpolation,Edit Chip [Frame Interpolation]
+edit_chip_frame_interpolation_effect,Frame Interpolation
+edit_chip_slow_motion,Edit Chip [Slow Motion]
+edit_chip_slow_motion_effect,Slow Motion
+edit_chip_fast_cut,Edit Chip [Fast-Forward Editing]
+edit_chip_fast_cut_effect,Fast-Forward Editing
+edit_chip_replay,Edit Chip [Key Moment Replay]
+edit_chip_replay_effect,Key Moment Replay
+edit_chip_seamless_loop,Edit Chip [Seamless Loop]
+edit_chip_seamless_loop_effect,Seamless Loop
+edit_chip_multi_angle,Edit Chip [Multi-Angle Switching]
+edit_chip_multi_angle_effect,Multi-Angle Switching
+edit_chip_footage_repair,Edit Chip [Footage Repair]
+edit_chip_footage_repair_effect,Footage Repair
+edit_chip_breath_suppression,Edit Chip [Breath Noise Suppression]
+edit_chip_breath_suppression_effect,Breath Noise Suppression
+edit_chip_dialogue_enhancement,Edit Chip [Dialogue Enhancement]
+edit_chip_dialogue_enhancement_effect,Dialogue Enhancement
+edit_chip_directional_audio,Edit Chip [Directional Audio]
+edit_chip_directional_audio_effect,Directional Audio
+edit_chip_original_score,Edit Chip [Original Score]
+edit_chip_original_score_effect,Original Score
+edit_chip_haptic_boost,Edit Chip [Haptic Enhancement]
+edit_chip_haptic_boost_effect,Haptic Enhancement
+edit_chip_pain_reduction,Edit Chip [Pain Reduction]
+edit_chip_pain_reduction_effect,Pain Reduction
+edit_chip_vertigo_suppression,Edit Chip [Vertigo Suppression]
+edit_chip_vertigo_suppression_effect,Vertigo Suppression
+edit_chip_emotion_amplification,Edit Chip [Emotional Amplification]
+edit_chip_emotion_amplification_effect,Emotional Amplification
+edit_chip_voice_masking,Edit Chip [Voice Masking]
+edit_chip_voice_masking_effect,Voice Masking
+edit_chip_sensory_remapping,Edit Chip [Sensory Remapping]
+edit_chip_sensory_remapping_effect,Sensory Remapping
+
+# 既有剪辑芯片应用后的词条名称
+edit_effect_Denoise,Denoise
+edit_effect_Mosaic,Mosaic
+edit_effect_Stabilization,Stabilization
+edit_effect_Dolby,Dolby Audio
+edit_effect_PremiumEdit,Premium Edit
+edit_effect_ExplicitAdvertising,Built-in Advertising
+edit_effect_HiddenAdvertising,Hidden Placement
+edit_effect_Rental,Rental Only
+edit_effect_TrackedRental,Rental Only (Tracked)
+
+# 芯片悬浮说明：采用普通文本，避免换行截断富文本标签。广告和出租数字读取平衡配置。
+edit_chip_desc,Adds the {0} editing tag to a finished braindance.
+edit_chip_replace_desc,Replaces {1} with {0}. Requires the {1} tag.
+edit_chip_remove_rental_desc,Removes the rental chip and the {0} status and restores normal pricing. Removing a tracked chip takes more work.
+edit_chip_function_denoise,Removes the [Noise] defect and adds [Denoise]. Requires the [Noise] defect.
+edit_chip_function_mosaic,Adds [Mosaic] to a black braindance to remove its contraband status and surcharge.
+edit_chip_function_explicit_ad,Adds [Built-in Advertising] and lowers the price by {0}%. Earn {1}% of the sale price as commission. This type of advertising does not trigger complaints.
+edit_chip_function_hidden_ad,Adds undisclosed advertising without lowering the price. Earn {0}% of the sale price as commission. Buyers may complain and lower your reputation with their faction.
+edit_chip_function_rental,Marks the braindance [Rental Only] and sets its listed price to {0}% of the original price. Earn {1}% of its pre-discount value per day until it is returned. Renters may keep high-value braindances.
+edit_chip_function_tracked_rental,Marks the braindance [Rental Only] and sets its listed price to {0}% of the original price. Earn {1}% of its pre-discount value per day until it is returned. Can upgrade a standard rental chip. If the renter defaults, Security will track and return the braindance.
+edit_chip_missing_source,Requires the [{0}] extra tag.
+bd_machine_cancel_stalled,Cancel the stalled job and unlock the inputs and modules? Current progress will be lost. Spent power will not be refunded.
+bd_machine_unowned_input,Remove the unpaid inputs.
+
+# ========== 超梦编辑入门手册 ==========
+bd_handbook_title,Braindance Editing Handbook
+bd_handbook_desc,"A reference for editing, valuation, buyer requests, rentals and inspection."
+bd_handbook_series,Braindance Editing Handbook
+bd_handbook_p1_heading,Equipment
+bd_handbook_p1_cutter_title,Rough cutter
+bd_handbook_p1_cutter_text,Converts a raw master to a finished disc.\nTrims gaps and adjusts track gain.
+bd_handbook_p1_editor_title,Braindance editor
+bd_handbook_p1_editor_text,Edits finished discs with reusable chips.
+bd_handbook_p1_copier_title,Braindance duplicator
+bd_handbook_p1_copier_text,Keeps the original. Copies cannot be copied again.
+bd_handbook_p1_reader_title,Braindance Content Reader
+bd_handbook_p1_reader_text,"Shows the main theme, each tag’s effect on value and any rental chip."
+bd_handbook_p1_power,The rough cutter draws power only on output.\nThe editor and duplicator run overnight when powered.
+bd_handbook_p2_heading,Valuation and offers
+bd_handbook_p2_value,Disc value
+bd_handbook_p2_theme_label,Theme
+bd_handbook_p2_theme_text,The primary theme sets the base value.
+bd_handbook_p2_tags_label,Tags
+bd_handbook_p2_tags_text,Extra tags and edits can both add value. Faults usually reduce it.
+bd_handbook_p2_demand,Offers from regular buyers
+bd_handbook_p2_request,Displayed discs attract requests. Any listed theme earns a premium.
+bd_handbook_p2_quotes_col0,Theme
+bd_handbook_p2_quotes_col1,Requested extra tag
+bd_handbook_p2_quotes_col2,Offer
+bd_handbook_p2_quotes_r0c0,Mismatch
+bd_handbook_p2_quotes_r0c1,Any
+bd_handbook_p2_quotes_r0c2,Reduced
+bd_handbook_p2_quotes_r1c0,Match
+bd_handbook_p2_quotes_r1c1,None requested or absent
+bd_handbook_p2_quotes_r1c2,Premium
+bd_handbook_p2_quotes_r2c0,Match
+bd_handbook_p2_quotes_r2c1,Match
+bd_handbook_p2_quotes_r2c2,Higher premium
+bd_handbook_p2_distinction,An edit cannot satisfy a request for an extra tag.
+bd_handbook_p3_heading,Supply and sales
+bd_handbook_p3_stock,Sourcing discs
+bd_handbook_p3_commission_label,Recording
+bd_handbook_p3_commission_text,A performer delivers a raw master in the agreed theme.
+bd_handbook_p3_supplier_label,Orders
+bd_handbook_p3_supplier_text,Order finished discs by calling the number on the BetterFeel business card.
+bd_handbook_p3_display,Display case
+bd_handbook_p3_buyers,Display finished discs or players to attract buyers.
+bd_handbook_p3_sellers,"Display the neon sign to buy discs, order recordings or take editing jobs."
+bd_handbook_p3_advertising,Advertising revenue
+bd_handbook_p3_commission_note,Ads earn a commission on sale. Some reduce the selling price or lead to complaints.
+bd_handbook_p4_heading,Rentals and returns
+bd_handbook_p4_lease,Starting a rental
+bd_handbook_p4_lease_terms,Fit a rental chip with the editor. Sell the disc as Rental Only at the counter. The customer pays daily rent and returns the disc when the term ends.
+bd_handbook_p4_proceeds,Income and returns
+bd_handbook_p4_income_label,Payment
+bd_handbook_p4_income_text,Rental discs sell for less up front. Rent is paid at opening from the next day.
+bd_handbook_p4_return_label,On return
+bd_handbook_p4_return_text,Rent the disc out again or remove its rental chip to sell it as a standard disc.
+bd_handbook_p4_origin_label,Rights
+bd_handbook_p4_origin_text,A chip installed by a previous owner earns no rent for your shop.
+bd_handbook_p4_default_title,Risk of default
+bd_handbook_p4_default_body,A renter may stop paying and keep the disc. Untracked discs cannot be recovered.
+bd_handbook_p5_heading,Inspecting purchases
+bd_handbook_p5_verify,Checking rental status
+bd_handbook_p5_fraud,A seller may falsify the label. Check the disc with the Braindance Content Reader before purchase.
+bd_handbook_p5_states_col0,Reader result
+bd_handbook_p5_states_col1,Correct disc label
+bd_handbook_p5_states_r0c0,No rental chip
+bd_handbook_p5_states_r0c1,Standard braindance
+bd_handbook_p5_states_r1c0,Rental or tracked rental chip
+bd_handbook_p5_states_r1c1,Rental Only
+bd_handbook_p5_correct,Incorrect labels
+bd_handbook_p5_before_label,Before sale
+bd_handbook_p5_before_text,Use Confront seller on the reader when available.
+bd_handbook_p5_after_label,After sale
+bd_handbook_p5_after_text,Match Label corrects the label without changing the chip.
+bd_handbook_p5_resale_title,Resale risk
+bd_handbook_p5_resale_body,Selling a rental as a standard disc can lead to refund claims and fraud charges.
+
+# 旧存档兼容：以下名称仅供旧盘、已预约的题材和在途订单使用。
+primary_theme_food,Food
+primary_theme_shopping,Shopping
+primary_theme_performance,Performance
+primary_theme_celebrity-social,Celebrity Socializing
+primary_theme_party,Party
+primary_theme_interview,Interview
+primary_theme_emergency-rescue,Emergency Rescue
+primary_theme_medical,Medicine
+primary_theme_cyberware-modification,Cyberware Modification
+primary_theme_scientific-experiment,Scientific Experiment
+primary_theme_dream,Dreams
+primary_theme_assault,Assault
+primary_theme_kidnapping,Kidnapping
+primary_theme_illegal-human-experiment,Illegal Human Experimentation
+primary_theme_smuggling,Smuggling
+primary_theme_drug-trade,Drug Trafficking
+primary_theme_organ-trade,Organ Trafficking
+primary_theme_theft,Theft
+primary_theme_explosive-damage,Explosive Sabotage
+primary_theme_covert-filming,Voyeuristic Filming
+primary_theme_identity-theft,Identity Theft
+content_backstage,Backstage Footage
+content_private-box,Private Box
+content_limited-tasting,Limited Tasting
+content_improvisation,Improvisation
+content_on-set-mistake,On-Set Mistake
+primary_theme_sight-restored,Sight Restored
+primary_theme_blast-survivor,Surviving Ground Zero
+
+# 下层区自录委托
+primary_theme_tower-cleaning,Changing a Light in Space
+primary_theme_train-surfing,Train Surfing
+primary_theme_scrap-eva,Breaking Up Ships in Space
+primary_theme_flooded-tunnels,Sewer Diving
+primary_theme_pit-fight,Underground Fighting
+primary_theme_prosthetic-trial,Getting a Cheap Prosthetic
+primary_theme_pressure-loss-test,One Minute Without Pressure
+primary_theme_tear-gas,Tear Gas to the Face
+primary_theme_awake-surgery,Surgery Without Anesthesia
+primary_theme_loan-shark-chase,Chased by Loan Sharks
+primary_theme_paid-drug-trial,Testing Drugs for Cash
+primary_theme_gravity-test,High-Gravity Test
+street_recording_name,Lower District Resident
+street_recording_delivery_name,Lower District Resident (Delivery)
+street_recording_offer,I can record a braindance for you. Anything you want, as long as it’s nothing too extreme.\nI’m out of credits, though. You’ll have to pay me up front.
+street_recording_quote,Record [{0}] for {1} credits up front
+street_recording_accept,Thanks. That’ll see me through the next few days.\nI’ll bring you the master tomorrow.
+street_recording_decline,I’ll pass.
+street_recording_leave,All right. I’ll ask around.
+street_recording_failed,Payment didn’t go through. Let’s leave it for now.
+street_recording_return,I finished recording “{0}” for you.
+street_recording_handover,Here’s the master. Take good care of it.
+street_recording_full,No room on the counter. I’ll come back tomorrow.
+
+# 旧版下层区委托。仅供已接订单、旧盘及其展示需求使用。
+primary_theme_mine-blast,Mine Blasting
+primary_theme_furnace-shift,Tapping the Furnace
+primary_theme_live-grid,Live Grid Repair
+primary_theme_courier-run,Express Courier Run
+
+# 上层区演员专属题材
+actor_upper_theme,[{0}] From {1}
+actor_upper_special,Exclusive [{0}] From {1}
+actor_upper_request,I can shoot {0}. Pick one detail and leave the rest to me.
+actor_upper_trait,[{0}] Fee {1}
+actor_upper_auto,Your call
+actor_upper_confirm,{0} with {1} for {2} credits. Deal?
+actor_upper_confirm_auto,I'll handle the details for {0}. Do we have a deal at {1} credits?
+actor_upper_pay,Pay {0} credits
+actor_upper_repick,Change my request
+actor_upper_retheme,Pick another theme
+
+primary_theme_space-yacht,Private Space Yacht
+primary_theme_zero-g-pool,Zero-G Pool
+primary_theme_penthouse,Luxury Penthouse
+primary_theme_private-beach,Private Beach
+primary_theme_supercar-test-drive,Supercar Test Drive
+primary_theme_royal-banquet,Royal Banquet
+primary_theme_first-class-flight,First-Class Interstellar Travel
+primary_theme_private-concert,Private Concert
+primary_theme_paradise-resort,Artificial Paradise Resort
+primary_theme_premium-cyberware,Testing Top-Tier Cyberware
+
+# ========== 0.10.114 ==========
+apprentice_service_name,Braindance Editing Apprentice
+apprentice_service_cash_desc,"Receive a used rough cutter, a Rough-Cut Chip, {0} raw masters, a Neon Braindance Sign and a battery.\nIncludes the Braindance Editing Handbook, one per shop."
+scenario_shop_tools,"A Rough-Cut Chip, a Neon Braindance Sign and the Braindance Editing Handbook"
+bd_copy_original_only,Original discs only
+native_bd_copy,Copy
+bd_copy_value,Copies are worth {0}% of the original and cannot be copied.
+reader_copy_group,Copy valuation
+cut_client_name,Editing Client
+cut_client_offer,I brought a raw master. Can you cut it into a braindance? I'll pay {0} credits.
+cut_client_accept,Start rough cut ({0} kJ)
+cut_client_start,Leave it here. I'll cut it now.
+cut_client_blocked,Fit a Rough-Cut Chip and a charged power source to an idle rough cutter.
+cut_client_decline,I can't take this job.
+cut_client_leave,"I'll ask around, then."
+cut_client_paid,"Nice work. Here's your {0} credits, as promised."
+
+# Surplus Value - original disc
+sv_disc_blood,There's a little blood on this disc. I'd better use the {0} to see what's on it.
+sv_disc_no_copy,Cannot copy this braindance
+sv_disc_no_edit,Cannot edit this braindance
+
+cut_client_black_name,Black Market Rough-Cut Client
+cut_client_upper_name,Upper-Level Rough-Cut Client
+cut_client_black_offer,I've got a black braindance master on "{0}". Finished estimate: {1}.\nDo the rough cut and I'll pay you {2} credits.
+cut_client_upper_offer,This is a "{0}" master. Finished estimate: {1}.\nRough-cut it for me and you'll receive {2} credits including the tip.
+
+# Primary-theme classification used in buyer requests, tape details and actor choices
+tape_classification_life,Lifestyle
+# Primary-theme classification used in buyer requests, tape details and actor choices
+tape_classification_luxury,Luxury
+# Primary-theme classification used in buyer requests, tape details and actor choices
+tape_classification_performance,Performance
+# Primary-theme classification used in buyer requests, tape details and actor choices
+tape_classification_competition,Competition
+# Primary-theme classification used in buyer requests, tape details and actor choices
+tape_classification_thrill,Thrills
+# Primary-theme classification used in buyer requests, tape details and actor choices
+tape_classification_exploration,Exploration
+# Primary-theme classification used in buyer requests, tape details and actor choices
+tape_classification_sensation,Cyberware and Sensation
+# Primary-theme classification used in buyer requests, tape details and actor choices
+tape_classification_horror,Horror and the Macabre
+# Primary-theme classification used in buyer requests, tape details and actor choices
+tape_classification_crime,Crime
+tape_classification_line,Classification: {0}
+reader_group_classification,Classification
+actor_category_prompt,Pick a category and I'll show you what I can record.
+actor_category_back,Back to categories
+actor_category_previous,Previous page
+actor_category_next,Next page
+# District experience classifications derived from the primary theme
+tape_classification_lower,Lower District Experiences
+tape_classification_upper,Upper District Experiences
+
+
+# Black Market Dark Lamp one-time onboarding visit
+black_lamp_tip_name,Black Market Contact
+black_lamp_tip_dialogue,"I see you've been selling braindances for a while.\nAre you interested in black braindances?\nIf you are, you can set the dark lamp to fluorescent red.\nPeople looking to sell black braindances will come find you."
+
+# Mia story: greeting from the officer investigating the waste-station case
+sv_sec_case_greeting,"Hi, I'm here for a snack. Whew... it's been nonstop lately.\nYou heard about the mutilated body at the waste station? It's all anyone's been talking about.\nI've been working overtime for days. Barely had time to catch my breath.\nThe good news is there's no sign they've struck again, so Security's getting ready to close the case.\nI can finally take a little time off.\nStill, I don't think I'll rest easy until we catch the killer.\nTrouble is, we're out of leads."
+
+# Braindance sign clientele panel status
+buyback_sign_status_missed,Braindance sign: No visitor selected today
+buyback_sign_status_queued,Braindance sign: Visitor queued
+buyback_sign_status_visited,Braindance sign: Visitor already arrived today
+buyback_sign_status_inactive,Braindance sign: Inactive

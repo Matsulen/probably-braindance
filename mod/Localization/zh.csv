@@ -1,0 +1,1151 @@
+# 文案编辑说明：仅改每行第一个逗号后的显示文字；不要改逗号前的键名。
+# 游戏会忽略以 # 开头的注释；\n 表示换页或换行，{0} 等是运行时替换的占位符，请保留。
+# 这里的数字只影响显示；要改变费用、平衡或触发条件，请改对应配置。
+
+# ========== 复制机与早期物品 ==========
+# 物品名：超梦复制机
+machine,超梦复制机
+# 物品名：未完成的超梦母带
+raw,超梦原始母带
+# 物品名：空白超梦盘
+blank,空白超梦磁盘
+# 物品名：普通成品超梦；也用于拼接成品题材名
+finished,超梦
+# 物品名：无法解析盘内记录时的回退
+unreadable_tape,无法读取的超梦
+# 超梦详情：{0} 为按题材和词条计算的复杂度；用于计算新任务的工作量
+complexity,复杂度：{0}
+# 机器界面的模组区标题
+modules,模组
+# 复制机的原盘槽名
+source_slot,超梦
+# 复制机的空白盘／成品槽名
+carrier_slot,空白超梦磁盘／成品
+# 复制机的操作区标题
+controls,复制进度
+# 复制机缺少原盘或空盘时的提示
+needs_inputs,需要放入超梦和空白超梦磁盘。
+# 复制机具备启动条件时的状态
+ready,就绪
+# 复制进度；{0} 当前工作量，{1} 总工作量
+working,进度：{0}/{1}
+# 复制因电量不足而暂停时的状态
+no_power,已暂停：能量不足。
+# 复制因处理速度为零而暂停时的状态
+no_progress,已暂停：处理速度为零。
+# 复制期间投入物或进度异常时的提示
+invalid_job,当前复制已停止：投入物或进度变化。
+# 复制完成时的状态
+take_copy,复制完成
+# 物品名：超梦编辑器
+editor,超梦编辑器
+# 物品名：测试用通用编辑芯片
+edit_chip,编辑芯片[降噪]
+# 编辑器的芯片槽名
+edit_chip_slot,编辑芯片
+# 编辑器的超梦槽名
+edit_work_slot,成品超梦
+# 测试编辑成功的提示
+edit_done,编辑完成
+# 编辑器缺少超梦母带、成品或编辑芯片的提示
+edit_missing,放入成品超梦和编辑芯片。
+# 物品名：测试版播放器占位品
+player,超梦播放器（测试占位）
+# 原版物品分类接口中显示的「超梦」标签
+native_bd_type,超梦
+# 倍感 BDD-100 播放器的物品名
+bdd_100_name,BDD-100
+# 倍感 BDD-100 播放器的物品详情（悬浮/查看物品）；保留 \n 分页／分段
+bdd_100_desc,倍感超梦公司发布的首款超梦播放器，因其低劣的质量很快便被从市场淘汰。然而其遭到废弃的库存不知何故大量流通在低端市场，成为了花小钱也能看到超梦的*优秀*设备。\n警告：本产品可能导致脑部[…] 后面的字被粗糙的刮除掉了
+# 倍感 BDD-3007X 播放器的物品名
+bdd_3007x_name,BDD-3007X
+# 倍感 BDD-3007X 播放器的物品详情（悬浮/查看物品）
+bdd_3007x_desc,倍感超梦公司研发的专业级超梦观看设备，内置小型神经接口，可以提供完美的超梦观看体验。唯一缺点是机身较重，但漂亮的碳纤维机身与蓝色线条又弥补了这一点。
+# 倍感 BDD-LX 限定版 播放器的物品名
+bdd_lx_name,BDD-LX限定版
+# 倍感 BDD-LX 限定版 播放器的物品详情（悬浮/查看物品）
+bdd_lx_desc,倍感超梦公司专为高净值用户提供的收藏版超梦播放器，华美流畅的机身和最高规格的内置芯片。全空间站限量100000000台。
+
+
+# ========== 基础编辑芯片与提示 ==========
+# 物品名：降噪芯片
+denoise_chip,编辑芯片[降噪]
+program_chip_name,可编程超梦编辑芯片
+program_chip_desc,对已拥有的编辑芯片使用以记录其功能。激活本芯片可切换功能。无法收录粗剪芯片。
+program_chip_memory,已收录芯片：{0}
+program_chip_active,当前启用：{0}
+program_chip_idle,尚未启用编辑功能
+program_chip_empty,对编辑芯片使用，或扫描全部已拥有的编辑芯片。
+program_chip_all,扫描全部编辑芯片
+program_chip_missing,无法识别的编辑芯片
+program_chip_select,请激活可编程芯片并选择编辑功能。
+# 物品名：马赛克芯片
+mosaic_chip,编辑芯片[马赛克]
+# 目标已做过此种编辑时的提示
+edit_already,已应用过此编辑
+# 没有噪声可移除时的提示
+edit_no_noise,无需降噪处理
+# 符合添加马赛克条件时的提示
+edit_mosaic_ready,可添加马赛克
+# 符合降噪条件时的提示
+edit_denoise_ready,可去除低噪
+# 超梦详情的额外内容计数；{0} 词条数
+tape_extra_count,额外内容：{0} 项
+# 物品名：黑超梦；也用于拼接成品题材名
+finished_black,黑超梦
+# 超梦详情的噪声瑕疵显示
+tape_noise,缺陷：噪声
+# 超梦盘已做过降噪的标记
+tape_edit_denoise,已降噪
+# 超梦盘已做过马赛克的标记
+tape_edit_mosaic,已打码
+# 超梦详情的编辑行；{0} 为编辑效果列表
+tape_edits,编辑：{0}
+# 列表连接符；包含有意保留的空格
+tape_list_sep,、 
+
+
+# ========== 收购灯牌与黑市卖家 ==========
+# 物品名：超梦收购灯牌
+buyback_sign_name,超梦霓虹灯牌
+# 灯牌详情：放进展示柜时对普通超梦卖家的影响
+buyback_sign_desc,陈列后可吸引超梦卖家。可预付酬劳委托录制母带。店内备有粗剪机时，还可承接剪辑委托。
+# 超梦收购灯牌招来的普通超梦卖家名称
+buyback_supplier_name,超梦商人
+# 普通超梦卖家的进店开场；保留 \n 分页／分段
+buyback_supplier_greet,看看我手里这些，都是最近空间站里个顶个热门的优质超梦，\n你的客人看了这个可是会爽翻天的
+# 普通超梦卖家开始谈判前的报价邀请
+buyback_supplier_offer,有兴趣买吗？全收了我可以给你一个好价。
+buyback_supplier_greet_home,我从家里翻出来一些闲置的超梦，应该还没有过气。
+buyback_supplier_offer_home,有兴趣收吗？都收了我可以给你打个漂亮的折扣。
+buyback_supplier_greet_used,二手超梦，九成九新。
+buyback_supplier_offer_used,都要了我可以给个好价。
+
+# 黑灯招来的黑超梦走私贩名称
+black_supplier_name,黑超梦走私贩
+# 黑超梦走私贩的进店开场
+black_supplier_greet,嘘，这些可都是正规渠道弄不到的好货
+# 黑超梦走私贩开始谈判前的报价邀请
+black_supplier_offer,别问怎么来的，价格没商量。
+
+# ========== 旧剪辑机与过夜编辑 ==========
+# 过夜运行的编辑器进度区标题
+editor_overnight_controls,编辑进度
+# 过夜编辑完成且芯片保留时的提示
+edit_done_reusable,编辑已完成
+# 过夜编辑因盘／芯片变化或进度异常而取消的提示
+edit_invalid_job,编辑已停止：载体或芯片变化，或进度无效。
+# 剪辑进度；{0} 当前工作量，{1} 总工作量，{2} 已工作晚数，{3} 预计剩余晚数
+edit_overnight_progress,进度：{0}/{1}。已工作 {2} 晚，预计还需 {3}晚
+# 剪辑就绪提示；{0} 预计需通电的晚数
+edit_overnight_ready,就绪。预计需工作{0}晚
+
+# ========== 商路与超梦编辑师服务 ==========
+# 王尔德提供的超梦编辑师服务名称
+editor_service_name,超梦编辑师
+# 王尔德服务列表中超梦类选项的分组名
+wild_braindance_editing_group,超梦编辑
+# 演员交付未能放进柜台时的提示，次日再来
+actor_delivery_front_full,额…您看起来挺忙的样子，\n那就不打扰了，我明天会再来的。
+# 演员交付物已领走时的补充台词
+actor_delivery_already_collected,合作愉快
+# 演员回访交付时发现柜台满了的台词
+actor_delivery_later,这里已经快放不下了，我明天再来吧
+# 超梦编辑师服务简介：退休编辑师到访与出售设备
+editor_service_desc,一名退休的超梦编辑会在每周四到访，出售超梦编辑芯片和相关机器。
+# 王尔德服务解锁后的退休编辑师名称
+retired_editor_name,退休的超梦剪辑师
+# 退休编辑师的来店问候
+retired_editor_greet,王尔德说你开始做超梦编辑的活儿了
+# 退休编辑师开始展示商品前的邀请
+retired_editor_offer,这些是超梦编辑需要用到的设备，看看你有没有需要的。
+
+# ========== 倍感联系人、名片与订货 ==========
+# 倍感品牌简称
+betterfeel,倍感
+# 物品名：倍感公司名片
+betterfeel_card,倍感超梦有限公司名片
+# 倍感公司名片的物品描述
+betterfeel_card_desc,立刻预约合法成品超梦！忘记烦恼，忘记一切，从现在开始享受奢华人生！
+# 倍感每次发货附带超梦成品数量的测试设定
+betterfeel_stock_setting,倍感每次配送的超梦盘数量（4–6 张，播放器另计）
+# 致电倍感时的开场语
+betterfeel_phone_intro,欢迎致电倍感超梦，\n我们将为您提供世间最美好的人生体验。
+# 倍感通话菜单中的订购超梦选项
+betterfeel_phone_order,订购超梦[次日送达]
+# 倍感通话菜单中的挂断选项
+betterfeel_phone_end,挂断
+# 电话订货成功的确认语；保留 \n 分页／分段
+betterfeel_phone_booked,感谢您的支持。倍感祝您的人生倍感幸福。\n我们的送货员会将您的超梦安全送达。
+# 电话订货被已有订单等条件拦截时的提示
+betterfeel_phone_failed,您还有未处理完成的订单
+# 初次上门的倍感销售代表名称
+betterfeel_rep,倍感超梦公司代表
+# 倍感代表第一次上门的自我介绍；保留 \n 分页／分段
+betterfeel_rep_hello,您好，我是倍感超梦有限公司的销售代表。\n我们为整个空间站供应优质的超梦。\n为大家提供幸福是我们的宿命
+# 倍感初访代表递名片前的推销；调用处传入电话 {0}，当前不显示
+betterfeel_rep_offer,这是本公司的名片，如果您愿意帮我销售超梦，\n可以通过名片上的电话联系我们。
+# 倍感超梦成品送货员名称
+betterfeel_supplier,倍感超梦送货员
+# 倍感送货员进门问候
+betterfeel_supply_hello,这是您从倍感定的货
+# 倍感送货员开始交付前的提示
+betterfeel_supply_offer,请查收
+# 超梦详情中的主类一栏；{0} 主类显示名
+tape_catalog_theme,主类：{0}
+
+# 王尔德超梦服务详情：领取编辑器和降噪芯片，退休编辑师回访；保留 \n 分页／分段
+editor_service_cash_desc,立刻获得一套高级超梦编辑设备。\n一位退休超梦编辑师会在第二天到访，此后每周四来一次，出售编辑器、复制机和各类芯片。
+# 超梦服务付款限制；{0} 所需现金
+editor_need_cash,该服务需支付 {0} 信用点，不能使用王尔德的恩惠
+
+
+# ========== 演员介绍、预约、交付 ==========
+# 王尔德赠予的上层区超梦演员介绍服务名称
+actor_upper_service,上城区演员介绍信
+# 王尔德赠予的暗网超梦演员介绍服务名称
+actor_dark_service,暗网演员介绍信
+# 解锁上层区演员预约后的服务描述
+actor_upper_unlock,乔·王尔德为你引荐了几位专业的超梦演员，可以为你提供各种优质的主题供你制作独特的超梦。作为王尔德的礼物，演员首次到来的档期和片酬都已经安排妥当了，此后你可以通过夜间服务预约超梦演员的定制题材超梦录制。
+# 解锁暗网演员预约后的服务描述
+actor_dark_unlock,乔·王尔德为你引荐了几位来自暗网的特殊超梦演员，也许可以帮助你制作见不得光的特殊超梦。作为王尔德的礼物，演员首次到来的档期和片酬都已经安排妥当了，此后你可以通过夜间服务预约暗网超梦演员的定制题材特殊超梦录制。
+# 上层区超梦演员来访时的名称
+actor_upper_visit,上层区超梦演员
+# 暗网超梦演员来访时的名称
+actor_dark_visit,暗网超梦演员
+# 夜间服务中预约上层区超梦演员的选项
+actor_night_upper,预约上层区超梦演员
+# 夜间服务中预约暗网超梦演员的选项
+actor_night_dark,预约暗网超梦演员
+# 夜间预约详情；{0} 预约费用，{1} 最短预约间隔（日）
+actor_night_blurb,实际过夜时支付 {0} 信用点，演员下一个游戏日来访。最短预约间隔：{1} 天。
+# 超梦演员初次现身时的问候
+actor_greeting,很高兴认识你，听说你想找我拍摄超梦，
+# 两类演员首次来访：王尔德已付片酬；常规预约仍按原价
+actor_first_sponsored,第一次的片酬我已经从王尔德那里拿到了。
+actor_first_select,我能拍的题材有限，你可以挑一个。
+actor_first_theme,录制 [{0}]（免费）
+actor_first_confirmed,明白了。我和我的团队很快就会展开录制。
+actor_first_unavailable,这份委托现在没法确认。
+# 超梦演员带成片回访时的问候
+actor_delivery_greeting,昨天约好的超梦录制完成了，
+# 超梦演员打开题材菜单前的邀请；保留 \n 分页／分段
+actor_select_quote,我能拍的题材有限，你可以挑一个。\n我的时间很宝贵，你最好有足够的预算。
+# 题材报价选项；{0} 题材，{1} 随机基础值（当前不显示），{2} 片酬
+actor_quote_line,题材 [{0}]：需支付片酬 {2}
+# 片酬已付后演员确认录制和交付；保留 \n 分页／分段
+actor_quote_confirmed,很好。我的团队马上就会开始录制。\n明天我会将拍摄好的超梦母盘带给你。
+# 玩家未能支付片酬时演员的回应
+actor_quote_no_charge,额...看样子你似乎没有足够的信用点支付片酬。
+# 玩家拒绝普通演员报价后对方的回应
+actor_quote_declined,好吧。你说了算。
+# 普通演员题材菜单中的拒绝选项
+actor_decline,拒绝提议
+# 超梦演员交付成片时的告别
+actor_delivering,这是拍摄好的超梦母带。合作愉快
+
+
+# ========== 倍感电话补充选项 ==========
+# 倍感电话菜单提示
+betterfeel_phone_menu,想要订购我们最新的超梦系列吗？
+betterfeel_phone_unreadable,上次的订单资料不全，暂时无法配送。\n您可以保留订单，也可以申请取消。
+betterfeel_phone_cancel,申请取消上次的订单
+betterfeel_phone_confirm,取消后将停止配送，订单资料会留档。确定取消吗？
+betterfeel_phone_keep,保留订单
+betterfeel_phone_confirm_cancel,确认取消
+betterfeel_phone_cancelled,订单已取消。您可以重新致电订购。
+betterfeel_phone_unchanged,未能取消订单，请重新致电核实。
+betterfeel_phone_cooldown,我们的系统显示您还有未处理订单，\n请在 {0} 天后再尝试下单。
+# 倍感电话结束时的告别语
+betterfeel_phone_goodbye,感谢致电倍感超梦有…
+# ========== 进阶编辑芯片 ==========
+# 物品名：稳像芯片
+stabilization_chip,编辑芯片[稳像]
+# 物品名：杜比音质芯片
+dolby_chip,编辑芯片[杜比音质]
+# 物品名：优质剪辑芯片
+premium_edit_chip,编辑芯片[优质剪辑]
+# 物品名：显式广告芯片
+explicit_ad_chip,编辑芯片[显式广告]
+# 物品名：隐蔽植入芯片
+hidden_ad_chip,编辑芯片[隐蔽植入]
+# ========== 买家与超梦详情词条 ==========
+# 超梦买家附带额外需求概率的测试设定
+buyer_extra_setting,买家附带额外要求的概率（默认关闭）
+# 追加黑超梦买家来访概率的测试设定
+buyer_black_setting,黑超梦买家额外来访概率（默认关闭）
+# 专程购买黑超梦的买家名称
+buyer_black_name,黑超梦买家
+# 普通超梦买家名称
+buyer_regular_name,超梦买家
+buyer_upper_black_name,超梦寻欢客
+buyer_tourist_black_name,超梦游客
+buyer_showcase_hobbyist_name,超梦玩家
+buyer_showcase_upper_name,上层区纨绔子弟
+buyer_showcase_hobbyist_greet,好久没回归现实世界了，一时间居然有点不习惯。\n你这有新上架的超梦吗？让我挑几张。
+buyer_showcase_hobbyist_request_extra,我在找 [{0}] 分类的超梦，顺带碰碰运气看有没有[{1}] 题材的。\n如果片子里有 [{2}] 的话我愿意多付点，正好试试新解码器。
+buyer_showcase_upper_greet,喂下层的，有没有有意思的超梦？\n上层区那些烂货我都看腻了，\n如果有我想要的，小费有的是你的。
+buyer_showcase_upper_request_extra,给我挑张 [{0}] 类的超梦，要么是 [{1}] 题材的。\n要是还有 [{2}]，我可以再多付一点小费。
+# 普通黑超梦买家的进店需求
+buyer_black_greet,我只要黑超梦，什么内容的都可以。
+# 黑市随机客流中的黑超梦贩子
+buyer_black_dealer_name,黑超梦贩子
+buyer_black_dealer_greet,听说你这儿有些市面上弄不到的好货。\n我认识一大票超梦瘾君子。\n我有销路，你有货。价钱合适，你手里的黑超梦我全收。\n都有什么？拿出来瞧瞧。
+# 普通超梦和播放器买家的进店问候；保留 \n 分页／分段
+buyer_regular_greet,嘿，你这里有最新的超梦吗。\n另外如果有播放器我也想看看。
+# 买家求购题材列表。每个占位符代表一个主要题材。
+buyer_theme_pair,[{0}] 或 [{1}]
+buyer_theme_trio,[{0}]、[{1}] 或 [{2}]
+# 普通超梦买家的三组随机对白。每组依次为问候与求购，{0} 为题材列表，{1} 为额外词条。
+buyer_regular_greet_shift,刚完成换班，我快累死了，闭上眼满脑子都是传送带。
+buyer_regular_request_extra_shift,我需要放松一下。想租或者买一张超梦\n有 [{0}] 类的吗？没有的话[{1}] 题材也行。\n有 [{2}] 的话，我愿意加价收购。
+buyer_regular_greet_repeat,家里那几张超梦我都看腻了，想换换口味。
+buyer_regular_request_extra_repeat,你这里出租或者卖超梦吗？[{0}] 类或者 [{1}] 题材都行。\n有 [{2}] 的话，我可以多出点。
+buyer_regular_greet_payday,这周的工资刚发下来，\n果然还是得靠超梦逃离一下房租的压力。
+buyer_regular_request_extra_payday,我想看点 [{0}] 类的，或者来张 [{1}] 题材的。\n有 [{2}] 就更好了，贵点也无所谓。
+# 报价提示：符合买家选题而加价
+buyer_quote_tip,满足额外词条
+buyer_bonus_tag,额外词条
+buyer_classification_or,分类（满足其一）
+buyer_primary_or,主要题材（满足其一）
+# 报价提示：不符合买家选题而压价
+buyer_quote_offtheme,不符合需求分类或题材
+# 交易台上的超梦符合顾客指定的主要题材
+buyer_ontheme_reaction,太棒了！我要的就是这个
+buyer_unpaid_tape_retained,未付款的超梦已留在柜台，请单独交易。
+# 交易台上的超梦主要题材不符，{0} 为实际降价百分比
+buyer_offtheme_reaction,这不是我想要的类型……\n如果店里只有这种，得比原价便宜{0}%我才买。
+# 普通买家的题材需求；{0} 题材
+buyer_regular_request,想买的题材：{0}
+# 普通买家的题材与额外偏好；{0} 题材，{1} 额外内容
+buyer_regular_request_extra,我想要 [{0}] 类型的超梦，或者如果有[{1}] 题材的也行。\n如果里面还有 [{2}]，我愿意再加点钱，租或者卖都可以。
+# 超梦词条显示名：单人视角；详情与买家偏好可能共用
+content_single-pov,单人视角
+# 超梦词条显示名：双人视角；详情与买家偏好可能共用
+content_dual-pov,双人视角
+# 超梦词条显示名：名人实录；详情与买家偏好可能共用
+content_celebrity-recording,名人实录
+# 超梦词条显示名：高画质；详情与买家偏好可能共用
+content_high-picture-quality,高画质
+# 超梦词条显示名：清晰音频；详情与买家偏好可能共用
+content_clear-audio,清晰音频
+# 超梦词条显示名：知名超梦；详情与买家偏好可能共用
+content_well-known,知名超梦
+# 超梦词条显示名：嗅觉信息；详情与买家偏好可能共用
+content_olfactory-data,嗅觉信息
+# 超梦词条显示名：重度血腥；详情与买家偏好可能共用
+content_heavy-gore,重度血腥
+# 超梦词条显示名：低画质；详情与买家偏好可能共用
+content_low-picture-quality,低画质
+# 超梦词条显示名：噪音；详情与买家偏好可能共用
+content_noise,噪音
+# 超梦词条显示名：粗糙剪辑；详情与买家偏好可能共用
+content_rough-cut,粗糙剪辑
+# 超梦词条显示名：劣质；详情与买家偏好可能共用
+content_poor-quality,劣质
+# 超梦详情的额外词条行；{0} 已格式化词条
+tape_extra_trait,额外标签：{0}
+# 超梦详情的瑕疵词条行；{0} 已格式化词条
+tape_fault_trait,瑕疵：{0}
+# 没有题材限制的买家对白；{0} 额外内容偏好
+buyer_request_extra_only,什么题材的都可以，\n但是最好要有[{0}]相关的内容。
+# 已有另一种广告编辑时阻止叠加的提示
+edit_ad_conflict,这张超梦已使用另一种广告格式。
+# ========== 广告代表、分成与隐蔽广告投诉 ==========
+# 通用广告代表名称
+ad_rep,倍感广告代表
+# 通用广告代表的商品介绍
+ad_rep_intro,我带了倍感的两种广告芯片。
+# 隐蔽广告投诉信标题
+ad_complaint_title,你的超梦是垃圾！
+# 隐蔽广告或租赁投诉人姓名缺失时的回退称呼
+ad_complaint_customer,超梦顾客
+# 隐蔽广告顾客投诉信正文；{0} 原购买价
+ad_complaint_note_body,我昨天花了 {0} 信用点来买这张标明了没有广告的超梦，打开发现里面居然有大量的广告。你怎么可以把这种垃圾当好货卖？
+# 隐蔽广告顾客上门追讨时的开场
+ad_complaint_greet,你昨天卖给我的超梦里全是广告根本看不了。\n我要你立刻退款！
+# 投诉菜单的退款选项；{0} 退款金额
+ad_complaint_refund,退款 ：{0} 信用点
+# 投诉菜单的拒绝退款选项
+ad_complaint_decline,拒绝退款
+# 顾客收到退款后的离场对白
+ad_complaint_refunded,哼，算你识相。这次就算了
+# 顾客被拒绝退款后的离场对白
+ad_complaint_declined,我要告诉所有人你这是个什么样的黑店！
+# 投诉人未得到处理时的离场对白
+ad_complaint_unresolved,我会告诉所有人的，你等着。垃圾店铺。
+# 倍感广告分成回执的物品名与正文标题
+ad_commission_title,倍感超梦广告分成结算单
+# 广告回执正文；{0} 入账分成，{1} 成交笔数
+ad_commission_note,已入账广告分成：{0} 信用点。共 {1} 笔。
+
+# 广告分成结算提示；{0} 入账分成，{1} 成交笔数
+ad_commission_open_paid,倍感广告分成已入账：{0} 信用点。共 {1} 笔。
+
+# 倍感广告分成回执的物品详情
+ad_receipt_item_desc,来自倍感公司的广告收入
+# 电话菜单中的广告芯片预约选项
+betterfeel_ad_phone_book,我想要广告植入芯片
+# 广告芯片预约成功后的电话确认
+betterfeel_ad_phone_confirm,好的，明天我们会派人将广告芯片带给您。
+# 电话提示：已有未完成的广告芯片配送预约
+betterfeel_ad_phone_pending,您已经预约了广告芯片的配送服务
+# 首批倍感盘卖光后，广告代表首次上门时的介绍；保留 \n 分页／分段
+betterfeel_ad_followup_hello,感谢您对倍感的信任，\n我们监测到首批卖给您的超梦已经全部售出。恭喜！\n\n如果您还想赚取更多利润，\n可以试试本公司研发的广告植入芯片。\n\n将芯片植入超梦，我们会给你提供丰厚的提成。\n\n哦对了，向超梦植入广告是您的个人行为，\n与倍感超梦有限公司没有任何关系。
+# 电话预约的广告芯片送货代表进店问候
+betterfeel_ad_followup_phone_hello,这是电话里说好的广告植入芯片
+# 首次推销广告芯片时的组合折扣说明；保留 \n 分页／分段
+betterfeel_ad_followup_first_prices,这两枚分别是显式广告芯片和最新款的隐蔽植入芯片。\n\n如果您全要了本公司可以提供一定的折扣。
+# 后续来访推销广告芯片时的原价说明
+betterfeel_ad_followup_prices,这些芯片将按原价出售
+# 广告芯片成套购买选项；{0} 套装价
+betterfeel_ad_choice_pair,"一起购买两枚（{0} 信用点）"
+# 购买显式广告芯片选项；{0} 单价
+betterfeel_ad_choice_explicit,"购买显式广告芯片（{0} 信用点）"
+# 购买隐蔽植入芯片选项；{0} 单价
+betterfeel_ad_choice_hidden,"购买隐蔽植入芯片（{0} 信用点）"
+# 广告芯片购买菜单中的暂不购买选项
+betterfeel_ad_choice_leave,"暂不购买"
+# 广告芯片付款完成对白；{0} 已付款
+betterfeel_ad_purchase_ok,"交易完成，已支付 {0} 信用点。"
+# 广告芯片交易异常须核对，防止重复收费
+betterfeel_ad_purchase_review,"本次交易需要核对，本次来访不再收取款项。"
+# 广告芯片交易未完成且未收款的提示
+betterfeel_ad_purchase_no_charge,"交易未完成，未收款。请检查余额和库存空位。"
+# 玩家不买广告芯片时的告别
+betterfeel_ad_followup_goodbye,如果您改变主意了，请随时致电倍感超梦有限公司。
+
+# ========== 机器详情与纸质说明 ==========
+# 复制机物品详情的名称下方说明
+bd_machine_copier_desc,将超梦原盘的内容逐张复制到空白盘。
+# 编辑器物品详情的名称下方说明
+bd_machine_editor_desc,使用编辑芯片剪辑成品超梦。夜间运行。
+rough_cutter,超梦粗剪机
+rough_cutter_desc,使用粗剪芯片将原始母带制成超梦。耗电量取决于母带的复杂度。
+rough_cut_chip_slot,粗剪芯片
+rough_cutter_controls,操作
+rough_cutter_start,开始粗剪
+rough_cutter_ready,就绪 · 消耗电量 {0} kJ
+rough_cutter_running,粗剪中
+rough_cutter_power,需要 {0} kJ 电量
+rough_cutter_missing,需要放入粗剪芯片和原始母带。
+rough_cutter_audio,音频
+rough_cutter_visual,视觉
+rough_cutter_thermal,热源
+rough_cutter_trim,剪除空白片段
+rough_cutter_finish,完成粗剪
+# 机器物品状态：条件未满足
+bd_machine_not_ready,未就绪
+# 机器悬浮提示；{0} 当前状态文案
+bd_machine_hover_state,状态：{0}
+# 机器悬浮状态：复制正在运行
+bd_machine_copier_working,正在复制
+# 机器悬浮状态：剪辑进行中；{0} 预计剩余通电晚数
+bd_machine_editor_working,正在剪辑，预计还需通电 {0} 晚
+# 机器悬浮提示的模组系数汇总；{0} 系数列表
+bd_machine_coefficient,模组系数：{0}
+# 模组系数列表的连接符；保留空格
+bd_machine_coefficient_separator,； 
+# 单个模组系数；{0} 属性名，{1} 倍率
+bd_machine_coefficient_entry,{0} ×{1}
+# 复制机纸质说明书标题
+bd_machine_copier_manual_title,超梦复制机说明
+# 编辑器纸质说明书标题
+bd_machine_editor_manual_title,超梦编辑器说明
+# 复制机纸质说明书正文
+bd_machine_copier_manual_body,放入一张超梦原盘和最多三张空白盘。\n接通电源后，机器在夜间逐张复制，保留原盘。\n复制品不可再次复制。此机器可安装模组。
+# 编辑器纸质说明书正文
+bd_machine_editor_manual_body,放入一张成品超梦和一枚编辑芯片。\n接入电源后，编辑器会在夜间自动剪辑。\n芯片可重复使用。此机器可安装模组。
+bd_machine_cutter_manual_title,超梦粗剪机说明
+bd_machine_cutter_manual_body,放入一张原始母带和一枚粗剪芯片。\n此机器需要电量充足的电源。\n剪除空白片段，调节各轨增益，制成超梦。\n出盘时消耗电量。
+bd_machine_cutter_power,母带越复杂，粗剪难度越高，耗电量越大。
+rough_cutter_consumption,耗电量 {0} kJ
+# 机器说明书中的模组影响小标题
+bd_machine_manual_impact,[模组影响]：
+# 机器说明书：效率影响功耗
+bd_machine_manual_efficiency,效率：功耗
+# 机器说明书：性能影响速度
+# {0} 为玩法配置中的速度系数；保留占位符。
+bd_machine_manual_performance,性能（系数 {0}）：处理速度
+# 机器说明书：质量影响速度
+# {0} 为玩法配置中的速度系数；保留占位符。
+bd_machine_manual_quality,质量（系数 {0}）：处理速度
+# 倍感代表找不到名片交付空位时的告别
+betterfeel_rep_counter_full,你这边看起来连名片都放不下了。我改天再来。
+# 夜间预约置灰提示；{0} 服务名称，仍有委托待完成
+actor_night_pending,{0}（上一份委托尚未完成）
+# 夜间预约置灰提示；{0} 服务名称，当前不可预约
+actor_night_unavailable,{0}（暂不可预约）
+# 广告代表无法在柜台摆放芯片时的提示
+betterfeel_ad_followup_no_stock,柜台似乎没有空位了
+# ========== 成品题材与粗剪芯片 ==========
+# 未完成超梦的原版物品分类标签
+native_bd_unfinished,未完成
+# 物品名：粗剪芯片
+rough_cut_chip,编辑芯片[粗剪]
+# 粗剪芯片物品详情：仅适用于母带
+rough_cut_chip_desc,安装在超梦粗剪机中，将原始母带制成超梦。可重复使用。
+# 自动粗剪芯片名称及物品说明
+auto_rough_cut_chip,编辑芯片[自动粗剪]
+auto_rough_cut_chip_desc,放入超梦粗剪机后，点击粗剪即可自动将母带制成超梦。
+# 尝试用粗剪芯片重剪成品时的提示
+rough_cut_edited,粗剪芯片请装入粗剪机。
+edit_requires_finished,请将母带移至粗剪机。
+# 成品超梦显示名拼接；{0} 基础名，{1} 主类
+finished_with_theme,{0}-({1})
+cinema_name,院线超梦: {0}
+cinema_locked,院线版不可编辑。
+reader_master_value,(超梦母带价值为成品的 50%)
+cinema_title_ultimate-romance,终极浪漫
+cinema_gold_name,收藏版超梦: {0}
+cinema_gold_desc,全宇宙最资深的超梦收藏家才可能拥有的超稀有超梦
+cinema_gold_locked,收藏版不可编辑或复制。
+cinema_collection_name,院线超梦收藏盒
+cinema_collection_desc,用于收藏院线版的超梦磁盘。\n激活后可以快速检查院线超梦是否已被收藏。
+cinema_collection_count,收藏进度　{0}/{1}
+cinema_collection_owned,已收藏
+cinema_collection_missing,未收藏
+collector_name,超梦收藏家
+collector_intro,你好。你有没有兴趣收集院线超梦？\n如果你集齐了全部的院线级超梦，\n我可以以极其丰厚的价格购买它们
+collector_give,这是院线超梦收藏盒\n激活收藏盒上的装置可以帮你快速辨别还未被收藏的超梦。\n集齐了之后我会再来找你的。
+collector_full,这里放不下了。\n我改天再把收藏盒带给你。
+collector_return,真不可思议，你居然真的集齐了。\n我上次见到一整套，还是在发行公司的保险库里。\n能把收藏盒放在内侧柜台上让我看看吗？
+collector_offer,太厉害了，一张也不少。\n我愿意出 {0} 信用点，以及一张黄金版限定级超梦。
+collector_sell,出售收藏盒及全部院线超梦（{0} 信用点）
+collector_keep,我想留着这套收藏。
+collector_sold,你真是个伟大的收藏家。\n这张《终极浪漫》代表我对你的敬意。\n这一版从未公开发行过。好好收藏吧
+collector_declined,我明白。换作是我，也不会卖的。
+collector_retry,好吧，我改天再来。
+collector_later,今天不方便。
+cinema_title_afterhours,仿生人下班后
+cinema_title_wolf,信用点之狼
+cinema_title_steak,十二怒汉与一块牛排
+cinema_title_snow,下层区的第一场雪
+cinema_title_holiday,火星假日
+cinema_title_restore,初恋备份了五十次
+cinema_title_encore,死后巡演
+cinema_title_star,我的女友是全息投影
+cinema_title_party,顶层的盖茨比
+cinema_title_bride,新娘未授权
+cinema_title_edge,高空逃票指南
+cinema_title_drift,速度与欠款
+cinema_title_fight,百万信用点宝贝
+cinema_title_abyss,深渊来电
+cinema_title_lost,地球已离线
+cinema_title_lap,土星环最后一圈
+cinema_title_pilot,深空第九名乘客
+cinema_title_drop,坠落时请系好安全带
+cinema_title_whale,鲸鱼也做电子梦吗
+cinema_title_angel,天使过了保修期
+cinema_title_double,两个我，一个通缉令
+cinema_title_dream,盗梦售后服务部
+# ========== 主类题材（用于成品名称、词条与选题） ==========
+# 主要题材显示名：sex；成品命名、选题和买家需求可能共用
+primary_theme_sex,性
+# 主要题材显示名：luxury-life；成品命名、选题和买家需求可能共用
+primary_theme_luxury-life,亿万富翁的一天
+# 主要题材显示名：real-meat-feast；成品命名、选题和买家需求可能共用
+primary_theme_real-meat-feast,吃天然牛排
+# 主要题材显示名：barefoot-snow；成品命名、选题和买家需求可能共用
+primary_theme_barefoot-snow,真实雪地踩踏体验
+# 主要题材显示名：vacation；成品命名、选题和买家需求可能共用
+primary_theme_vacation,度假
+# 主要题材显示名：romance；成品命名、选题和买家需求可能共用
+primary_theme_romance,恋爱
+# 主要题材显示名：arena-headliner；成品命名、选题和买家需求可能共用
+primary_theme_arena-headliner,万人舞台演唱
+# 主要题材显示名：star-date；成品命名、选题和买家需求可能共用
+primary_theme_star-date,和明星约会
+# 主要题材显示名：sky-banquet；成品命名、选题和买家需求可能共用
+primary_theme_sky-banquet,上层区私人派对
+# 主要题材显示名：dynasty-wedding；成品命名、选题和买家需求可能共用
+primary_theme_dynasty-wedding,世纪婚礼
+# 主要题材显示名：extreme-sports；成品命名、选题和买家需求可能共用
+primary_theme_extreme-sports,极限运动
+# 主要题材显示名：racing；成品命名、选题和买家需求可能共用
+primary_theme_racing,赛车
+# 主要题材显示名：combat-sports；成品命名、选题和买家需求可能共用
+primary_theme_combat-sports,格斗
+# 主要题材显示名：diving；成品命名、选题和买家需求可能共用
+primary_theme_diving,潜水
+# 主要题材显示名：space-exploration；成品命名、选题和买家需求可能共用
+primary_theme_space-exploration,太空探索
+# 主要题材显示名：space-racing；成品命名、选题和买家需求可能共用
+primary_theme_space-racing,太空竞速
+# 主要题材显示名：spaceship-piloting；成品命名、选题和买家需求可能共用
+primary_theme_spaceship-piloting,飞船驾驶
+# 主要题材显示名：orbital-drop；成品命名、选题和买家需求可能共用
+primary_theme_orbital-drop,从太空跳伞
+# 主要题材显示名：whale-swim；成品命名、选题和买家需求可能共用
+primary_theme_whale-swim,和鲸鱼一起游泳
+# 主要题材显示名：cyberflight；成品命名、选题和买家需求可能共用
+primary_theme_cyberflight,军用义体飞行
+# 主要题材显示名：dual-body；成品命名、选题和买家需求可能共用
+primary_theme_dual-body,同时操控两具身体
+# 主要题材显示名：lucid-dream；成品命名、选题和买家需求可能共用
+primary_theme_lucid-dream,清醒梦
+# 主要题材显示名：murder；成品命名、选题和买家需求可能共用
+primary_theme_murder,杀人
+# 主要题材显示名：cyberware-rampage；成品命名、选题和买家需求可能共用
+primary_theme_cyberware-rampage,义体暴走
+# 主要题材显示名：buried-alive；成品命名、选题和买家需求可能共用
+primary_theme_buried-alive,被活埋
+# 主要题材显示名：torture；成品命名、选题和买家需求可能共用
+primary_theme_torture,酷刑
+# 主要题材显示名：brain-in-a-vat；成品命名、选题和买家需求可能共用
+primary_theme_brain-in-a-vat,大脑离体
+# 主要题材显示名：prison-break；成品命名、选题和买家需求可能共用
+primary_theme_prison-break,越狱
+# 主要题材显示名：drug-use；成品命名、选题和买家需求可能共用
+primary_theme_drug-use,吸毒
+# 主要题材显示名：black-market-body；成品命名、选题和买家需求可能共用
+primary_theme_black-market-body,更换肉体
+# 主要题材显示名：robbery；成品命名、选题和买家需求可能共用
+primary_theme_robbery,抢劫
+# 主要题材显示名：high-rise-infiltration；成品命名、选题和买家需求可能共用
+primary_theme_high-rise-infiltration,偷窥
+# 主要题材显示名：arson；成品命名、选题和买家需求可能共用
+primary_theme_arson,纵火
+# 主要题材显示名：neural-overclock；成品命名、选题和买家需求可能共用
+primary_theme_neural-overclock,神经超频
+# 主要题材显示名：eye-hijack；成品命名、选题和买家需求可能共用
+primary_theme_eye-hijack,偷看别人的视野
+# 主要题材显示名：memory-intrusion；成品命名、选题和买家需求可能共用
+primary_theme_memory-intrusion,窃取他人记忆
+# 主要题材显示名：animal-senses；成品命名、选题和买家需求可能共用
+primary_theme_animal-senses,动物感官
+# 主要题材显示名：horror；成品命名、选题和买家需求可能共用
+primary_theme_horror,恐怖
+# 主要题材显示名：near-death-experience；成品命名、选题和买家需求可能共用
+primary_theme_near-death-experience,临死前的感受
+# 主要题材显示名：taboo-sexual-experience；成品命名、选题和买家需求可能共用
+primary_theme_taboo-sexual-experience,猎奇性体验
+# 超梦详情内带价格的词条格式；{0} 词条名，{1} 已格式化价值
+tape_trait_priced,[{0}]（{1}）
+# 广告编辑词条的价值说明；{0} 带符号价值变动，{1} 广告折减百分比
+tape_trait_discount,{0} 信用点；包含广告 -{1}%
+# 马赛克编辑词条的价值说明；{0} 带符号价值变动
+tape_trait_mosaic,{0} 信用点；移除超梦的违禁品状态
+# 词条价格单位；{0} 带符号的价值变动
+tape_trait_credits,{0} 信用点
+# 超梦词条显示名：奢侈品；详情与买家偏好可能共用
+content_luxury-item,奢侈品
+
+# ========== 出租、追回、对质和退款 ==========
+# 租金回执的物品名及正文标题
+rental_receipt_title,超梦租金结算
+# 收取租金后得到的回执物品详情
+rental_receipt_item_desc,超梦出租所得租金
+# 租金回执正文；{0} 入账金额，{1} 笔数
+rental_receipt_body,已入账超梦租金：{0} 信用点。共 {1} 笔。
+# 物品名：将超梦设为出租的芯片
+rental_edit_standard,编辑芯片[出租]
+# 物品名：带追踪器的出租芯片
+rental_edit_tracked,编辑芯片[追踪出租]
+# 物品名：解除出租状态的芯片
+rental_edit_remove,编辑芯片[解除出租]
+# 对非出租盘使用解除芯片时的提示
+rental_edit_not_installed,超梦未安装出租芯片，无法移除
+
+# 被假出租标签欺骗的普通买家投诉标题
+rental_fraud_title,骗子！
+# 对应假出租标签投诉信正文
+rental_fraud_note,你怎么可以把一张仅限出租盘当普通超梦卖给了我？！我一定会让你的店名誉扫地！！
+# 假出租标签顾客上门追讨的对白；{0} 原售价／退款额；保留 \n 分页／分段
+rental_fraud_visit,你卖我的那张超梦根本不是普通超梦，\n而是被上了锁的仅限出租版本！\n立刻把我花的 {0} 信用点退给我，\n不然我就联系治安局
+
+# 归还超梦的租客姓名缺失时的回退称呼
+rental_customer_name,超梦顾客
+# 追回出租盘的治安部人员与扣押回执的署名
+rental_officer_name,治安部人员
+# 租客正常归还成品时的对白
+rental_customer_return,这是上次在你这里租的超梦。
+# 治安部用追踪器找回普通出租盘后归还时的对白
+rental_security_return,接到被盗信息后，我们通过追踪器找回了这张超梦。
+# 出租盘无法摆放时的延期归还对白
+rental_return_later,…这里好像放不下了。我改天再来吧。
+
+# 原版标签编辑器里的超梦出租状态分类
+rental_label_category,出租状态
+# 物品标为出租时的「仅限出租」标签
+rental_label_rental,仅限出租
+# 物品未标为出租时的原版标签选项
+rental_label_ordinary,普通超梦
+# 物品名：超梦内容读取仪
+rental_scanner_name,超梦内容读取仪
+# 超梦内容读取仪物品详情：选中目标成品盘后检查
+rental_scanner_desc,选中读取仪，再选中一张成品超梦，检查盘面标签和实际出租状态。
+# 读取仪中当前盘面标签；{0} 标签显示名
+rental_scanner_label,盘面标签：{0}
+# 读取仪中检测出的真实状态；{0} 实际状态
+rental_scanner_result,检测结果：{0}
+# 读取仪中的对质按钮
+rental_scanner_confront,与卖家对质
+# 超梦内容读取仪：玩家持有的成品盘，出租标签与实际芯片不一致时显示的按钮
+reader_match_label,匹配标签
+# 读取仪的关闭按钮
+rental_scanner_close,关闭
+# 对质后卖家承认盘实际仅限出租的对白
+rental_scanner_seller_rental,你这么一说我就想起来了，确实是之前租的超梦。\n那我就算你便宜一点吧。
+# 对质后卖家承认盘实际为普通成品的对白
+rental_scanner_seller_ordinary,天哪我居然看走眼了，谢谢你。
+# ========== 市场报纸与情报贩子 ==========
+# 爆款播放器涨价：报纸标题
+market_hit_player_title,爆款超梦播放器
+# 爆款播放器涨价：报纸正文；{0} 为价格变动的绝对百分数
+market_hit_player_body,倍感超梦发布的最新款超梦播放器一经发布，整座空间站竟然一台难求？！受访者都很渴望拥有一台这样的设备，据说可以获得远超真实世界的性爱体验？受此影响，所有超梦类商品市价上涨{0}%。
+# 爆款播放器涨价：情报贩子在行情开始前出售的消息；保留 \n 分页／分段
+market_hit_player_intel,倍感公司的新款超梦播放器还没开卖，\n第一批货就已经订光了。\n到时候买不到新机的人也会抢旧货，\n超梦的价格自然会水涨船高。
+# 热门超梦涨价：报纸标题
+market_hit_tape_title,热门超梦
+# 热门超梦涨价：报纸正文；{0} 为价格变动的绝对百分数
+market_hit_tape_body,一款神秘题材的超梦让看过的人大受震撼。消息传开后，许多人都想买到一份复制品。超梦类商品市价上涨{0}%。
+# 热门超梦涨价：情报贩子在行情开始前出售的消息；保留 \n 分页／分段
+market_hit_tape_intel,有一部超梦最近在黑市火的很。\n但讲的什么没人肯说，\n没看过的人都在托人找这部片子的复制品或者大量收购企图找到原片。\n过不了几天，超梦就会因此涨价。
+# 劣质播放器降价：报纸标题
+market_cheap_players_title,劣质播放器流通
+# 劣质播放器降价：报纸正文；{0} 为价格变动的绝对百分数
+market_cheap_players_body,一座废弃仓库里发现了大量劣质超梦播放器，货物迅速流入黑市。超梦类商品市价下跌{0}%。
+# 劣质播放器降价：情报贩子在行情开始前出售的消息
+market_cheap_players_intel,有人在废仓库里翻出了一堆劣质超梦播放器。\n这批货已经有人接手，很快就会流进黑市。
+# 情报贩子的行情日期提示；{0} 距离开始天数，{1} 持续天数
+market_intel_timing,再过{0}天你就能看到动静，\n行情大概会持续{1}天。
+# 情报贩子交付写有日期的纸条时的对白
+market_intel_slip,具体日期我写在纸上了
+# ========== 新增上层区寻欢客与游客 ==========
+# 展示黑超梦吸引的上层区寻欢客进店对白；保留 \n 分页／分段
+buyer_upper_black_intro,咳咳…你们这边应该会有那些据说只在黑市才会流通…\n你懂的…很特别的“超梦”对吧？\n相信我，我可是内行，无论什么题材我都要了
+# 上层区寻欢客报预算；{0} 可花信用点
+buyer_upper_black_budget,我有 {0} 信用点。别拿不值这个价的货糊弄我。
+# 展示黑超梦吸引的游客进店对白；保留 \n 分页／分段
+buyer_tourist_black_intro,第一次来这个区，没想到居然有一家店里有超梦卖。\n如果你这里有一些特别的超梦，你知道我说的是哪种，\n给我挑几部，只要是我买得起的。\n我不在乎是不是违禁品
+# ========== 出租黑超梦扣押回执 ==========
+# 黑超梦遭扣押时的告知回执标题
+rental_seizure_receipt_title,治安部扣押回执
+# 黑超梦扣押回执正文；{0} 罚款信用点，{1} 扣除的治安部声望
+rental_seizure_receipt_body,治安部已通过追踪器找回逾期未归还的超梦。但经检测，此超梦为禁止流通的违法黑超梦，因此予以扣押。已扣缴罚款 {0} 信用点，治安部声望降低 {1} 点。
+# ========== 比安卡剧情与道具 ==========
+# 剧情演员比安卡·D的来客名
+bianca_name,比安卡·D
+# 满足首次来访条件后比安卡的自我介绍与投资邀约；保留 \n 分页／分段
+bianca_intro,嗨，今天过得怎么样，有没有认出来你眼前的大明星？\n正是在下！当红超梦演员——比安卡·D！\n至于我的外貌，别害怕，我还没有变成改造人。\n这其实是最近不小心发生的事故，\n我在使用最新的演技AI芯片的时候，\nAI芯片和我身体上的大量义体出现了冲突导致故障。\n不过我的助手已经联系专家来为我修理了。\n所以没关系！我还是我，空间站最伟大的超梦演员！\n总之，本来只是想来下层区买点特产，\n不过我看你和我挺有缘分的，要不要投资我来拍一部超梦？\n相信我，肯定会大卖的，有兴趣吗？
+# 首次以缺钱为由暂缓后，第二次见面时的邀约
+bianca_retry,怎么样，还愿意投资伟大的比安卡的最新超梦想法吗？
+# 合作已经开始后周期性再次邀约的问候；保留 \n 分页／分段
+bianca_repeat,好久不见，我的朋友。我最近又有些新想法了。\n要不要来合作拍一部巨制？\n你出投资，伟大的比安卡来出演。
+# 比安卡被拒绝投资时的离场对白
+bianca_decline,好吧，看来我们是没有缘分了。
+# 玩家选择暂时缺钱时比安卡的离场对白
+bianca_no_money,好吧没关系我的朋友，我们还会再见的。
+# 选定题材并完成投资后，比安卡确认拍摄；保留 \n 分页／分段
+bianca_paid,太棒了，有了这笔资金，我就能拍出来最棒的超梦！！\n如果这部作品得了奖，你肯定也能大赚特赚。\n我脑中的想法已经快要溢出来了，\n这就回上层区准备开拍！期待我的好消息吧。
+# 比安卡带成片回访时的交付对白；保留 \n 分页／分段
+bianca_delivery,终于拍完了，我的专业团队已经完成了这部超梦的剪辑。\n都靠你的投资。\n这是已经做好的成片的拷贝，我授权你可以出售它。
+# 完成三部作品后比安卡赠送编辑芯片时的对白；保留 \n 分页／分段
+bianca_thanks,天哪...我的朋友，你知道我现在有多火吗，\n我感觉下层区街边躺着的每一个溺死在超梦里面的人带着的设备里都插着我录制的超梦。\n不瞒你说，我自己的团队之前就已经解散了，\n所有的超梦都是我亲自剪的。\n看到自己做出来的作品受到如此多的人喜欢我真的...难以言表！\n这是一份谢礼，作为你帮助我实现梦想的回报。\n后会有期，我的朋友。
+# 来询问比安卡下落的倍感职员名称
+bianca_rep_name,倍感公司职员
+# 倍感职员来访并要求提供比安卡下落时的开场；保留 \n 分页／分段
+bianca_rep_intro,这里是倍感超梦有限公司，我是相关负责人。\n近期，一名曾经归属于本公司旗下的艺人违规对自己使用了失控的AI核心，\n据推测已经变成了改造体，且四处逃窜。\n他的名字叫比安卡·D。不知道您是否知道他的踪迹。\n我们希望捕获并救治他。\n倍感公司会为你提供丰厚的报酬。
+# 玩家告密后倍感职员给赏金时的对白；{0} 实际发放的赏金
+bianca_rep_report,感谢您选择倍感超梦有限公司。明智的选择。\n这是{0}信用点的报酬。
+# 玩家声称比安卡已死后，倍感职员的反应及私下通话；保留 \n 分页／分段
+bianca_rep_lie,啧...真是浪费..\n*拿起电话* （小声）立刻派人去废弃物处理站找。
+# 玩家拒绝回答后倍感职员的离场对白
+bianca_rep_refuse,啧..不识抬举。
+# 玩家未告密后，比安卡乔装道别赠礼时的对白；保留 \n 分页／分段
+bianca_farewell,嘿，是我比安卡，朋友。\n谢谢你没有告诉倍感关于我的事情。\n你帮了我这么多我却从来没给你说过实话，真是抱歉。\n真正的比安卡·D其实早就不在了。也可以说是被我杀死了。\n但是自从我能看见世界开始，\n我就产生了想成为伟大的演员的想法。\n而你帮助我实现了我的愿望。\n可现在看来，我作为你们所说的“改造体”的身份已经瞒不下去了。\n倍感公司似乎也对“我”感兴趣，\n也就是你们人类所说的大脑——作为AI核心的我。\n如果我被抓住了一定会被拆解研究...\n这很不人道对吧？虽然我并不能算是人类...\n总之，谢谢你。我的梦想实现了，就是死去也没有关系了。\n虽然我还是会很害怕..
+# 拒绝比安卡初次投资后发布的结局新闻标题
+bianca_news_death_title,知名超梦演员坠落身亡
+# 拒绝比安卡初次投资后发布的结局新闻正文
+bianca_news_death_body,知名超梦演员比安卡·D从空间站天桥区坠落，摔了个粉碎。但是治安部法医在尸体上发现了大量的改造人改造痕迹，损毁的AI核心也不知所踪。治安部提醒空间站平民出门注意安全，建议随身携带武器以保护自己免受改造人侵害。倍感公司表示此前从未与比安卡·D签约，所有由比安卡录制的超梦都是非法录制的黑超梦，要求治安部立刻查处销毁。倍感公司为空间站的居民提供了对美好生活的祝福*免责声明：如果有足够的信用点*。
+# 向倍感告密后发布的结局新闻标题
+bianca_news_company_title,倍感公司公布超梦技术新进展
+# 向倍感告密后发布的结局新闻正文
+bianca_news_company_body,据传闻倍感公司研发进度喜人，全真人研发阵容急速推进，很快一款几乎可以完全取代现实的超级超梦技术就会现世。
+# 比安卡邀约菜单中的拒绝选项
+bianca_choice_decline,放弃录制
+# 比安卡邀约菜单中的缺钱选项
+bianca_choice_no_money,我没有足够的信用点
+# 倍感调查菜单中的提供比安卡消息选项
+bianca_choice_report,告知比安卡的信息
+# 倍感调查菜单中的谎称比安卡已死选项
+bianca_choice_lie,[欺骗]比安卡已经被我当作改造体击杀
+# 倍感调查菜单中的拒绝提供消息选项
+bianca_choice_refuse,无可奉告
+# 比安卡投资题材选项；{0} 题材，{1} 片酬
+bianca_choice_theme,{0}（{1} 信用点）
+# 物品名：比安卡交付的剧情成片
+bianca_tape_name,比安卡·D的超梦
+# 物品名：三次合作后比安卡赠送的专属芯片
+bianca_chip_name,编辑芯片[比安卡风格]
+# 比安卡交付物品时柜台和背包均无空位
+bianca_reward_full,空间不足，比安卡会改日送来。
+# 比安卡受到武器瞄准时的特有对白
+bianca_aim,嘿！放下那玩意？你连我都不认识吗？
+# 治安部发现比安卡遗体后的补充对白
+bianca_security_body,这好像是比安卡·D....但是这确实是一具改造体。
+
+# ========== 专用超梦收纳盒 ==========
+# 物品名：超梦收纳盒
+bd_storage_case_name,超梦收纳盒
+# 专用收纳盒物品详情：格点容量与允许存放种类
+bd_storage_case_desc,专门用于收纳超梦、超梦母带、超梦编辑芯片和超梦播放器的小型储物盒
+# 比安卡专属剪辑在成品盘上显示的编辑词条
+bianca_style,比安卡风格
+# 专精选择及存档列表名称
+scenario_shop_title,超梦专卖店
+# 专精选择卡片的简介
+scenario_shop_desc,由于前任店主的离奇失踪，你捡漏接手了这间店铺。店铺里东西虽然已经没剩下来多少，但是你从中翻找出来一台勉强还能用的超梦粗剪设备和几盘还没来得及剪辑的母带。角落里的超梦霓虹灯牌也许还能帮你叫回来几位常来剪片的老主顾。
+# 开局拥有列表：{0} 张成品；{1} 为单张估价上限
+scenario_shop_tapes,一些原始超梦母带
+# 开局拥有列表：{0} 张空白盘
+scenario_shop_blanks,粗剪芯片，超梦霓虹灯牌和《超梦编辑入门手册》
+# 开局拥有列表：{0} 为电池的充电百分比
+scenario_shop_machine,破旧的超梦粗剪机
+# 开局拥有列表：{0} 初始信用点
+scenario_shop_cash,{0} 信用点初始资金
+# 复制机和编辑器的工作量：{0} 已完成；{1} 总需工作量。
+bd_machine_workload,所需工作量 {0}/{1}
+# 复制机的空白盘输入槽（与独立输出栏分开）。
+bd_copy_blank_slot,空白超梦磁盘
+# 机器因 2×2 输出栏无合适空位而暂停。
+bd_machine_output_full,输出栏已满
+
+# 治安部档案、调查通报及结算使用的黑超梦走私分类名称
+black_braindance_trafficking_crime,非法走私（黑超梦）
+
+# 顾客群体列表里，超梦霓虹灯牌引来的卖家类别
+buyback_sign_forecast_type,超梦
+# 黑超梦买家批量出售时的总价行
+buyer_black_wholesale_total,批发总价（折扣 {0}%）
+
+# 超梦内容读取仪：实际出租芯片检测结果与空明细
+reader_rental_none,未检测到出租芯片
+reader_rental_standard,检测到已安装出租芯片
+reader_rental_tracked,检测到已安装带追踪器的出租芯片
+reader_group_extra,额外标签
+reader_no_extra,未检测到额外标签
+reader_group_faults,瑕疵
+reader_no_faults,未检测到瑕疵
+reader_group_edits,剪辑
+reader_no_edits,未检测到剪辑
+reader_no_details,未检测到额外标签
+reader_group_primary,主要题材
+
+# 超梦额外词条名称（买家要求、超梦悬浮说明和读取仪）
+content_zero-gravity,零重力
+content_eva,舱外活动
+content_high-speed-chase,高速追逐
+content_free-fall,高空坠落
+content_crowd-cheering,观众欢呼
+content_infrared-vision,红外视野
+content_empathic-link,情绪共感
+content_magnetoreception,磁场感知
+content_rare-cyberware,稀有义体
+content_twin-pulse,双重心跳
+content_echolocation,回声定位
+content_real-pain,真实疼痛
+content_tactile-feedback,触觉反馈
+content_temperature-sensation,温度感知
+content_taste-data,味觉信息
+content_adrenaline,肾上腺素
+content_deep-relaxation,深度放松
+content_vertigo,眩晕感
+content_restricted-breathing,呼吸受限
+content_memory-gap,记忆断片
+
+# 新剪辑芯片的商品名和应用后显示的剪辑词条
+edit_chip_color_correction,编辑芯片[色彩校正]
+edit_chip_color_correction_effect,色彩校正
+edit_chip_shadow_enhancement,编辑芯片[暗部增强]
+edit_chip_shadow_enhancement_effect,暗部增强
+edit_chip_highlight_control,编辑芯片[高光压制]
+edit_chip_highlight_control_effect,高光压制
+edit_chip_frame_interpolation,编辑芯片[插帧]
+edit_chip_frame_interpolation_effect,插帧
+edit_chip_slow_motion,编辑芯片[慢动作]
+edit_chip_slow_motion_effect,慢动作
+edit_chip_fast_cut,编辑芯片[快进剪辑]
+edit_chip_fast_cut_effect,快进剪辑
+edit_chip_replay,编辑芯片[关键回放]
+edit_chip_replay_effect,关键回放
+edit_chip_seamless_loop,编辑芯片[无缝循环]
+edit_chip_seamless_loop_effect,无缝循环
+edit_chip_multi_angle,编辑芯片[多视角切换]
+edit_chip_multi_angle_effect,多视角切换
+edit_chip_footage_repair,编辑芯片[画面修复]
+edit_chip_footage_repair_effect,画面修复
+edit_chip_breath_suppression,编辑芯片[呼吸音抑制]
+edit_chip_breath_suppression_effect,呼吸音抑制
+edit_chip_dialogue_enhancement,编辑芯片[对白增强]
+edit_chip_dialogue_enhancement_effect,对白增强
+edit_chip_directional_audio,编辑芯片[定向音频]
+edit_chip_directional_audio_effect,定向音频
+edit_chip_original_score,编辑芯片[原创配乐]
+edit_chip_original_score_effect,原创配乐
+edit_chip_haptic_boost,编辑芯片[触觉增强]
+edit_chip_haptic_boost_effect,触觉增强
+edit_chip_pain_reduction,编辑芯片[痛觉削弱]
+edit_chip_pain_reduction_effect,痛觉削弱
+edit_chip_vertigo_suppression,编辑芯片[眩晕抑制]
+edit_chip_vertigo_suppression_effect,眩晕抑制
+edit_chip_emotion_amplification,编辑芯片[情绪增强]
+edit_chip_emotion_amplification_effect,情绪增强
+edit_chip_voice_masking,编辑芯片[匿名变声]
+edit_chip_voice_masking_effect,匿名变声
+edit_chip_sensory_remapping,编辑芯片[感官重映射]
+edit_chip_sensory_remapping_effect,感官重映射
+
+# 既有剪辑芯片应用后的词条名称
+edit_effect_Denoise,降噪
+edit_effect_Mosaic,马赛克
+edit_effect_Stabilization,稳像
+edit_effect_Dolby,杜比音质
+edit_effect_PremiumEdit,优质剪辑
+edit_effect_ExplicitAdvertising,内置广告
+edit_effect_HiddenAdvertising,隐蔽植入
+edit_effect_Rental,仅限出租
+edit_effect_TrackedRental,仅限出租（带追踪器）
+
+# 芯片悬浮说明：采用普通文本，避免换行截断富文本标签。广告和出租数字读取平衡配置。
+edit_chip_desc,为超梦添加 {0} 编辑词条。
+edit_chip_replace_desc,将超梦的{1}替换为{0}。无法对没有{1}的超梦使用。
+edit_chip_remove_rental_desc,移除超梦上的出租芯片和{0}状态，并恢复定价。移除带追踪器的芯片需要更多工作量。
+edit_chip_function_denoise,移除超梦的[噪音]瑕疵，并添加[降噪]。无法对没有[噪音]的超梦使用。
+edit_chip_function_mosaic,为黑超梦添加[马赛克]，移除违禁品状态和对应加价。
+edit_chip_function_explicit_ad,添加[内置广告]，降低 {0}%售价。售出后获得成交价 {1}% 的广告提成，不会因这类广告引发投诉。
+edit_chip_function_hidden_ad,植入不公开标注的广告，不会降低售价。售出后获得成交价 {0}% 的广告提成，但可能引发投诉并降低买家所属势力的声望。
+edit_chip_function_rental,将超梦标为[仅限出租]，标价降至原价的 {0}%。出租后每天按折扣前估值的 {1}% 收取租金，直到归还。高价值超梦可能被租客扣下。
+edit_chip_function_tracked_rental,将超梦标为[仅限出租]，标价降至原价的 {0}%。出租后每天按折扣前估值的 {1}% 收取租金，直到归还。可升级已安装普通出租芯片的超梦。如果租客违约，治安部会追踪并归还超梦。
+edit_chip_missing_source,需要 [{0}] 额外词条。
+bd_machine_cancel_stalled,取消停滞的任务并解除放入物和模组的锁定？当前进度会丢失，已消耗的电量不会退还。
+bd_machine_unowned_input,请取出未拥有的放入物。
+
+# ========== 超梦编辑入门手册 ==========
+bd_handbook_title,超梦编辑入门手册
+bd_handbook_desc,介绍超梦加工、成品估值、顾客需求、出租与收购验货。
+bd_handbook_series,超梦编辑入门手册
+bd_handbook_p1_heading,设备用途
+bd_handbook_p1_cutter_title,超梦粗剪机
+bd_handbook_p1_cutter_text,将原始母带制成超梦。\n剪除空白片段，调节各轨增益。
+bd_handbook_p1_editor_title,超梦编辑器
+bd_handbook_p1_editor_text,用编辑芯片剪辑成品超梦。芯片可重复使用。
+bd_handbook_p1_copier_title,超梦复制机
+bd_handbook_p1_copier_text,保留原盘，逐张复制。复制品不可再复制。
+bd_handbook_p1_reader_title,超梦内容读取仪
+bd_handbook_p1_reader_text,核对主要题材和词条估值，检测出租芯片。
+bd_handbook_p1_power,粗剪机仅在出盘时耗电。\n编辑器和复制机通电后在夜间自动运行。
+bd_handbook_p2_heading,估值与报价
+bd_handbook_p2_value,成品估值
+bd_handbook_p2_theme_label,主要题材
+bd_handbook_p2_theme_text,决定基础价值，在物品说明中标为「主类」。
+bd_handbook_p2_tags_label,词条收益
+bd_handbook_p2_tags_text,额外标签和剪辑词条均可提高估值。瑕疵通常会降低估值。
+bd_handbook_p2_demand,普通买家的报价
+bd_handbook_p2_request,展示成品可吸引顾客求购对应题材。符合任一指定题材即可加价。
+bd_handbook_p2_quotes_col0,主要题材
+bd_handbook_p2_quotes_col1,指定的额外标签
+bd_handbook_p2_quotes_col2,报价
+bd_handbook_p2_quotes_r0c0,不符
+bd_handbook_p2_quotes_r0c1,无论是否相符
+bd_handbook_p2_quotes_r0c2,压价
+bd_handbook_p2_quotes_r1c0,相符
+bd_handbook_p2_quotes_r1c1,未指定或不符
+bd_handbook_p2_quotes_r1c2,加价
+bd_handbook_p2_quotes_r2c0,相符
+bd_handbook_p2_quotes_r2c1,相符
+bd_handbook_p2_quotes_r2c2,加价更多
+bd_handbook_p2_distinction,剪辑词条不能替代顾客指定的额外标签。
+bd_handbook_p3_heading,进货与销售
+bd_handbook_p3_stock,货源
+bd_handbook_p3_commission_label,委托录制
+bd_handbook_p3_commission_text,联系演员，选定题材并等待获取原始母带。
+bd_handbook_p3_supplier_label,成品订购
+bd_handbook_p3_supplier_text,拨打倍感名片上的电话订购成品。
+bd_handbook_p3_display,展示柜陈列
+bd_handbook_p3_buyers,陈列成品超梦或播放器，可吸引买家。
+bd_handbook_p3_sellers,陈列超梦霓虹灯牌，可收购成品、委托录制或承接粗剪。
+bd_handbook_p3_advertising,广告分成
+bd_handbook_p3_commission_note,含广告的成品售出后可获得额外分成。部分广告会降低售价或引发投诉。
+bd_handbook_p4_heading,出租与回收
+bd_handbook_p4_lease,出租方式
+bd_handbook_p4_lease_terms,用编辑器安装出租芯片，在柜台按「仅限出租」成交。顾客按日付租，到期归还原盘。
+bd_handbook_p4_proceeds,收益与归还
+bd_handbook_p4_income_label,租金结算
+bd_handbook_p4_income_text,出租盘的成交价较低。自次日起，每天开店时结算租金。
+bd_handbook_p4_return_label,收回后
+bd_handbook_p4_return_text,可再次出租。若要按普通超梦出售，须先移除出租芯片。
+bd_handbook_p4_origin_label,租金归属
+bd_handbook_p4_origin_text,收购的出租盘若保留原有出租芯片，本店无法收取租金。
+bd_handbook_p4_default_title,毁约风险
+bd_handbook_p4_default_body,顾客可能停付租金并拒还超梦。若未安装追踪出租芯片，该盘将无法追回。
+bd_handbook_p5_heading,收购验货
+bd_handbook_p5_verify,核对出租状态
+bd_handbook_p5_fraud,卖家可能伪造超梦标签。收购前，应以超梦内容读取仪的检测结果为准。
+bd_handbook_p5_states_col0,读取仪检测结果
+bd_handbook_p5_states_col1,正确的超梦标签
+bd_handbook_p5_states_r0c0,未检测到出租芯片
+bd_handbook_p5_states_r0c1,普通超梦
+bd_handbook_p5_states_r1c0,出租芯片或追踪出租芯片
+bd_handbook_p5_states_r1c1,仅限出租
+bd_handbook_p5_correct,标签不符时的处理
+bd_handbook_p5_before_label,成交前
+bd_handbook_p5_before_text,可在读取仪中选择「与卖家对质」。
+bd_handbook_p5_after_label,收购后
+bd_handbook_p5_after_text,「匹配标签」将更正超梦标签。
+bd_handbook_p5_resale_title,转售风险
+bd_handbook_p5_resale_body,将出租盘冒充普通超梦出售，可能涉嫌欺诈！
+
+# 旧存档兼容：以下名称仅供旧盘、已预约的题材和在途订单使用。
+primary_theme_food,美食
+primary_theme_shopping,购物
+primary_theme_performance,演出
+primary_theme_celebrity-social,名人社交
+primary_theme_party,派对
+primary_theme_interview,访谈
+primary_theme_emergency-rescue,应急救援
+primary_theme_medical,医疗
+primary_theme_cyberware-modification,义体改装
+primary_theme_scientific-experiment,科研实验
+primary_theme_dream,梦境
+primary_theme_assault,袭击
+primary_theme_kidnapping,绑架
+primary_theme_illegal-human-experiment,非法人体实验
+primary_theme_smuggling,走私
+primary_theme_drug-trade,毒品交易
+primary_theme_organ-trade,器官交易
+primary_theme_theft,盗窃
+primary_theme_explosive-damage,爆破破坏
+primary_theme_covert-filming,隐私偷拍
+primary_theme_identity-theft,身份窃取
+content_backstage,后台实录
+content_private-box,私人包厢
+content_limited-tasting,限量试吃
+content_improvisation,临场即兴
+content_on-set-mistake,现场失误
+primary_theme_sight-restored,重获光明
+primary_theme_blast-survivor,爆心生还
+
+# 下层区自录委托
+primary_theme_tower-cleaning,舱外换灯
+primary_theme_train-surfing,扒火车
+primary_theme_scrap-eva,太空拆船
+primary_theme_flooded-tunnels,下水道潜水
+primary_theme_pit-fight,打黑拳
+primary_theme_prosthetic-trial,安装廉价义肢
+primary_theme_pressure-loss-test,在失压舱里坚持一分钟
+primary_theme_tear-gas,被催泪瓦斯喷脸
+primary_theme_awake-surgery,无麻醉手术
+primary_theme_loan-shark-chase,被高利贷追债
+primary_theme_paid-drug-trial,给药厂试药
+primary_theme_gravity-test,高重力测试
+street_recording_name,下层区居民
+street_recording_delivery_name,下层区居民（交货）
+street_recording_offer,我可以帮你录制一部超梦，\n什么题材都可以，只要不太过分。\n不过我没有更多信用点了，你需要先支付酬劳。
+street_recording_quote,录制 [{0}]　预付 {1} 信用点
+street_recording_accept,谢了。虽然可能会有风险...不过放心。\n明天我会把录好的母带芯片送来。
+street_recording_decline,这次不用了。
+street_recording_leave,好吧，我再去别处问问。
+street_recording_failed,这笔钱没付成，先算了吧。
+street_recording_return,你要的「{0}」，我录好了。
+street_recording_handover,这是录制好的超梦母带。
+street_recording_full,柜台放不下，我明天再来。
+
+# 旧版下层区委托。仅供已接订单、旧盘及其展示需求使用。
+primary_theme_mine-blast,矿井爆破
+primary_theme_furnace-shift,熔炉出钢
+primary_theme_live-grid,带电抢修
+primary_theme_courier-run,高架送货竞速
+
+# 上层区演员专属题材
+actor_upper_theme,[{0}] 片酬 {1} 起
+actor_upper_special,专属 [{0}] 片酬 {1} 起
+actor_upper_request,「{0}」没问题。\n你可以提一个要求，其他的我来安排。
+actor_upper_trait,[{0}] 片酬 {1}
+actor_upper_auto,你来决定
+actor_upper_confirm,拍「{0}」，带上「{1}」。\n片酬 {2} 信用点，定了？
+actor_upper_confirm_auto,「{0}」我来安排。\n片酬 {1} 信用点，定了？
+actor_upper_pay,支付 {0} 信用点
+actor_upper_repick,换个要求
+actor_upper_retheme,重选题材
+
+primary_theme_space-yacht,私人太空游艇
+primary_theme_zero-g-pool,零重力泳池
+primary_theme_penthouse,顶层豪宅
+primary_theme_private-beach,私人海滩
+primary_theme_supercar-test-drive,超跑试驾
+primary_theme_royal-banquet,皇室晚宴
+primary_theme_first-class-flight,头等舱星际旅行
+primary_theme_private-concert,私人演唱会
+primary_theme_paradise-resort,人造天堂度假村
+primary_theme_premium-cyberware,顶级义体试用
+
+# ========== 0.10.114 ==========
+apprentice_service_name,超梦剪辑学徒
+apprentice_service_cash_desc,立刻获取一套入门级超梦剪辑设备和一块超梦霓虹灯牌。\n并且获赠一本超梦编辑入门手册。\n将超梦霓虹灯牌摆入展示柜，有机会吸引出售超梦或者寻求超梦粗剪服务的顾客。（解锁超梦粗剪相关内容）
+scenario_shop_tools,粗剪芯片、超梦霓虹灯牌和《超梦编辑入门手册》
+bd_copy_original_only,仅可复制非复制品的原始超梦
+native_bd_copy,复制品
+bd_copy_value,复制品的价值为原本的 {0}% ，且无法再次复制。
+reader_copy_group,复制品估值
+cut_client_name,超梦剪辑委托人
+cut_client_offer,我没有专业的剪辑设备，能帮我把这个母带剪成超梦吗？\n我会支付给你 {0} 信用点作为报酬。
+cut_client_accept,接受剪辑委托（耗电 {0} kJ）
+cut_client_start,当然没问题。很快就好
+cut_client_blocked,需要在空闲的超梦粗剪机中放入粗剪芯片，\n留空母带槽，并确保有电量充足的电源。
+cut_client_decline,这单我接不了。
+cut_client_leave,好吧，我再去别的店里看看。
+cut_client_paid,哦...剪得真不错。这是说好的报酬。
+
+# 《剩余价值》剧情原盘
+sv_disc_blood,这个超梦上沾了点血，我最好拿{0}看看里面到底有什么。
+sv_disc_no_copy,不可复制此超梦
+sv_disc_no_edit,不可编辑此超梦
+
+cut_client_black_name,黑市粗剪委托人
+cut_client_upper_name,上层区粗剪委托人
+cut_client_black_offer,我带了张「{0}」的黑超梦母带，成片估值 {1}。\n你来粗剪，做完给你 {2} 信用点。
+cut_client_upper_offer,这是一张「{0}」的原始母带，成片估值 {1}。\n帮我做好粗剪，服务费加小费共 {2} 信用点。
+
+# Primary-theme classification used in buyer requests, tape details and actor choices
+tape_classification_life,生活
+# Primary-theme classification used in buyer requests, tape details and actor choices
+tape_classification_luxury,奢华
+# Primary-theme classification used in buyer requests, tape details and actor choices
+tape_classification_performance,演出
+# Primary-theme classification used in buyer requests, tape details and actor choices
+tape_classification_competition,竞技
+# Primary-theme classification used in buyer requests, tape details and actor choices
+tape_classification_thrill,惊险
+# Primary-theme classification used in buyer requests, tape details and actor choices
+tape_classification_exploration,探索
+# Primary-theme classification used in buyer requests, tape details and actor choices
+tape_classification_sensation,义体与感官
+# Primary-theme classification used in buyer requests, tape details and actor choices
+tape_classification_horror,恐怖与猎奇
+# Primary-theme classification used in buyer requests, tape details and actor choices
+tape_classification_crime,犯罪
+tape_classification_line,分类：{0}
+reader_group_classification,分类
+actor_category_prompt,先选一个分类，我再给你看能拍的题材。
+actor_category_back,返回分类
+actor_category_previous,上一页
+actor_category_next,下一页
+# District experience classifications derived from the primary theme
+tape_classification_lower,下层区体验
+tape_classification_upper,上层区体验
+
+
+# Black Market Dark Lamp one-time onboarding visit
+black_lamp_tip_name,黑市线人
+black_lamp_tip_dialogue,我看你经营了一段时间超梦了。\n你对黑超梦感兴趣吗？\n如果你感兴趣的话，可以把暗灯的颜色调到荧红色。\n这样会有想出售黑超梦的人会来找你。
+
+# 米娅剧情：负责垃圾站案件的警官买零食时的开场白
+sv_sec_case_greeting,你好，我来买点零食。欸...最近真是忙死了\n你知道垃圾站发现残缺尸体那件事吧，最近闹得太大了\n我这几天一直加班，连喘口气的功夫都没有。\n不过好消息是没有发现再犯的迹象，治安部准备结案了\n我终于可以暂时休个假了。\n虽然我还是觉得，要抓获凶手才能安心，\n但可惜的是我们找不到更多线索了。
+
+# Braindance sign clientele panel status
+buyback_sign_status_missed,超梦灯牌：今日未抽中访客
+buyback_sign_status_queued,超梦灯牌：访客已排队
+buyback_sign_status_visited,超梦灯牌：访客今日已到店
+buyback_sign_status_inactive,超梦灯牌：当前未生效

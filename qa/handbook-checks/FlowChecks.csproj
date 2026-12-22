@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup><Compile Include="../../mod/CinemaRelease.cs" Link="CinemaRelease.cs" /></ItemGroup>
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <NuGetAudit>false</NuGetAudit>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <UseSharedCompilation>false</UseSharedCompilation>
+    <DefineConstants>BRAINDANCE_ACTORS</DefineConstants>
+    <ModRoot>../../mod</ModRoot>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(ModRoot)/EditorStarterGrant.cs;$(ModRoot)/EditorServiceRules.cs;$(ModRoot)/EditorCommerce.cs;$(ModRoot)/DialoguePages.cs;$(ModRoot)/EditorHandbook.cs" />
+    <Compile Include="$(ModRoot)/EditorCommerceRules.cs;$(ModRoot)/CashOnlyEditorService.cs;$(ModRoot)/SafeOwnedPlacement.cs;$(ModRoot)/RecordingContent.cs" />
+    <Compile Include="$(ModRoot)/NativeSupplyStock.cs;$(ModRoot)/SupplyBalance.cs" />
+    <Compile Include="$(ModRoot)/BraindanceSpecialization.cs;$(ModRoot)/StarterTapeRules.cs;$(ModRoot)/BuybackRules.cs" />
+    <Compile Include="$(ModRoot)/CopyRules.cs;$(ModRoot)/TapeComplexity.cs;$(ModRoot)/TapeMarketRules.cs;$(ModRoot)/ConfirmedThemeRules.cs" />
+  </ItemGroup>
+</Project>

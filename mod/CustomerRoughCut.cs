@@ -1,0 +1,195 @@
+using System;
+using System.Collections.Generic;
+
+namespace BraindanceExpansion
+{
+    // Like a native counter service, the work and its payment finish in one visit.
+    // The forecast creates only a blueprint. A live visitor owns the puzzle seed.
+    internal static class CustomerRoughCut
+    {
+        private static readonly Func<StoreClient> Factory = Create;
+
+        internal static bool Registered =>
+            StoreClientListDict.storeClientDict != null &&
+            StoreClientListDict.storeClientDict.TryGetValue(BuybackRules.CutClientId, out var factory) &&
+            ReferenceEquals(factory, Factory);
+
+        internal static bool Register()
+        {
+            var directory = StoreClientListDict.storeClientDict;
+            if (directory == null) return false;
+            if (directory.TryGetValue(BuybackRules.CutClientId, out var found))
+                return ReferenceEquals(found, Factory);
+            directory.Add(BuybackRules.CutClientId, Factory);
+            return true;
+        }
+
+        internal static void Unregister()
+        {
+            if (Registered) StoreClientListDict.storeClientDict.Remove(BuybackRules.CutClientId);
+        }
+
+        private static bool IsCutter(GameItem item) =>
+            item != null && item.identifier == EditorServiceRules.RoughCutterId && RoughCutter.Find(item) != null;
+
+        internal static bool HasCutter() =>
+            EmporiumEntry.Instance?.GetAllOwnedItems(false, false).Exists(IsCutter) == true;
+
+        private static StoreClient Create() => CreateVisitClient(BuybackRules.CutClientId,
+            ExpansionMod.L("cut_client_name"), "maleLower4", null, "cut_client_offer",
+            _ =>
+            {
+                int day = StoreStation.GetDayCounter();
+                int grade = day < 15 ? UnityEngine.Random.Range(0, 4) :
+                    BuybackRules.CutGrade(day, UnityEngine.Random.Range(0, 100));
+                return (grade, BuybackRules.CutFee(grade, day), "", 0);
+            });
+
+        internal static StoreClient CreateVisitClient(string id, string name, string portrait, Action<StoreClient>? faction,
+            string offerKey, Func<StoreClient, (int Grade, int Fee, string Theme, int Value)?> arrive)
+        {
+            var client = new StoreClient
+            {
+                identifier = id,
+                displayName = name,
+                spriteName = portrait,
+                dismissable = true,
+                clientIntent = StoreClient.ClientIntent.DIALOGUE
+            };
+            if (faction == null) StoreClientFactionSetup.InitLowerLevelCitizen(client);
+            else faction(client);
+            ModHelper.SetClientSource(client, ExpansionMod.Id);
+            Visit? visit = null;
+            client.OnArrival += () =>
+            {
+                if (visit != null || !PlayerStore.HasInstance || (faction == null && !Registered)) return;
+                var terms = arrive(client);
+                if (!terms.HasValue)
+                {
+                    client.mainDialogue = DialoguePages.Line(client.displayName, ExpansionMod.L("cut_client_leave"),
+                        () =>
+                        {
+                            var store = PlayerStore.Instance;
+                            if (ReferenceEquals(store.currentClientInstance?.GetClientBlueprint(), client))
+                                store.DismissCurrentClient(callNextWhenPossible: false);
+                        });
+                    return;
+                }
+                var quote = terms.Value;
+                string offer = faction == null ? ExpansionMod.L(offerKey, quote.Fee) :
+                    ExpansionMod.L(offerKey, quote.Theme, quote.Value, quote.Fee);
+                visit = new Visit(client, PlayerStore.Instance, quote.Grade, quote.Fee, offer);
+                client.mainDialogue = visit.Offer();
+            };
+            client.OnDismiss += () => visit?.End();
+            client.AddBasicDialog();
+            client.CompleteClientCreation(false);
+            return client;
+        }
+
+        private sealed class Visit
+        {
+            private readonly Guid id = Guid.NewGuid();
+            private readonly StoreClient client;
+            private readonly PlayerStore store;
+            private readonly int grade, cost, fee;
+            private RoughCutter? running;
+            private bool paid, dismissed;
+
+            private readonly string offer;
+            internal Visit(StoreClient client, PlayerStore store, int grade, int fee, string offer)
+            {
+                this.client = client;
+                this.store = store;
+                this.grade = grade;
+                cost = RoughCutter.Cost(grade);
+                this.fee = fee;
+                this.offer = offer;
+            }
+
+            private bool Current() => !dismissed && PlayerStore.HasInstance &&
+                ReferenceEquals(store, PlayerStore.Instance) &&
+                ReferenceEquals(store.currentClientInstance?.GetClientBlueprint(), client);
+
+            private bool CanWork() => !paid && Current() && TapeMarketRules.CreditFits(store.GetCash(), fee);
+
+            internal void End()
+            {
+                // The native OnDismiss callback runs before currentClientInstance clears.
+                dismissed = true;
+                running?.EndForClient(id);
+                running = null;
+            }
+
+            private void Leave()
+            {
+                if (Current()) store.DismissCurrentClient(callNextWhenPossible: false);
+            }
+
+            internal Dialogue Offer()
+            {
+                // Choice buttons are rechecked every 0.2 s. Only inspect these machines
+                // in that hot path, so the player can install a chip or recharge in place.
+                var machines = new List<RoughCutter>();
+                var shop = EmporiumEntry.Instance;
+                if (shop != null)
+                    foreach (var item in shop.GetAllOwnedItems(false, false))
+                        if (item?.identifier == EditorServiceRules.RoughCutterId &&
+                            RoughCutter.Find(item) is RoughCutter cutter) machines.Add(cutter);
+                RoughCutter? Ready()
+                {
+                    foreach (var cutter in machines)
+                        if (cutter.ReadyForClient(cost)) return cutter;
+                    return null;
+                }
+
+                var first = new Dialogue();
+                var menu = first.Append(client.displayName, offer);
+                if (Ready() == null)
+                    menu = menu.NextDialogue().Append("PLAYER", ExpansionMod.L("cut_client_blocked"));
+                string acceptLabel = ExpansionMod.L("cut_client_accept", cost);
+                var accept = new Dialogue().SetText("PLAYER", acceptLabel);
+                accept.NextDialogue().Append("PLAYER", ExpansionMod.L("cut_client_start")).SetEndAction(() =>
+                {
+                    if (!CanWork() || running != null) return;
+                    running = Ready();
+                    if (running == null || !running.OpenForClient(id, grade, CanWork, Reward, Resume))
+                        Resume();
+                });
+                menu.AddChoice(DirectoryMaster.Item("$", true), acceptLabel, ExpansionMod.L("cut_client_blocked"),
+                    accept, client.OnIntroduced, () => CanWork() && running == null && Ready() != null);
+
+                string declineLabel = ExpansionMod.L("cut_client_decline");
+                var decline = new Dialogue().SetText("PLAYER", declineLabel);
+                decline.NextDialogue().Append(client.displayName, ExpansionMod.L("cut_client_leave")).SetEndAction(Leave);
+                menu.AddChoice(DirectoryMaster.Item("$", true), declineLabel, "", decline, client.OnIntroduced,
+                    () => !paid && running == null && Current());
+                return first;
+            }
+
+            private void Reward()
+            {
+                // DrawPowerSource has already succeeded. Use silent native credit so
+                // a register sound failure cannot charge or pay for the same cut twice.
+                paid = true;
+                int before = store.GetCash();
+                try { store.ModCash(fee, false); }
+                catch (Exception) when (TapeMarketRules.CreditAcknowledged(before, store.GetCash(), fee)) { }
+                try { EmporiumAudioPlayer.Instance?.PlayRegister(); }
+                catch (Exception) { }
+            }
+
+            private void Resume()
+            {
+                running = null;
+                if (RoughCutPanel.ClosingAll || !Current()) return;
+                // Never reuse an executed end action. A cancelled job keeps its seed,
+                // difficulty and fee and can be retried without billing the source.
+                client.mainDialogue = paid
+                    ? DialoguePages.Line(client.displayName, ExpansionMod.L("cut_client_paid", fee), Leave)
+                    : Offer();
+                DialogUIManager.Instance?.StartDialogue(client.mainDialogue, false);
+            }
+        }
+    }
+}

@@ -1,0 +1,67 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>8.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <NuGetAudit>false</NuGetAudit>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(BraindanceActors)' == 'true'">
+    <DefineConstants>$(DefineConstants);BRAINDANCE_ACTORS</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(BraindanceActors)' == 'true'">
+    <Compile Include="../actor-prep/ActorContract.cs" Link="ActorContract.cs" />
+    <Compile Include="../actor-prep/ActorAppointments.cs" Link="ActorAppointments.cs" />
+    <Compile Include="../actor-prep/ActorOffers.cs" Link="ActorOffers.cs" />
+    <Compile Include="../actor-prep/StreetRecordings.cs" Link="StreetRecordings.cs" />
+    <Compile Include="../actor-prep/StreetOrder.cs" Link="StreetOrder.cs" />
+    <Compile Include="../actor-prep/PaidMasterCounter.cs" Link="PaidMasterCounter.cs" />
+    <Compile Include="../actor-prep/ActorCounterRules.cs" Link="ActorCounterRules.cs" />
+    <Compile Include="../actor-prep/ActorPortraitPools.cs" Link="ActorPortraitPools.cs" />
+    <Compile Include="../actor-prep/ActorNightRows.cs" Link="ActorNightRows.cs" />
+    <Compile Include="../actor-prep/TemporaryRows.cs" Link="TemporaryRows.cs" />
+  </ItemGroup>
+  <!-- Local story playthrough only. Build-Verified always uses Release. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'SurplusValueLocal'">
+    <DefineConstants>$(DefineConstants);BRAINDANCE_SURPLUS_VALUE_LOCAL</DefineConstants>
+    <Optimize>true</Optimize>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(BraindanceBlackBuyerQa)' == 'true'">
+    <DefineConstants>$(DefineConstants);BRAINDANCE_BLACK_BUYER_QA</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(BraindanceRepPortraitQa)' == 'true'">
+    <DefineConstants>$(DefineConstants);BRAINDANCE_REP_PORTRAIT_QA</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(BraindanceBetterFeelBatchQa)' == 'true'">
+    <DefineConstants>$(DefineConstants);BRAINDANCE_BETTERFEEL_BATCH_QA</DefineConstants>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(BraindanceQa)' == 'true'">
+    <DefineConstants>$(DefineConstants);BRAINDANCE_QA</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(BraindanceQa)' == 'true' And '$(BraindanceActors)' == 'true'">
+    <Compile Include="../qa/QaActorFunding.cs" Link="QaActorFunding.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(BraindanceQa)' == 'true'">
+    <Compile Include="../qa/QaEditorFixture.cs" Link="QaEditorFixture.cs" />
+    <Compile Include="../qa/QaCommerceFixture.cs" Link="QaCommerceFixture.cs" />
+    <Compile Include="../qa/QaMarketFixture.cs" Link="QaMarketFixture.cs" />
+    <Compile Include="../qa/QaRentalFixture.cs" Link="QaRentalFixture.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="UnityEngine.AudioModule" HintPath="$(GameManagedDir)/UnityEngine.AudioModule.dll" Private="false" />
+    <Reference Include="Assembly-CSharp" HintPath="$(GameManagedDir)/Assembly-CSharp.dll" Private="false" />
+    <Reference Include="0Harmony" HintPath="$(GameManagedDir)/0Harmony.dll" Private="false" />
+    <Reference Include="UnityEngine.JSONSerializeModule" HintPath="$(GameManagedDir)/UnityEngine.JSONSerializeModule.dll" Private="false" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(GameManagedDir)/UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="UnityEngine.TextRenderingModule" HintPath="$(GameManagedDir)/UnityEngine.TextRenderingModule.dll" Private="false" />
+    <Reference Include="UnityEngine.UI" HintPath="$(GameManagedDir)/UnityEngine.UI.dll" Private="false" />
+    <Reference Include="UnityEngine.UIModule" HintPath="$(GameManagedDir)/UnityEngine.UIModule.dll" Private="false" />
+    <Reference Include="Unity.TextMeshPro" HintPath="$(GameManagedDir)/Unity.TextMeshPro.dll" Private="false" />
+    <Reference Include="Unity.Localization" HintPath="$(GameManagedDir)/Unity.Localization.dll" Private="false" />
+    <Reference Include="Newtonsoft.Json" HintPath="$(GameManagedDir)/Newtonsoft.Json.dll" Private="false" />
+    <None Update="manifest.xml;Localization/**/*;Textures/**/*;Data/**/*;Books/**/*;Config/**/*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="CheckGameReference" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="'$(GameManagedDir)' == '' Or !Exists('$(GameManagedDir)/Assembly-CSharp.dll')" Text="Set GameManagedDir to the installed Probably Stolen_Data/Managed directory." />
+  </Target>
+</Project>

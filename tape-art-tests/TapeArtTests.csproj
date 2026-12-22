@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup><Compile Include="../mod/CinemaRelease.cs" Link="CinemaRelease.cs" /></ItemGroup>
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <NuGetAudit>false</NuGetAudit>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../mod/SupplyBalance.cs" Link="SupplyBalance.cs" />
+    <Compile Include="../mod/PlayerCatalog.cs" Link="PlayerCatalog.cs" />
+    <Compile Include="../mod/TapeMarketRules.cs" Link="TapeMarketRules.cs" />
+    <Compile Include="../mod/SpriteKeys.cs" Link="SpriteKeys.cs" />
+    <Compile Include="../mod/RecordingContent.cs" Link="RecordingContent.cs" />
+    <Compile Include="../mod/CopyRules.cs" Link="CopyRules.cs" /><Compile Include="../mod/TapeComplexity.cs" Link="TapeComplexity.cs" />
+    <None Include="../mod/Data/confirmed-primary-themes.json" Link="confirmed-primary-themes.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../mod/Textures/Items/chip-b*-horizontal.png" Link="Items/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+<ItemGroup><Compile Include="../mod/Balance.cs" /></ItemGroup></Project>

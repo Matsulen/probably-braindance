@@ -1,0 +1,26 @@
+{
+  "id": "betterfeel_card_view",
+  "title": "BetterFeel",
+  "width": 274,
+  "height": 170,
+  "designWidth": 137,
+  "designHeight": 85,
+  "background": "braindance_expansion:betterfeel-card-expanded",
+  "zoomable": false,
+  "pages": [
+    {
+      "name": "BetterFeel",
+      "elements": [
+        {
+          "type": "text", "id": "betterfeel_card_close_glyph", "text": "×",
+          "x": 107, "y": 6, "w": 14, "h": 15,
+          "style": "body", "fontSize": 14, "color": "#F4E7CB",
+          "align": "center", "valign": "middle", "wrap": false, "raycast": false
+        }
+      ]
+    }
+  ],
+  "chrome": [
+    { "type": "button", "id": "betterfeel_card_close", "action": "close", "x": 107, "y": 6, "w": 14, "h": 15 }
+  ]
+}

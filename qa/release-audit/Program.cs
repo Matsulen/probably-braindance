@@ -1,0 +1,590 @@
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Runtime.Loader;
+
+var dir = args[0];
+AssemblyLoadContext.Default.Resolving += (c,n) =>
+{
+    string path = Path.Combine(dir, n.Name + ".dll");
+    return File.Exists(path) ? c.LoadFromAssemblyPath(path) : null;
+};
+var native = AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.Combine(dir, "Assembly-CSharp.dll"));
+var mod = AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.GetFullPath(args[1]));
+var flags = BindingFlags.Static | BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+Type Get(string name) => mod.GetType("BraindanceExpansion." + name, true)!;
+int count = 0;
+void Check(bool ok, string message)
+{
+    if (!ok) throw new InvalidOperationException(message);
+    count++;
+    Console.WriteLine("PASS " + message);
+}
+// Validate the actual DLL, not a second compilation of the scheduling source.
+// A local test assembly must never pass the standard package audit.
+void CheckStorySchedule()
+{
+    var state = Get("SurplusValueState");
+    bool local = args.Contains("--surplus-value-local");
+    Check((state.GetProperty("LocalVisitDay", flags) != null) == local &&
+        (state.GetMethod("BringForward", flags) != null) == local,
+        local ? "Surplus Value local test build" : "Surplus Value release has no local scheduling overrides");
+    var roll = state.GetMethod("Roll", flags)!;
+    var due = state.GetProperty("Due", flags)!;
+    int first = local ? 1 : 18;
+    int hits = 0;
+    for (int i = 0; i < 100; i++)
+    {
+        var sample = Activator.CreateInstance(state)!;
+        if ((bool)roll.Invoke(sample, new object[]{first - 1, i})! ||
+            !(bool)roll.Invoke(sample, new object[]{first, i})!)
+            throw new InvalidOperationException("Incorrect first eligible day");
+        if ((int)due.GetValue(sample)! == first) hits++;
+    }
+    Check(hits == (local ? 100 : 25), $"Surplus Value day {first}: {hits}/100 native rolls trigger the opening news");
+    if (local) return;
+    var missed = Activator.CreateInstance(state)!;
+    for (int day = 18; day <= 21; day++)
+    {
+        roll.Invoke(missed, new object[]{day, 99});
+        if ((int)due.GetValue(missed)! != (day == 21 ? 21 : 0))
+            throw new InvalidOperationException("Incorrect fourth-day guarantee");
+    }
+    var canVisit = state.GetMethod("CanVisit", flags)!;
+    Check(!(bool)canVisit.Invoke(missed, new object[]{20})! && (bool)canVisit.Invoke(missed, new object[]{21})!,
+        "Surplus Value fourth eligible opening guaranteed, no early visits");
+}
+CheckStorySchedule();
+Check(mod.GetType("BraindanceExpansion.CinemaCollectionLocal") == null,
+    "Release excludes the cinema collection starter");
+var tracker = Get("NativeVisitTracker");
+var compact = tracker.GetMethod("Compact", flags)!;
+string rental = (string)tracker.GetField("RentalReturn", flags)!.GetRawConstantValue()!;
+string ads = (string)tracker.GetField("AdComplaint", flags)!.GetRawConstantValue()!;
+string old1 = rental + "." + Guid.NewGuid().ToString("N"), old2 = ads + "." + Guid.NewGuid().ToString("N");
+var sample = new Dictionary<string,int> { [old1] = 1, [old2] = 2, [rental] = 4, ["foreign."+Guid.NewGuid().ToString("N")] = 9,
+    [rental + ".not-our-key"] = 3 };
+var cooldowns = new Dictionary<string, int>(sample);
+compact.Invoke(null,new object[]{sample,true});
+compact.Invoke(null,new object[]{cooldowns,false});
+Check(sample.Count == 4 && !sample.ContainsKey(old1) && !sample.ContainsKey(old2) && sample[rental] == 5 && sample[ads] == 2,
+    "old tracker keys compact into native visit counts without changing unrelated keys");
+Check(cooldowns.Count == 3 && cooldowns[rental] == 4 && !cooldowns.ContainsKey(ads), "historical per-contract cooldowns are discarded only");
+compact.Invoke(null,new object[]{sample,true});
+Check(sample[rental] == 5 && sample[ads] == 2,"migration is idempotent");
+
+var merge = Get("ShowcaseRanking").GetMethod("MergeCategoryScore", flags)!;
+var ranked = new List<KeyValuePair<string,int>> {new("FOOD",600),new("third-party",550),new("HOUSEHOLD_GOOD",490)};
+void Score(int price) => merge.Invoke(null, new object[]{ranked,"BD",price});
+Score(550);
+Check(ranked.Select(x=>x.Key).SequenceEqual(new[]{"FOOD","third-party","BD","HOUSEHOLD_GOOD"}),
+    "550 Braindance ranks with native and third-party categories, after a tie");
+Score(610);
+Check(ranked.Select(x=>x.Key).SequenceEqual(new[]{"BD","FOOD","third-party","HOUSEHOLD_GOOD"}),
+    "updated score changes rank without adding duplicate rows");
+Score(0);
+Check(ranked.Select(x=>x.Key).SequenceEqual(new[]{"FOOD","third-party","HOUSEHOLD_GOOD"}),
+    "empty or ineligible stock does not advertise a Braindance customer");
+ranked.Clear();
+Score(550);
+Check(ranked.Count == 1 && ranked[0].Key == "BD" && ranked[0].Value == 550,
+    "Braindance-only showcase yields a non-empty native forecast");
+
+var pick = Get("ShowcaseRanking").GetMethod("PickOrdinaryBuyer", flags)!;
+string? Buyer(int value, int day) => (string?)pick.Invoke(null, new object[]{value,day});
+Check(Buyer(0, 14) == null && Buyer(1500,13) == "braindance_expansion.ordinary_buyer" &&
+      Buyer(399,14) == "braindance_expansion.ordinary_buyer" && Buyer(400,14) == "braindance_expansion.showcase_hobbyist" &&
+      Buyer(999,14) == "braindance_expansion.showcase_hobbyist" &&
+      Buyer(1000,14) == "braindance_expansion.showcase_upper", "native day 14 gate and inclusive 400–999 middle tier");
+var budget = Get("ShowcaseRanking").GetMethod("NewBuyerBudget", flags)!;
+int Budget(bool upper, int day, Func<int,int> roll) => (int)budget.Invoke(null,new object[]{upper,day,roll})!;
+Check(Budget(false,0,_=>0)==600 && Budget(false,0,n=>n-1)==750 &&
+      Budget(true,0,_=>0)==1200 && Budget(true,0,n=>n-1)==1500 &&
+      Budget(false,16,_=>0)==604 && Budget(true,16,_=>0)==1216, "approved tier budget endpoints and native-style date growth");
+var buyers = Get("BraindanceBuyers");
+var enabled = buyers.GetField("enabled", flags)!;
+var scope = buyers.GetNestedType("ShowcaseRankingScope", BindingFlags.NonPublic)!;
+var depth = buyers.GetField("showcaseRankingDepth", flags)!;
+var prefix = scope.GetMethod("Prefix", flags)!;
+var finalizer = scope.GetMethod("Finalizer", flags)!;
+enabled.SetValue(null, true);
+try
+{
+    var state = new object[] { false };
+    prefix.Invoke(null, state);
+    Check(state[0] is true && (int)depth.GetValue(null)! == 1,
+        "real showcase patch opens a ranking scope without comparing snapshots");
+    var sampleError = new InvalidOperationException("fixture");
+    Check(ReferenceEquals(finalizer.Invoke(null, new object[] { sampleError, state[0] }), sampleError) &&
+        (int)depth.GetValue(null)! == 0, "showcase scope closes even when native calls fail");
+    var getter = native.GetType("GameGridInventory", true)!.GetProperty("childItems", flags)!.GetMethod!;
+    var gridType = getter.DeclaringType!;
+    var grid = RuntimeHelpers.GetUninitializedObject(gridType);
+    var backingItems = gridType.GetField("items", flags)!;
+    backingItems.SetValue(grid, Activator.CreateInstance(backingItems.FieldType));
+    Check(!ReferenceEquals(getter.Invoke(grid, null), getter.Invoke(grid, null)),
+        "actual game getter returns fresh item snapshots, not a shared list");
+}
+finally { enabled.SetValue(null, false); }
+
+var t = Get("RentalSettlement");
+var batch = Activator.CreateInstance(t, nonPublic:true)!;
+t.GetProperty("Before")!.SetValue(batch,2000);
+t.GetProperty("After")!.SetValue(batch,2000);
+var move = t.GetMethod("TryMoveCash",flags)!;
+Check((bool)move.Invoke(batch,new object[]{200})! && (bool)move.Invoke(batch,new object[]{-25})!, "rental credit and confiscation fine net together");
+var recover = t.GetMethod("Recover",flags)!;
+string State(int cash) => recover.Invoke(batch,new object[]{cash})!.ToString()!;
+Check(State(2000)=="Retry" && State(2175)=="Delivered" && State(2180)=="NeedsReview",
+    "checkpoint can distinguish pre-cash/post-cash saves and refuses an ambiguous balance");
+Check(!(bool)move.Invoke(batch,new object[]{int.MaxValue})! && State(2175)=="Delivered","overflow does not modify pending cash");
+
+var featureType = native.GetType("ItemFeature",true)!;
+var holder = native.GetType("GameItem",true)!;
+var disc = RuntimeHelpers.GetUninitializedObject(native.GetType("GameItemElement",true)!);
+var field = holder.GetField("itemFeatures",flags)!;
+var list = (System.Collections.IList)Activator.CreateInstance(field.FieldType)!;
+field.SetValue(disc,list);
+object Add(string id,string kind)
+{
+    var feature = Activator.CreateInstance(featureType)!;
+    featureType.GetProperty("identifier")!.SetValue(feature,id);
+    featureType.GetProperty("category")!.SetValue(feature,"qa.third-party.price");
+    featureType.GetField("parentItemUniqueId")!.SetValue(feature,123);
+    var kindField = featureType.GetField("featureType")!;
+    kindField.SetValue(feature,Enum.Parse(kindField.FieldType,kind));
+    list.Add(feature);
+    return feature;
+}
+var stable = Add("test-persisted","Normale");
+featureType.GetField("publicDisplay",flags)!.SetValue(stable,"Custom test text");
+featureType.GetField("valueModifier",flags)!.SetValue(stable,23);
+Add("exclude-temporary","TemporarySelling");
+Add("exclude-event","Event");
+var features = Get("RentalItemFeatures");
+var capture = features.GetMethod("Capture",flags)!;
+var restore = features.GetMethod("Restore",flags)!;
+try
+{
+    var serialized = (string)capture.Invoke(null,new[]{disc})!;
+    Check(serialized.Length > 0,"snapshots a vanilla ItemFeature separately from the item");
+    list.Clear();
+    restore.Invoke(null,new object[]{disc,serialized,123});
+    Check(list.Count==1 && (string)featureType.GetProperty("identifier")!.GetValue(list[0])! == "test-persisted" &&
+        (string)featureType.GetField("publicDisplay",flags)!.GetValue(list[0])! == "Custom test text" &&
+        (int)featureType.GetField("valueModifier",flags)!.GetValue(list[0])! == 23,
+        "round trip preserves the vanilla persistent feature's private value/display fields only");
+}
+catch (TargetInvocationException e)
+{
+    throw new InvalidOperationException("Feature snapshot test could not complete outside the Unity game.",e.InnerException);
+}
+var supply = Get("BetterFeelSupply");
+var createDiscount = supply.GetMethod("CreateDeliveryDiscount",flags)!;
+var accumulate = holder.GetMethod("AccumulateFeatureStages", flags)!;
+var compose = holder.GetMethod("ComposeStagedValue", flags)!;
+list.Clear();
+var deliveryDiscount = Get("BetterFeelCheckout").GetMethod("DeliveryDiscount",flags)!;
+long Quote(long price)
+{
+    var parts = new object[]{0L,0L,1d,false};
+    accumulate.Invoke(disc, parts);
+    return (long)compose.Invoke(null,new object[]{price,parts[0],parts[1],parts[2],0,0})!;
+}
+var playerStore = native.GetType("PlayerStore",true)!;
+var inventoryType = native.GetType("GameInventory",true)!;
+var placed = holder.GetMethods(flags).Single(m => m.Name.StartsWith("<.ctor>",StringComparison.Ordinal) &&
+    m.GetParameters().Select(p => p.ParameterType).SequenceEqual(new[]{holder,inventoryType,native.GetType("SlotMarker",true)!}));
+void MoveToCounter(string id)
+{
+    var window = RuntimeHelpers.GetUninitializedObject(native.GetType("PixelWindow",true)!);
+    var parents = window.GetType().GetField("<parentItems>k__BackingField",flags)!;
+    parents.SetValue(window,Activator.CreateInstance(parents.FieldType));
+    var grid = RuntimeHelpers.GetUninitializedObject(native.GetType("GameGridInventory",true)!);
+    inventoryType.GetField("identifier",flags)!.SetValue(grid,id);
+    inventoryType.GetField("<parent>k__BackingField",flags)!.SetValue(grid,window);
+    var parent = holder.GetProperty("parentInventory",flags)!;
+    var instance = playerStore.GetField("instance",flags)!;
+    var saved = instance.GetValue(null);
+    try
+    {
+        instance.SetValue(null,RuntimeHelpers.GetUninitializedObject(playerStore));
+        parent.SetValue(disc,grid);
+        placed.Invoke(disc,new object?[]{disc,grid,null});
+    }
+    finally { parent.SetValue(disc,null); instance.SetValue(null,saved); }
+}
+foreach (bool finishedTape in new[]{false,true})
+{
+    var percent = deliveryDiscount.Invoke(null,new object[]{finishedTape})!;
+    var delivery = createDiscount.Invoke(null, new object[]{percent,"Supplier discount"})!;
+    list.Add(delivery);
+    Check((string)featureType.GetField("publicDisplay",flags)!.GetValue(delivery)! == "Supplier discount",
+        "native negotiation can show the supplier discount reason");
+    if (finishedTape)
+        Check(Quote(100)==90 && Quote(250)==225 && Quote(1200)==1080 && Quote(550)==495,
+            "finished BetterFeel discs use only the 0.90 factor");
+    else
+        Check(Quote(100)==95 && Quote(250)==238 && Quote(1200)==1140 && Quote(550)==522,
+            "BetterFeel players retain the 0.95 factor with native rounding");
+    var surcharge = Add("scalperMarkup","ClientTemporary");
+    featureType.GetMethod("SetValueStage")!.Invoke(surcharge,new[]{Enum.Parse(featureType.GetNestedType("ValueStage")!,"Market")});
+    featureType.GetMethod("SetPreExposedValueMod")!.Invoke(surcharge,new object[]{25,true});
+    Check(Quote(25)==(finishedTape?28:30) && Quote(400)==(finishedTape?450:475),
+        "native market markup and supplier discount apply at separate stages");
+    MoveToCounter("frontInv");
+    Check(list.Count==1 && list[0]==delivery && Quote(400)==(finishedTape?360:380),
+        "front counter strips client markup but preserves BetterFeel delivery discount");
+    MoveToCounter("backInv");
+    Check(list.Count==1 && list[0]==delivery && Quote(400)==(finishedTape?360:380),
+        "back counter keeps the same BetterFeel discount for negotiation");
+    holder.GetMethod("RemoveFeatureTemporaryBuying",flags)!.Invoke(disc,null);
+    Check(list.Count==0 && Quote(400)==400,"native purchase cleanup restores ordinary base price");
+}
+
+var machineView = Get("BraindanceMachineView");
+var slotType = native.GetType("GameSlotInventory",true)!;
+var openType = native.GetType("PixelWindow",true)!;
+var fixtureWindow = RuntimeHelpers.GetUninitializedObject(openType);
+var fixtureSlot = RuntimeHelpers.GetUninitializedObject(slotType);
+var bindings = Array.CreateInstance(slotType,1);
+bindings.SetValue(fixtureSlot,0);
+int refreshed = 0;
+machineView.GetMethod("BindInputs",flags)!.Invoke(null,new object[]{fixtureWindow,(Action)(()=>refreshed++),bindings});
+var addHook = (Delegate)slotType.GetProperty("onSlotAddItemEndFunc",flags)!.GetValue(fixtureSlot)!;
+var removeHook = (Delegate)slotType.GetProperty("onSlotRemoveItemEndFunc",flags)!.GetValue(fixtureSlot)!;
+object?[] SlotArgs(Delegate d) => d.Method.GetParameters().Select(x=>x.ParameterType.IsValueType?Activator.CreateInstance(x.ParameterType):null).ToArray();
+addHook.DynamicInvoke(SlotArgs(addHook));
+removeHook.DynamicInvoke(SlotArgs(removeHook));
+var openHook=(Delegate?)openType.GetProperty("openCallback",flags)?.GetValue(fixtureWindow) ??
+    (Delegate?)openType.GetField("openCallback",flags)?.GetValue(fixtureWindow);
+openHook!.DynamicInvoke();
+Check(refreshed==3,"machine input insertion, removal and reopening each refresh the workload row through native delegates");
+
+
+var crime = Get("BlackBraindanceCrime");
+string CrimeConstant(string key) => (string)crime.GetField(key,flags)!.GetRawConstantValue()!;
+string blackCrime = CrimeConstant("CrimeId"), genericCrime = CrimeConstant("GeneralCrimeId");
+var tapeType = Get("Tape");
+var contentType = Get("RecordingContent");
+var editType = Get("EditKind");
+var roleType = Get("TapeRole");
+var rentalType = Get("RentalMode");
+object FixtureTape(bool black, bool mosaic, string role, int level)
+{
+    var content = contentType.GetMethod("Read", flags)!.Invoke(null, new object[] {"theft", "", "",
+        Enum.Parse(editType,mosaic ? "Mosaic":"None"), black, false, 600, level, Enum.Parse(rentalType,"None"), false})!;
+    return tapeType.GetConstructors(flags).Single().Invoke(new object[] {Guid.NewGuid(),Enum.Parse(roleType,role),
+        3,Guid.NewGuid(),Guid.NewGuid(),Guid.Empty,Guid.Empty,content});
+}
+var hint = Get("BlackLampTip");
+bool Qualifies(int sales,double rep,bool told=false,bool sawSupplier=false) =>
+    (bool)hint.GetMethod("Qualified",flags)!.Invoke(null,new object[]{sales,rep,told,sawSupplier})!;
+bool CountsForHint(object tape,int price) =>
+    (bool)hint.GetMethod("Counts",flags)!.Invoke(null,new object[]{tape,price})!;
+Check(!Qualifies(2,10) && !Qualifies(3,9.99) && Qualifies(3,10) &&
+      !Qualifies(4,20,told:true) && !Qualifies(4,20,sawSupplier:true),
+    "Black Market tip requires three paid discs and ten reputation, and skips informed players");
+var rentalHintContent = contentType.GetMethod("Read", flags)!.Invoke(null, new object[] {"food", "", "",
+    Enum.Parse(editType,"None"), false, false, 250, 0, Enum.Parse(rentalType,"Standard"), false})!;
+var rentalHintTape = tapeType.GetConstructors(flags).Single().Invoke(new object[] {Guid.NewGuid(),Enum.Parse(roleType,"Finished"),
+    3,Guid.NewGuid(),Guid.NewGuid(),Guid.Empty,Guid.Empty,rentalHintContent});
+Check(CountsForHint(FixtureTape(false,false,"Finished",0),150) &&
+      !CountsForHint(FixtureTape(false,false,"Finished",0),0) &&
+      !CountsForHint(FixtureTape(false,false,"Raw",0),150) &&
+      !CountsForHint(FixtureTape(true,true,"Finished",1),150) &&
+      !CountsForHint(rentalHintTape,150),
+    "tip progress counts paid ordinary finished discs, not rentals, masters, freebies or masked black discs");
+string Classify(string code, object? tape) => (string)crime.GetMethod("ClassifyTape",flags)!.Invoke(null,new[]{code,tape})!;
+Check(Enumerable.Range(1,3).All(level => Classify(genericCrime,FixtureTape(true,false,"Finished",level)) == blackCrime),
+    "finished contraband Braindance at each native severity uses its own crime ID");
+Check(Classify(genericCrime,FixtureTape(true,true,"Finished",1)) == genericCrime &&
+      Classify(genericCrime,FixtureTape(false,false,"Finished",0)) == genericCrime &&
+      Classify(genericCrime,FixtureTape(true,false,"Raw",1)) == genericCrime &&
+      Classify(genericCrime,null) == genericCrime &&
+      Classify("FENCING",FixtureTape(true,false,"Finished",1)) == "FENCING",
+    "ordinary tapes, masked tapes, raw media, other goods and fencing do not get redirected");
+var sec = native.GetType("SecData",true)!;
+var harmonyAssembly = AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.Combine(dir,"0Harmony.dll"));
+var processor = harmonyAssembly.GetType("HarmonyLib.PatchProcessor",true)!;
+var getIL = processor.GetMethods(flags).Single(m=>m.Name=="GetOriginalInstructions" && m.GetParameters().Length==2 && m.GetParameters()[1].ParameterType==typeof(System.Reflection.Emit.ILGenerator));
+var original = sec.GetMethod("CheckSoldContraband",flags)!;
+var ins = getIL.Invoke(null,new object?[]{original,null})!;
+var patch = crime.GetNestedType("SaleCrimePatch",BindingFlags.NonPublic)!;
+var rewritten = ((System.Collections.IEnumerable)patch.GetMethod("Transpiler",flags)!.Invoke(null,new[]{ins})!).Cast<object>().ToList();
+var originalList = ((System.Collections.IEnumerable)ins).Cast<object>().ToList();
+var ci = harmonyAssembly.GetType("HarmonyLib.CodeInstruction",true)!;
+object? Operand(object node) => ci.GetField("operand")!.GetValue(node);
+var queueMethod = native.GetType("StoreClientManager",true)!.GetMethod("HandleNormalClient",flags)!;
+var nativeQueue = ((System.Collections.IEnumerable)getIL.Invoke(null,new object?[]{queueMethod,null})!).Cast<object>().ToList();
+var signQueueType = Get("BuybackSign");
+var queuePatch = signQueueType.GetNestedType("NormalInvitations",BindingFlags.NonPublic)!.GetMethod("Transpiler",flags)!;
+object QueueInstructions(IEnumerable<object> ops)
+{
+    var list = (System.Collections.IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(ci))!;
+    foreach (var op in ops) list.Add(op);
+    return list;
+}
+int QueueCall(List<object> ops, string method) => ops.FindIndex(op => Operand(op) is MethodInfo m && m.Name==method);
+List<object> PatchQueue(IEnumerable<object> ops) => ((System.Collections.IEnumerable)queuePatch.Invoke(null,
+    new[]{QueueInstructions(ops)})!).Cast<object>().ToList();
+bool HasBoundary() => (bool)signQueueType.GetProperty("HasNormalQueueBoundary",flags)!.GetValue(null)!;
+var withoutAnchor = nativeQueue.Where(op=>Operand(op) is not MethodInfo m || m.Name!="OnRuinedMachineSignRolled").ToList();
+Check(PatchQueue(withoutAnchor).SequenceEqual(withoutAnchor) && !HasBoundary(),
+    "unknown native generation layout retains end-of-day fallback");
+var patchedQueue = PatchQueue(nativeQueue);
+int lane = QueueCall(patchedQueue,"QueueAfterNativeSignGuests");
+Check(HasBoundary() && patchedQueue.Count == nativeQueue.Count+2 &&
+      lane == QueueCall(patchedQueue,"OnRuinedMachineSignRolled")+2 && lane < QueueCall(patchedQueue,"PickClient") &&
+      patchedQueue.Where((_,idx)=>idx!=lane && idx!=lane-1).SequenceEqual(nativeQueue),
+    "sign guests enqueue exactly once after native rolls, before generic guests, with native quotas and queue calls intact");
+var iCrime = rewritten.FindIndex(node => Equals(Operand(node),genericCrime));
+Check(rewritten.Count == originalList.Count + 5 && iCrime >= 0 &&
+      Operand(rewritten[iCrime+2]) is MethodInfo classifier && classifier.Name=="ClassifySale" &&
+      Operand(rewritten[iCrime+6]) is MethodInfo adjuster && adjuster.Name=="AdjustSaleEvidence" &&
+      Operand(rewritten[iCrime+7]) is MethodInfo commitCrime && commitCrime.Name=="CommitCrime",
+    "transpiler resolves crime type and adjusts only the native generic contraband record");
+int Evidence(string category,string faction,int amount) => (int)crime.GetMethod("AdjustEvidence",flags)!.Invoke(null,new object[]{category,faction,amount})!;
+var crimeMultiplier = sec.GetMethod("ApplyCrimeModifier",flags,null,new[]{typeof(string),typeof(int)},null)!;
+int VanillaEvidence(string faction,int value) => (int)crimeMultiplier.Invoke(Activator.CreateInstance(sec),new object[]{faction,value})!;
+const string marketFaction = "FACTION_BLACK_MARKET";
+Check(new[]{0,1,2,3,4,1001,2999,int.MaxValue}.All(v =>
+      Evidence(blackCrime,marketFaction,VanillaEvidence(marketFaction,v)) == v/4 &&
+      Evidence(genericCrime,marketFaction,VanillaEvidence(marketFaction,v)) == v/2),
+    "only black Braindance records one quarter through native Black Market scaling, with integer rounding");
+Check(new[]{"FACTION_TOURIST","FACTION_UPPER_LEVEL","FACTION_CARTEL","FACTION_REVOLUTION"}.All(f =>
+      Evidence(blackCrime,f,VanillaEvidence(f,1001)) == VanillaEvidence(f,1001)) &&
+      Evidence("FENCING",marketFaction,500)==500,
+    "tourists, hedonists, other faction rules, and fencing keep native evidence");
+var filter = crime.GetNestedType("ContrabandTotalPatch",BindingFlags.NonPublic)!.GetMethod("Prefix",flags)!;
+object[] isNew = {blackCrime,false}, isOriginal = {genericCrime,false};
+Check(!(bool)filter.Invoke(null,isNew)! && (bool)isNew[1] && (bool)filter.Invoke(null,isOriginal)!,
+    "new ID counts as contraband for native penalties, original categories are untouched");
+var data = Activator.CreateInstance(sec)!;
+var names = (List<string>)sec.GetField("crimeTypes",flags)!.GetValue(data)!;
+var amounts = (List<int>)sec.GetField("crimeAmount",flags)!.GetValue(data)!;
+var lifetime = (List<int>)sec.GetField("crimeAmountTotal",flags)!.GetValue(data)!;
+names.AddRange(new[]{genericCrime,blackCrime}); amounts.AddRange(new[]{125,350}); lifetime.AddRange(new[]{125,550});
+Check((int)sec.GetMethod("GetTotalTraffickingCrimes",flags)!.Invoke(data,null)! == 475 &&
+      (int)sec.GetMethod("GetTotalCrimeValue",flags)!.Invoke(data,null)! == 475 &&
+      (int)sec.GetMethod("GetCrimeIndex",flags)!.Invoke(data,new object[]{blackCrime})! == names.IndexOf(blackCrime) &&
+      (int)sec.GetMethod("GetCrimeCount",flags)!.Invoke(data,null)! == 2,
+    "native case data keeps separate categories and sums trafficking evidence correctly");
+sec.GetMethod("ResetCrime",flags)!.Invoke(data,null);
+Check(amounts.All(x=>x==0) && lifetime.TakeLast(2).SequenceEqual(new[]{125,550}),
+    "vanilla case reset clears active black braindance evidence but keeps lifetime totals");
+var label = CrimeConstant("LabelKey");
+var modOut = Path.GetDirectoryName(Path.GetFullPath(args[1]))!;
+Check(File.ReadLines(Path.Combine(modOut,"Localization","zh.csv")).Contains(label+",非法走私（黑超梦）") &&
+      File.ReadLines(Path.Combine(modOut,"Localization","en.csv")).Contains(label+",Illegal Trafficking (Black Braindance)"),
+    "new case name is present in both editable localization files");
+
+
+var wholesale = Get("BlackBuyerWholesale");
+var roll = wholesale.GetMethod("Roll",flags)!;
+int PickRate(Func<int,int,int> rng) => (int)roll.Invoke(null,new object[]{rng})!;
+Check(PickRate((min,max)=>min)==10 && PickRate((min,max)=>max)==20,
+    "black BD wholesale roll includes both approved endpoints");
+long Bulk(long value,int pct) => (long)wholesale.GetMethod("Discounted",flags)!.Invoke(null,new object[]{value,pct})!;
+var nativePercent = native.GetType("RNG",true)!.GetMethod("CalculatePercentageOff",flags)!;
+Check(Enumerable.Range(1,273).All(sum=>Enumerable.Range(10,11).All(percent=>Bulk(sum,percent) ==
+    (int)nativePercent.Invoke(null,new object[]{sum,-percent})!)),
+    "basket percent matches actual native whole-batch rounding");
+long[] parts = {103,217,931,1443};
+Check(Enumerable.Range(10,11).All(rate => {
+    long subtotal=0, paid=0;
+    foreach(long value in parts.Reverse()) { paid += Bulk(subtotal+value,rate)-Bulk(subtotal,rate); subtotal+=value; }
+    return paid==Bulk(parts.Sum(),rate);
+}), "checkout price allocation sums to the displayed one-time batch discount");
+var nego = native.GetType("NegociationUIManager",true)!;
+List<object> Rewritten(string patchClass,string target)
+{
+    var src = getIL.Invoke(null,new object?[]{nego.GetMethod(target,flags),null})!;
+    return ((System.Collections.IEnumerable)wholesale.GetNestedType(patchClass,BindingFlags.NonPublic)!
+        .GetMethod("Transpiler",flags)!.Invoke(null,new[]{src})!).Cast<object>().ToList();
+}
+bool CallsName(List<object> instructions,string name,Type owner) =>
+    instructions.Any(node=>Operand(node) is MethodInfo method && method.Name==name && method.DeclaringType==owner);
+var shown = Rewritten("TabletQuote","BuildBuying");
+var confirm = Rewritten("ConfirmQuote","GetMultiSellValue");
+var settled = Rewritten("NativeBatch","SellMultiple");
+Check(CallsName(shown,"SumNegociatedValue",nego) && CallsName(confirm,"SumNegociatedValue",nego) &&
+      CallsName(shown,"BatchTotal",wholesale) && CallsName(shown,"TotalLabel",wholesale) &&
+      CallsName(confirm,"BatchTotal",wholesale) && CallsName(settled,"CanSell",wholesale) &&
+      CallsName(settled,"Sell",wholesale),
+    "actual native negotiation total, budget check and bulk-only checkout all bind to the wholesale hooks");
+var forecast = Get("BuybackSign");
+var labelPrefix = forecast.GetNestedType("SupplierForecastLabel",BindingFlags.NonPublic)!.GetMethod("Prefix",flags)!;
+var signEnabled=forecast.GetField("enabled",flags)!;
+signEnabled.SetValue(null,true);
+try {
+    object[] unrelated = {"FOOD","untouched"};
+    Check((bool)labelPrefix.Invoke(null,unrelated)! && (string)unrelated[1]=="untouched",
+        "sign translation bypass never touches vanilla category strings");
+} finally { signEnabled.SetValue(null,false); }
+Check(File.ReadLines(Path.Combine(modOut,"Localization","zh.csv")).Contains("buyback_sign_forecast_type,超梦") &&
+      File.ReadLines(Path.Combine(modOut,"Localization","en.csv")).Contains("buyback_sign_forecast_type,Braindance"),
+    "both game languages have a seller forecast label");
+
+var smuggler = Get("BlackBraindanceSupplier").GetMethod("StockCount",flags)!;
+int StockCount(Func<int,int,int> rng) => (int)smuggler.Invoke(null,new object[]{rng})!;
+Check(StockCount((min,max)=>min)==2 && StockCount((min,max)=>max)==3,
+    "neon-smuggler delivery draws from 2 to 3 inclusive by default");
+var visitorType = native.GetType("StoreClient",true)!;
+var visitorId = visitorType.GetField("identifier",flags)!;
+var queue = (System.Collections.IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(visitorType))!;
+foreach(string id in new[]{"priority","braindance_expansion_black_supplier","pettyThief","citizen","thief"}) {
+    var guest = RuntimeHelpers.GetUninitializedObject(visitorType);
+    visitorId.SetValue(guest,id);
+    queue.Add(guest);
+}
+var moved = queue[1];
+var reorder = Get("BlackBraindanceSupplier").GetMethod("MoveToEndOfNormalQueue",flags)!;
+string[] ExpectedQueue() => queue.Cast<object>().Select(x=>(string)visitorId.GetValue(x)!).ToArray();
+var expected = new[]{"priority","pettyThief","citizen","thief","braindance_expansion_black_supplier"};
+reorder.Invoke(null,new object[]{queue});
+Check(ExpectedQueue().SequenceEqual(expected) && ReferenceEquals(queue[4],moved),
+    "same rolled smuggler moves behind normal customers while all other positions stay relative");
+reorder.Invoke(null,new object[]{queue});
+Check(ExpectedQueue().SequenceEqual(expected),"queue adjustment is idempotent");
+queue.RemoveAt(4);
+reorder.Invoke(null,new object[]{queue});
+Check(ExpectedQueue().SequenceEqual(expected.Take(4)),"no smuggler is added on days the native roll does not queue one");
+var dark = Get("DarkLampVisitCooldown");
+int Gap(string id) => (int)dark.GetMethod("MinimumGap",flags)!.Invoke(null,new object[]{id})!;
+bool Cooling(int last,int day,int gap) => (bool)dark.GetMethod("IsCoolingDown",flags)!.Invoke(null,new object[]{last,day,gap})!;
+Check(Gap("braindance_expansion_black_supplier")==4 && Cooling(10,13,4) && !Cooling(10,14,4),
+    "black-smuggler can return on day 14, not days 11–13 after visiting on day 10");
+var balanceType = Get("Balance");
+void Config(string? cfg) => balanceType.GetMethod("Load",flags)!.Invoke(null,new object?[]{cfg,null});
+Check(new[]{"foodThief","pettyThief","thief"}.All(id=>Gap(id)==0),
+    "vanilla dark lamp odds are unchanged without opt-in");
+Config("supply.dark_lamp_native_skip_days=1");
+Check(new[]{"foodThief","pettyThief","thief"}.All(id=>Gap(id)==2 && Cooling(10,11,Gap(id)) && !Cooling(10,12,Gap(id))),
+    "opted-in legacy dark-lamp visitors skip one whole day");
+Config(null);
+Check(Gap("braindance_expansion.black_buyer")==0 && Gap("ordinary")==0 &&
+      !Cooling(0,10,4) && !Cooling(12,10,4),
+    "unrelated visitors and old run data do not cause a cooldown");
+var report = Get("ReaderReport");
+string RentalKey(string mode) => (string)report.GetMethod("RentalKey",flags)!.Invoke(null,new[]{Enum.Parse(rentalType,mode)})!;
+Check(RentalKey("None")=="reader_rental_none" && RentalKey("Standard")=="reader_rental_standard" &&
+      RentalKey("Tracked")=="reader_rental_tracked", "reader uses actual rental metadata and distinguishes all three states");
+var observed = contentType.GetMethod("Read",flags)!.Invoke(null, new object[] {"food","known,high-fidelity","noise",
+    Enum.Parse(editType,"Dolby, PremiumEdit"),false,false,250,0,Enum.Parse(rentalType,"Tracked"),false})!;
+Func<string,string> identity = key => key;
+var observedTape=tapeType.GetConstructors(flags).Single().Invoke(new object[] {Guid.NewGuid(),Enum.Parse(roleType,"Finished"),
+    3,Guid.NewGuid(),Guid.NewGuid(),Guid.Empty,Guid.Empty,observed});
+Func<string,int,string> creditFormat = (_,delta) => delta.ToString("+0;-0;0")+" credits";
+var rows = (string[])report.GetMethod("DetailLines",flags)!.Invoke(null,new[]{observedTape,(object)identity,(object)creditFormat})!;
+Check(rows.Length==8 && rows[0]=="<b>reader_group_extra</b>" &&
+      rows[3]=="<b>reader_group_faults</b>" && rows[4].Contains("#E7A087") &&
+      rows[5]=="<b>reader_group_edits</b>" && rows[6].Contains("[edit_effect_Dolby]") &&
+      rows[7].Contains("[edit_effect_PremiumEdit]") && rows[7].Contains("(+200 credits)"),
+    "reader lists priced extras, faults and edits in separate ordered groups");
+var emptyRows = (string[])report.GetMethod("DetailLines",flags)!.Invoke(null,
+    new[]{FixtureTape(false,false,"Finished",0),(object)identity,(object)creditFormat})!;
+Check(emptyRows.Where((_,i)=>i%2==1).SequenceEqual(new[]{"reader_no_extra","reader_no_faults","reader_no_edits"}),
+    "all empty groups show dedicated user-facing text");
+Check(new[]{"zh.csv","en.csv"}.All(locale => new[]{"reader_no_extra","reader_no_faults","reader_no_edits","reader_no_details"}
+      .All(key=>File.ReadLines(Path.Combine(modOut,"Localization",locale)).Any(line=>line.StartsWith(key+"," ,StringComparison.Ordinal)))),
+    "both shipped languages contain every empty-reader key");
+var themeCatalog = Get("ConfirmedThemeCatalog");
+themeCatalog.GetMethod("ReadCatalog", flags)!.Invoke(null,
+    new object?[] {File.ReadAllText(Path.Combine(modOut,"Data","confirmed-primary-themes.json")),null});
+var classifiedRows = (string[])report.GetMethod("DetailLines",flags)!.Invoke(null,
+    new[]{observedTape,(object)identity,(object)creditFormat})!;
+Check(classifiedRows.Take(4).SequenceEqual(new[]{"<b>reader_group_classification</b>",
+      "<color=#BD9AF2>[tape_classification_life]</color>","<b>reader_group_primary</b>",classifiedRows[3]}) &&
+      classifiedRows[3].Contains("[primary_theme_food]"),
+    "reader classifies archived discs before showing the original theme");
+var readerPanel = Get("ReaderPanel");
+var appraiser = Get("RentalAppraiser");
+var scanMethod = appraiser.GetMethod("ShowScan",flags)!;
+bool NativeCalls(MethodInfo method, string name)
+{
+    var seq = ((System.Collections.IEnumerable)getIL.Invoke(null,new object?[]{method,null})!).Cast<object>();
+    return seq.Any(instruction=>Operand(instruction) is MethodInfo called && called.Name == name);
+}
+Check(NativeCalls(playerStore.GetMethod("OnItemBought",flags,null,new[]{holder,typeof(int)},null)!,"RemoveFeatureTemporaryBuying"),
+    "native purchase clears the delivery discount before resale");
+Check(!NativeCalls(scanMethod,"get_IsOpen") && NativeCalls(scanMethod,"Show") &&
+      NativeCalls(readerPanel.GetMethod("Show",flags)!,"SetDispute"),
+    "scan entry accepts rescans and refreshes current dispute target");
+var canMatch = appraiser.GetMethod("CanMatch", flags)!;
+var matchLabel = appraiser.GetMethod("MatchLabel", flags)!;
+var showReader = readerPanel.GetMethod("Show", flags)!;
+Check(NativeCalls(canMatch, "CanTarget") && NativeCalls(canMatch, "IsItemOwned") &&
+      NativeCalls(canMatch, "SellerMismatch") && NativeCalls(matchLabel, "CanMatch"),
+    "match shows only for a mismatched owned finished disc and revalidates at click time");
+Check(NativeCalls(matchLabel, "ApplySellerClaim") && !NativeCalls(matchLabel, "WriteTape") &&
+      !NativeCalls(matchLabel, "OnConfrontSuccess") && NativeCalls(matchLabel, "ShowScan") &&
+      NativeCalls(showReader, "SetMatch") && NativeCalls(showReader, "SetResult"),
+    "match changes only the sticker, refreshes the panel, and rescans replace the action and status");
+Check(new[]{"zh.csv","en.csv"}.All(locale => File.ReadLines(Path.Combine(modOut,"Localization",locale))
+      .Count(line=>line.StartsWith("reader_match_label,",StringComparison.Ordinal))==1),
+    "match button text exists once in each shipped language");
+var formatTrait = report.GetMethod("FormatTrait",flags)!;
+string Styled(string label, int delta) => (string)formatTrait.Invoke(null,new object[]{label,delta})!;
+Check(Styled("A",100)=="<color=#8FCC9A>[A]</color>" &&
+      Styled("B",-5)=="<color=#E7A087>[B]</color>" &&
+      Styled("<x>",0)=="<color=#9BAFC1>[‹x›]</color>",
+    "reader brackets and colors match positive, negative and neutral hover values, with safe labels");
+var readerAsset=File.ReadAllBytes(Path.Combine(modOut,"Textures","Paper","bd-content-reader-gui.png"));
+Check(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(readerAsset))==
+      "2863ABDFA10C3DF15DFFB4E8D304EB5B98D9031944DA263186DE25B9FC83C960", "exact latest user-supplied reader PNG");
+var signRules=Get("BuybackRules");
+Check((string)signRules.GetField("SpriteKey",flags)!.GetRawConstantValue()! == "braindance_sign_b_on" &&
+      (int)signRules.GetProperty("TrialSignBaseValue",flags)!.GetValue(null)! == 300 &&
+      Get("BuybackSign").GetNestedType("RefreshOnInventoryChange",BindingFlags.NonPublic) == null,
+    "ordinary sign uses only the static B lit sprite and has base value 300");
+Check(new[]{"a","b","c"}.All(variant=>new[]{"","_on"}.All(state=>
+  File.Exists(Path.Combine(modOut,"Textures","Items","braindance_sign_"+variant+state+".png")))),
+  "all six exact sign art slots are reserved in the package");
+var turbo = Get("EditorTurboCycle");
+var editorInstance = RuntimeHelpers.GetUninitializedObject(disc.GetType());
+holder.GetProperty("identifier",flags)!.SetValue(editorInstance,"braindance_editor");
+var otherMachine = RuntimeHelpers.GetUninitializedObject(disc.GetType());
+holder.GetProperty("identifier",flags)!.SetValue(otherMachine,"braindance_duplicator");
+var turboPrefix = turbo.GetMethod("Prefix",flags)!;
+var turboFinalize = turbo.GetMethod("Finalizer",flags)!;
+bool IsBoosting(object machine) => (bool)turbo.GetMethod("IsBoosting",flags)!.Invoke(null,new[]{machine})!;
+object?[] turboArgs = {editorInstance,null};
+turboPrefix.Invoke(null,turboArgs);
+Check(IsBoosting(editorInstance) && !IsBoosting(otherMachine),"native boost scope applies only to the targeted editor");
+object?[] nestedArgs = {otherMachine,null};
+turboPrefix.Invoke(null,nestedArgs);
+Check(!IsBoosting(editorInstance),"unrelated nested machine does not inherit editor boost");
+turboFinalize.Invoke(null,new[]{nestedArgs[1]});
+Check(IsBoosting(editorInstance),"nested call restores editor scope");
+turboFinalize.Invoke(null,new[]{turboArgs[1]});
+Check(!IsBoosting(editorInstance),"boost scope clears before overnight callback and future calls");
+var editorCycle = Get("OvernightEditor").GetMethod("Cycle",flags)!;
+Check(NativeCalls(editorCycle,"IsBoosting") && NativeCalls(editorCycle,"TryDrawCyclePower") &&
+      NativeCalls(editorCycle,"ContinueProgressTypeMachine"),"editor boost removes the daily gate but retains native target energy and progress path");
+var bodyDrop = Get("EditorBodyDrop");
+var slotMarker = native.GetType("SlotMarker",true)!;
+object MakeDropSlot(int count)
+{
+    var mark=Activator.CreateInstance(slotMarker)!;
+    slotMarker.GetField("numTransfer",flags)!.SetValue(mark,count);
+    return mark;
+}
+var firstDrop=MakeDropSlot(1);
+var fallbackDrop=MakeDropSlot(1);
+var refuseDrop=MakeDropSlot(0);
+Type makeDropDelegate=typeof(Func<>).MakeGenericType(slotMarker);
+Delegate Drop(Func<object?> f) {
+    var expr=System.Linq.Expressions.Expression.Convert(
+        System.Linq.Expressions.Expression.Invoke(System.Linq.Expressions.Expression.Constant(f)),slotMarker);
+    return System.Linq.Expressions.Expression.Lambda(makeDropDelegate,expr).Compile();
+}
+var choose=bodyDrop.GetMethod("Choose",flags)!;
+Check(ReferenceEquals(firstDrop, choose.Invoke(null,new object[]{Drop(()=>firstDrop),Drop(()=>throw new Exception("unneeded output probe"))})),
+    "body drop uses valid input first and does not inspect output");
+Check(ReferenceEquals(fallbackDrop,choose.Invoke(null,new object[]{Drop(()=>refuseDrop),Drop(()=>fallbackDrop)})) &&
+      choose.Invoke(null,new object[]{Drop(()=>null),Drop(()=>null)})==null,
+    "body drop uses output only after input refusal and returns null if both refuse");
+Check(NativeCalls(nego.Assembly.GetType("ItemMouseDragHandler",true)!.GetMethod("EndDrag",flags)!,"TryFindOneValidInventorySlot"),
+    "original drag release uses the exact body-slot resolver patched by the editor");
+ReviewChecks.Run(native,mod,dir,modOut,Check,args.Length==4 && args[2]=="--chips"?args[3]:null);
+Console.WriteLine($"PASS {count} release audit assertions");

@@ -76,7 +76,7 @@ wild_braindance_editing_group,ブレインダンス編集
 actor_delivery_front_full,ああ……忙しそうだね。邪魔はしないよ。また明日来る。
 actor_delivery_already_collected,いい取引だった。またよろしく。
 actor_delivery_later,ここじゃ置く場所がないね。また明日来るよ。
-editor_service_desc,引退した編集者が毎週木曜日に訪れ、ブレインダンス機器と繰り返し使える編集チップを販売する。
+editor_service_desc,"引退したブレインダンス編集者が毎週木曜日に訪れ、編集機と各種編集チップを販売する。"
 retired_editor_name,元ブレインダンス編集者
 retired_editor_greet,ワイルドから聞いたよ。ブレインダンス編集を始めたんだって？
 retired_editor_offer,編集に必要な道具なら持ってきたよ。欲しいものがあれば言ってくれ。
@@ -96,7 +96,9 @@ betterfeel_supplier,ベターフィールの配達員
 betterfeel_supply_hello,ベターフィールです。ご注文の品をお届けに上がりました。
 betterfeel_supply_offer,ご注文の品をご確認ください。
 tape_catalog_theme,メインテーマ：{0}
-editor_service_cash_desc,ブレインダンス編集機とノイズ除去チップを受け取る。\n翌日から元編集者が訪れ、以後は毎週木曜日に編集機、複製機、チップを販売する。ジャクソン博士の店にも両方の機器が並ぶことがある。
+editor_service_cash_desc,"上級ブレインダンス編集機材一式をすぐに入手する。翌日に引退した編集者が訪れ、それ以降は毎週木曜日に編集機と各種編集チップを販売する。（高度なブレインダンス編集を解放。）"
+copy_license_service_name,"ブレインダンス複製許可証"
+copy_license_service_desc,"ワイルドが人脈を利用して、ベターフィール・ブレインダンス社が厳格に管理する複製許可証を取得してくれる。これにより合法的にブレインダンスを複製できるようになる。ジャクソン博士と引退した編集者も複製機を販売するようになる。\n警告：無許可での複製は固く禁じられている。違反者はベターフィール・ブレインダンス社により法的措置の対象となる。"
 editor_need_cash,このサービスには現金で{0}クレジットが必要です。恩義では支払えません。
 actor_upper_service,上層区のブレインダンス俳優への紹介状
 actor_dark_service,ダークネットのブレインダンス俳優への紹介状
@@ -367,6 +369,9 @@ rental_fraud_visit,売ってくれたのは普通のディスクじゃない。�
 rental_customer_name,ブレインダンスの客
 rental_officer_name,保安官
 rental_customer_return,この前ここで借りたブレインダンス、返しに来たよ。
+rental_customer_return_batch,"前にここで借りたブレインダンスをまとめて返しに来たよ。"
+rental_security_return_batch,"追跡装置でこれらのブレインダンスを回収した。"
+rental_return_partial,"置ける分だけ置いておくよ。残りはまた今度持ってくる。"
 rental_security_return,盗難の届けを受け、発信器を頼りにこのブレインダンスを回収しました。
 rental_return_later,……置く場所がないみたいだね。また今度来るよ。
 rental_label_category,レンタル状態
@@ -856,3 +861,36 @@ buyback_sign_status_missed,ブレインダンス看板：本日の来訪者は�
 buyback_sign_status_queued,ブレインダンス看板：来訪者は順番待ちです
 buyback_sign_status_visited,ブレインダンス看板：本日の来訪者は来店済みです
 buyback_sign_status_inactive,ブレインダンス看板：現在は無効です
+edit_chip_owned_count,所持数：{0}
+natural_tape_seller_offer,"中古のブレインダンスを2本売りたいんだ。まだ状態はいいよ。両方引き取ってくれるなら、少し安くするよ。"
+copy_license_document_name,ブレインダンス複製許可証
+copy_license_document_desc,ベターフィール・ブレインダンス社が発行する許可証。所持者は合法的にブレインダンス作品を複製できる。
+sv_mia_inspection_hand_hint,"*手を差し出す* この手、いくらになるか見てもらえる？"
+
+market_request_selection_reward,"納品報酬：{0} クレジット"
+market_request_selection_count,"選択済み：{0} / {1} 枚"
+market_request_selection_hint,"ブレインダンスをクリックして選択。"
+market_request_selection_changed,"ディスクの状態または場所が変わりました。確認して選び直してください。"
+market_request_selection_empty,"条件に合うブレインダンスはありません。"
+market_request_selection_page,"{0} / {1} ページ"
+market_request_selection_cancel,"キャンセル"
+market_request_selection_confirm,"納品する"
+market_request_selection_delta,"{0:+0;-0;0} クレジット"
+market_request_selection_original,"オリジナル盤"
+market_request_selection_value,"価値：{0} クレジット"
+market_request_lower_title,"下層区の娯楽用調達"
+market_request_lower_requester,"休憩室の管理人"
+market_request_lower_desc,"休憩室のブレインダンスはみんな見飽きてしまった。みんなの要望に応えて、題材が[{0}]のものを{1}本注文したい。"
+market_request_lower_item,"題材が[{0}]のブレインダンス"
+market_request_upper_title,"上層区の個人コレクション"
+market_request_upper_requester,"上層区の収集家"
+market_request_upper_desc,"コレクションにまだ題材が[{0}]のブレインダンスがない。追加特性が{2}つ以上あるオリジナルを頼む。コピーは受け取らない。"
+market_request_upper_item,"[{0}]のブレインダンス（コピー不可、追加特性{1}つ以上）"
+market_request_club_title,"ブレインダンスクラブの買い付け"
+market_request_club_requester,"ブレインダンスクラブの上映担当"
+market_request_club_desc,"うちのクラブでは[{0}]ジャンルのブレインダンスが{1}枚足りない。在庫があったら、うちを優先してくれ。"
+market_request_club_item,"[{0}]ブレインダンス"
+market_request_black_title,"闇市場の個人依頼"
+market_request_black_requester,"匿名の買い手"
+market_request_black_desc,"買い手が[{0}]ジャンルの上物のブラック・ブレインダンスを{1}枚ご指名だ。見つけてくれたら、報酬は弾む。"
+market_request_black_item,"[{0}]ブラック・ブレインダンス（禁制品レベル{2}以上）"

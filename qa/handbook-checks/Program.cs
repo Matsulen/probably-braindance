@@ -29,6 +29,7 @@ void Reset(bool unlocked=true,int bits=7,bool special=false)
     ModHelper.Shop=special;
     ModHelper.Data=new(){{Delivered,bits}};
     ModHelper.Factory=ModHelper.Valid; ModHelper.PaperCalls=0;
+    ModHelper.CopyDocumentRegistered=false;
     ModHelper.CutterFactory=ModHelper.ValidCutter; ModHelper.CutterCalls=0;
     Rng.Calls.Clear(); Rng.First=Rng.Later=0;
     HiddenStashHelper.Parked.Clear();
@@ -36,6 +37,48 @@ void Reset(bool unlocked=true,int bits=7,bool special=false)
     BraindanceSpecialization.Enable(new ModLog());
     CashOnlyEditorService.Enable(new ModLog()); EditorCommerce.Enable(new ModLog());
     NativeSupplyStock.Enable(new ModLog());
+}
+
+// Count physical owned chips, not merchant stock or a programmable chip memory entry.
+{
+    Reset(); Reload();
+    var own = new GameItem(Denoise){Owned=true,unitCount=2};
+    var parked = new GameItem(Denoise){Owned=true};
+    var unpaid = new GameItem(Denoise){Owned=false};
+    var inUnpaidParent = new GameItem(Denoise){Owned=true,UnpaidParent=true};
+    Bag().Items.AddRange([own,unpaid,inUnpaidParent,new GameItem(EditorCommerceRules.ProgramId){Owned=true}]);
+    Counter().Items.Add(own); // Simulates overlapping inventory snapshots.
+    HiddenStashHelper.Parked.AddRange([own,parked]);
+    Check(OwnedEditChipCount.Current(Denoise)==3 && OwnedEditChipCount.Current(EditorCommerceRules.ProgramId)==1 && OwnedEditChipCount.Current(EditorCommerceRules.BiancaChipId)==0, "owned count covers stacks, parked copies, excludes unpaid and deduplicates");
+    Check(EditorCommerceRules.RegisteredChips.All(chip=>OwnedEditChipCount.IsEditChip(chip.Id)) && OwnedEditChipCount.IsEditChip(EditorCommerceRules.ProgramId) && !OwnedEditChipCount.IsEditChip(Book), "all edit chip IDs use ownership tooltip, no unrelated objects");
+    Bag().Items.Remove(own); Counter().Items.Remove(own); HiddenStashHelper.Parked.Remove(own);
+    Check(OwnedEditChipCount.Current(Denoise)==1,"owned count updates after moving or selling chips");
+}
+
+// BetterFeel card uses the native centered search on the outer counter, never a fallback elsewhere.
+{
+    Reset(false); Reload();
+    var shop=EmporiumEntry.Instance;
+    var card=new GameItem("braindance_expansion_betterfeel_card");
+    Check(SafeOwnedPlacement.TryPlaceOutside(shop,card) && ReferenceEquals(GraphUtils.LastCenteredGrid,shop.frontInvinvElement) && card.Owned && ReferenceEquals(card.parentInventory,shop.frontInvinvElement),"card uses native centered outer-counter placement");
+    shop.frontInvinvElement.Capacity=1;
+    var pending=new GameItem("braindance_expansion_betterfeel_card");
+    Check(!SafeOwnedPlacement.TryPlaceOutside(shop,pending) && pending.parentInventory==null && !pending.Destroyed,"full outer counter preserves retry and does not put card into private stock");
+}
+
+// Native business-permit artwork and centered delivery only once, including retry after a full counter.
+{
+    Reset(false); Reload(); ModHelper.CopyDocumentRegistered=true;
+    ModHelper.Purchase(Service); Counter().Capacity=Counter().Items.Count;
+    ModHelper.Purchase(CashOnlyEditorService.CopyLicenseId);
+    Check(!Counter().Items.Any(i=>i.identifier==CopyLicenseDocument.Id) && !Bag().Items.Any(i=>i.identifier==CopyLicenseDocument.Id), "full inner counter keeps copy license paper pending");
+    Counter().Capacity+=1; Reload(); Reload();
+    var doc=Counter().Items.Single(i=>i.identifier==CopyLicenseDocument.Id);
+    Check(doc.Owned && doc.GameType=="DOCUMENT" && doc.IsTag("DOCUMENT") && doc.IsTag("IMPORTANT_TAG") && doc.Sprite=="Items/items_misc:deed" && doc.unitBaseValue==0,"copy license document uses native permit art and tags");
+    Counter().Items.Remove(doc); Reload();
+    Check(!Counter().Items.Any(i=>i.identifier==CopyLicenseDocument.Id),"removing issued paper does not create another");
+    Reset(); ModHelper.CopyDocumentRegistered=true; Reload(); Reload();
+    Check(CashOnlyEditorService.CopyLicenseUnlocked && Counter().Items.Count(i=>i.identifier==CopyLicenseDocument.Id)==1,"legacy inherited license receives one physical document");
 }
 
 // Old shop kits and the editor service share one handbook entitlement.
@@ -99,11 +142,12 @@ foreach(var id in new[]{"braindance_duplicator",ExpansionMod.OvernightEditorId})
     Check(EditorCommerceRules.RetiredStock(n=>n-1).Count(p=>p.Id==id)==1 &&
           EditorCommerceRules.JacksonProducts.Any(p=>p.Id==id),id+" remains for sale through both merchants");
 var network=PlayerStore.Instance.networkUpgrade;
-Check(network.Count==4 && network[Service].cost==2000 && network[Service].prerequisite.Count==0 &&
-    network[Apprentice].cost==500 && network[Apprentice].prerequisite.Count==0 &&
-    network[ActorAppointments.UpperId].cost==800 && network[ActorAppointments.UpperId].prerequisite.SequenceEqual([Apprentice]) &&
-    network[ActorAppointments.DarkId].cost==1200 && network[ActorAppointments.DarkId].prerequisite.SequenceEqual([ActorAppointments.UpperId]),
+Check(network.Count==5 && network[Service].cost==650 && network[Service].prerequisite.Count==0 &&
+    network[Apprentice].cost==400 && network[Apprentice].prerequisite.Count==0 &&
+    network[ActorAppointments.UpperId].cost==500 && network[ActorAppointments.UpperId].prerequisite.SequenceEqual([Apprentice]) &&
+    network[ActorAppointments.DarkId].cost==800 && network[ActorAppointments.DarkId].prerequisite.SequenceEqual([ActorAppointments.UpperId]),
     "independent editor and apprentice to upper to dark progression");
+Check(network[CashOnlyEditorService.CopyLicenseId].cost==800 && network[CashOnlyEditorService.CopyLicenseId].prerequisite.SequenceEqual([Service]) && network[CashOnlyEditorService.CopyLicenseId].iconKey==CashOnlyEditorService.CopyLicenseIcon, "copy license price, prerequisite and artwork");
 Check(network[Apprentice].iconKey==ExpansionMod.Id+":bd-apprentice" &&
     network[Apprentice].descriptionProvider!()=="apprentice_service_cash_desc2","apprentice art and description bound");
 ModHelper.Purchase(Service);
@@ -113,7 +157,7 @@ Check(Bits()==2 && !HasReceivedCutter() && ModHelper.PaperCalls==0 &&
     "editor service gives the editor and denoise chip only");
 Reload(); ModHook.OnShutterOpenedLate!();
 Check(ModHelper.PaperCalls==0 && ModHelper.CutterCalls==0 && Counter().Items.Count==2 && Bits()==2 &&
-    !CashOnlyEditorService.ApprenticeUnlocked, "editor purchase and reload grant neither a handbook nor an apprentice kit");
+    !CashOnlyEditorService.CopyLicenseUnlocked && !CashOnlyEditorService.ApprenticeUnlocked, "editor purchase and reload grant neither a handbook nor an apprentice kit");
 ModHelper.Purchase(Apprentice); Reload();
 Check(Counter().Items.Count==9 && ModHelper.PaperCalls==1 && Bits()==6 &&
     Counter().Items.Count(i=>i.identifier==Book)==1,"a later apprenticeship grants its one handbook");
@@ -172,9 +216,9 @@ network[ActorAppointments.UpperId]=new(){cost=3500, prerequisite=[Service]};
 network[ActorAppointments.DarkId]=new(){cost=5000, prerequisite=[ActorAppointments.UpperId]};
 ModHelper.Data[CutterDelivered]=1;
 Reload(); Reload();
-Check(network[Service].cost==4500 && network[ActorAppointments.UpperId].cost==800 &&
-    network[ActorAppointments.DarkId].cost==1200 && network[ActorAppointments.UpperId].prerequisite.SequenceEqual([Apprentice]) &&
-    CashOnlyEditorService.ApprenticeUnlocked && !BraindanceSpecialization.KitStarted && Counter().Items.Count==0,
+Check(network[Service].cost==4500 && network[ActorAppointments.UpperId].cost==500 &&
+    network[ActorAppointments.DarkId].cost==800 && network[ActorAppointments.UpperId].prerequisite.SequenceEqual([Apprentice]) &&
+    CashOnlyEditorService.CopyLicenseUnlocked && CashOnlyEditorService.ApprenticeUnlocked && !BraindanceSpecialization.KitStarted && Counter().Items.Count==0,
     "legacy editor keeps actor access, only unpurchased upgrades change price");
 foreach(var flags in Enumerable.Range(0,8)) foreach(var cutterDone in new[]{false,true})
 {
@@ -244,11 +288,14 @@ var ordinary=typeof(NativeSupplyStock).GetNestedTypes(BindingFlags.NonPublic)
     .Single(t=>t.GetCustomAttribute<HarmonyPatch>()?.Targets(typeof(StoreClientList),"PlaceInventorInventory")==true)
     .GetMethod("Postfix",BindingFlags.Static|BindingFlags.NonPublic)!.CreateDelegate<Action<bool>>();
 void Doctor(int roll,bool unlocked=true,bool shopStart=false,bool owned=false,bool parked=false,
-    bool inStore=true,bool specialStock=false,bool tools=false)
+    bool inStore=true,bool specialStock=false,bool tools=false,bool copierOwned=false,bool copierParked=false,bool newEditor=false)
 {
     Reset(unlocked:unlocked,special:shopStart); Reload();
     var store=PlayerStore.Instance;
     if(inStore) store.currentClientInstance=new(){identifier="inventor"};
+    if(newEditor) { Reset(false); Reload(); store=PlayerStore.Instance; if(inStore) store.currentClientInstance=new(){identifier="inventor"}; ModHelper.Purchase(Service); }
+    if(copierOwned) Bag().Items.Add(new GameItem(ExpansionMod.MachineId){Owned=true});
+    if(copierParked) HiddenStashHelper.Parked.Add(new GameItem(ExpansionMod.MachineId){Owned=true});
     if(tools) Bag().Items.AddRange([new(RentalAppraiser.Id),new(BraindanceStorage.Id)]);
     if(owned) Bag().Items.Add(ModHelper.Valid());
     if(parked) HiddenStashHelper.Parked.Add(ModHelper.Valid());
@@ -265,8 +312,10 @@ void Doctor(int roll,bool unlocked=true,bool shopStart=false,bool owned=false,bo
     if(unlocked)
     {
         draws.Add(100);
-        expected.AddRange([Denoise,EditorCommerceRules.RentalId,EditorCommerceRules.RemoveRentalId]);
-        expected.AddRange(EditorCommerceRules.JacksonBatch(roll,n=>{draws.Add(n);return 0;}).Select(p=>p.Id).Except(expected).ToArray());
+        if(!newEditor && !copierOwned && !copierParked) expected.Add(ExpansionMod.MachineId);
+        expected.Add(Denoise);
+        expected.AddRange([EditorCommerceRules.RentalId,EditorCommerceRules.RemoveRentalId]);
+        expected.AddRange(EditorCommerceRules.JacksonBatch(roll,n=>{draws.Add(n);return 0;},!newEditor).Select(p=>p.Id).Except(expected).ToArray());
         draws.Add(100);
         expected.Add(EditorCommerceRules.ProgramId);
     }
@@ -294,6 +343,8 @@ Doctor(99,inStore:false); Doctor(9,inStore:false,parked:true); Doctor(0,inStore:
 Doctor(99,false,true,inStore:false); Doctor(99,false,false,inStore:false);
 Doctor(0,inStore:false,specialStock:true); Doctor(99,inStore:false,specialStock:true);
 Doctor(0,false,true,inStore:false,specialStock:true);
+Doctor(99,copierOwned:true); Doctor(99,copierParked:true); Doctor(0,copierOwned:true);
+Doctor(99,newEditor:true);
 Reset(); Reload(); ModHelper.Factory=()=>new GameItem(Book);
 ModHook.OnPlaceInventorInventoryItemLate!(new());
 ordinary(false);
@@ -320,6 +371,7 @@ Check(ModHelper.PaperCalls==2 && PlayerStore.Instance.Stock.Last()==Book,"later 
         Rng.First=roll; Rng.Later=later; Rng.Calls.Clear();
         store.Stock.Clear();
         var snapshot=owned.ToList();
+        snapshot.Add(new GameItem(ExpansionMod.MachineId){Owned=true});
         ModHook.OnPlaceInventorInventoryItemLate!(snapshot);
         ModHook.OnPlaceInventorInventoryItemLate!(snapshot);
         Check(store.Stock.Count(id=>id==EditorCommerceRules.AutoRoughCutChipId)==1,
@@ -352,12 +404,25 @@ Check(ModHelper.PaperCalls==2 && PlayerStore.Instance.Stock.Last()==Book,"later 
     Reset(); Reload();
     Check(Stock().SequenceEqual(essentials),"fresh save has no purchase history");
 }
-void Retired(bool products,bool book,bool lost=false,bool parked=false,bool cutter=true)
+// A successful previous visit or an acknowledged introduction suppresses only the opening greeting.
+{
+    Reset(); Reload();
+    var make=typeof(EditorCommerce).GetMethod("MakeRetired",BindingFlags.Static|BindingFlags.NonPublic)!;
+    StoreClient NewRetired()=>(StoreClient)make.Invoke(null,null)!;
+    var first=NewRetired();
+    Check(first.mainDialogue.Spoken.Contains("retired_editor_greet"),"retired editor first visit includes the introduction");
+    PlayerStore.Instance.currentClientInstance=first; first.mainDialogue.Start!();
+    Check(!NewRetired().mainDialogue.Spoken.Contains("retired_editor_greet"),"retired editor later visits omit introduction even before stock succeeds");
+    Reset(); Reload(); ModHelper.Data[Last]=3;
+    Check(!NewRetired().mainDialogue.Spoken.Contains("retired_editor_greet"),"old save with completed visit omits introduction");
+}
+void Retired(bool products,bool book,bool lost=false,bool parked=false,bool cutter=true, bool licensed=false)
 {
     Reset(false,0); Reload();
     var store=PlayerStore.Instance;
     ModHelper.Purchase(Apprentice);
     ModHelper.Purchase(Service);
+    if(licensed) ModHelper.Purchase(CashOnlyEditorService.CopyLicenseId);
     if(lost)
     {
         Counter().Items.RemoveAll(i=>i.identifier==Cutter);
@@ -374,7 +439,7 @@ void Retired(bool products,bool book,bool lost=false,bool parked=false,bool cutt
     Check(store.Attempts.Count==0 && client.clientIntent==StoreClient.ClientIntent.SELL,"one queued seller, no premature stock");
     store.currentClientInstance=client; store.AcceptProducts=products; store.AcceptBook=book; store.AcceptCutter=cutter;
     client.mainDialogue.Finish(); client.mainDialogue.Finish();
-    var goods=EditorCommerceRules.RetiredStock(_=>0).Append(BraindanceStorage.Listing).Select(p=>p.Id).ToList();
+    var goods=EditorCommerceRules.RetiredStock(_=>0,licensed).Append(BraindanceStorage.Listing).Select(p=>p.Id).ToList();
     if(lost && !parked) goods.Add(EditorCommerceRules.RoughCutChipId);
     var requests=goods.Append(Cutter).Append(Book);
     Check(store.Attempts.SequenceEqual(requests) && client.Introduced==1 &&
@@ -382,7 +447,7 @@ void Retired(bool products,bool book,bool lost=false,bool parked=false,bool cutt
         ModHelper.Data.GetValueOrDefault(Last,-1)==(products?StoreStation.Day:-1),
         $"retired offers one cutter before the book, replaces missing chips and preserves cooldown, lost={lost} parked={parked}");
 }
-Retired(true,true); Retired(false,true); Retired(true,false); Retired(false,false);
+Retired(true,true,licensed:true); Retired(true,true); Retired(false,true); Retired(true,false); Retired(false,false);
 Retired(true,true,lost:true); Retired(true,true,lost:true,parked:true);
 Retired(true,true,cutter:false); Retired(false,false,cutter:false);
 Console.WriteLine($"TOTAL {count} PASS");

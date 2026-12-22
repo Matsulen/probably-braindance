@@ -11,7 +11,9 @@ internal static class StreetOrderChecks
         check(pool.Length==12 && pool.Select(x=>x.Id).Distinct().Count()==pool.Length &&
             pool.All(t=>t.LegalOrdinary && ConfirmedThemeCatalog.Ordinary().All(r=>r.Id!=t.Id) &&
                 ConfirmedThemeCatalog.Black().All(r=>r.Id!=t.Id)),"dedicated topics only available by commission");
-        check(Enumerable.Range(0,100).Count(StreetOrder.IsCommission)==75,"conditional street/stock ratio 75/25");
+        check(Enumerable.Range(0,100).Count(r=>StreetOrder.IsCommission(r))==75,"conditional street/stock ratio 75/25");
+        foreach (var (day, chance) in new[]{(1,75),(14,75),(15,65),(39,65),(40,55),(74,55),(75,45),(178,45)})
+            check(Enumerable.Range(0,100).Count(r=>StreetOrder.IsCommission(r,day))==chance, "street commission taper day "+day);
         foreach (int slots in new[]{0,1,2,3})
         {
             int attempts=0;

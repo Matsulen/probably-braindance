@@ -15,6 +15,7 @@ namespace BraindanceExpansion
         {
             enabled = true;
             log = logger;
+            NaturalBraindanceSupply.Enable();
             ModHook.OnGameLoadedInit += Reset;
         }
 
@@ -22,6 +23,7 @@ namespace BraindanceExpansion
         {
             enabled = false;
             log = null;
+            NaturalBraindanceSupply.Disable();
             ModHook.OnGameLoadedInit -= Reset;
             Reset();
         }

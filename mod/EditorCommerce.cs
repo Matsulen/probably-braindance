@@ -10,6 +10,7 @@ namespace BraindanceExpansion
         internal const string ReferralId = CashOnlyEditorService.EditorId;
         private const string RetiredId = "braindance_expansion.retired_editor";
         private const string LastFulfilledDay = "editor_vendor_last_offer_day";
+        private const string GreetedKey = "editor_vendor_greeted_v1";
         private const string FirstDueDay = "editor_vendor_first_due_day_v1";
         private static readonly Func<StoreClient> RetiredFactory = MakeRetired;
         private static ModLog? log;
@@ -68,7 +69,10 @@ namespace BraindanceExpansion
                 Offer(store, EditorCommerceRules.AutoRoughCut);
                 if (!CashOnlyEditorService.EditorUnlocked) return;
                 int roll = UnityEngine.Random.Range(0, 100);
-                var batch = EditorCommerceRules.JacksonBatch(roll, n => UnityEngine.Random.Range(0, n));
+                bool licensed = CashOnlyEditorService.CopyLicenseUnlocked;
+                bool needsCopier = licensed && !owned.Exists(IsOwnedCopier) && !HiddenStashHelper.GetParkedItems().Exists(IsOwnedCopier);
+                var batch = EditorCommerceRules.JacksonBatch(roll, n => UnityEngine.Random.Range(0, n), licensed);
+                bool copierListed = needsCopier && Offer(store, EditorCommerceRules.Machines[0]);
                 int covered = CoveredBasics(owned);
                 foreach (var product in EditorCommerceRules.Essentials)
                     if ((covered & EditorCommerceRules.EssentialBit(product.Id)) == 0)
@@ -76,6 +80,7 @@ namespace BraindanceExpansion
                 // An essential already offered above still occupies its original random draw.
                 foreach (var listing in batch)
                 {
+                    if (copierListed && listing.Id == ExpansionMod.MachineId) continue;
                     int bit = EditorCommerceRules.EssentialBit(listing.Id);
                     if (bit == 0 || (covered & bit) != 0) Offer(store, listing);
                 }
@@ -84,6 +89,9 @@ namespace BraindanceExpansion
             }
             finally { placingJackson = false; }
         }
+
+        private static bool IsOwnedCopier(GameItem? item) => item != null &&
+            item.identifier == ExpansionMod.MachineId && GeneralHelper.IsItemEffectivelyOwned(item);
 
         private const string BoughtKey = "editor_basic_chips_bought_v1";
         private static int Bought => ModHelper.GetModDataInt(ExpansionMod.Id, BoughtKey, 0);
@@ -190,8 +198,19 @@ namespace BraindanceExpansion
             ModHelper.SetClientSource(client, ExpansionMod.Id);
             var offered = false;
             client.mainDialogue = new Dialogue();
-            client.mainDialogue.Append(client.displayName, ExpansionMod.L("retired_editor_greet"))
-                .NextDialogue().Append(client.displayName, ExpansionMod.L("retired_editor_offer"))
+            bool firstVisit = LastOfferDay() < 0 && ModHelper.GetModDataInt(ExpansionMod.Id, GreetedKey, 0) == 0;
+            var sales = client.mainDialogue;
+            if (firstVisit)
+            {
+                sales.Append(client.displayName, ExpansionMod.L("retired_editor_greet"));
+                sales.SetStartAction(() =>
+                {
+                    if (PlayerStore.HasInstance && ReferenceEquals(PlayerStore.Instance.currentClientInstance?.GetClientBlueprint(), client))
+                        ModHelper.SetModDataInt(ExpansionMod.Id, GreetedKey, 1);
+                });
+                sales = sales.NextDialogue();
+            }
+            sales.Append(client.displayName, ExpansionMod.L("retired_editor_offer"))
                 .SetEndAction(() =>
                 {
                     if (offered || !enabled || !CashOnlyEditorService.EditorUnlocked || !PlayerStore.HasInstance ||
@@ -201,8 +220,9 @@ namespace BraindanceExpansion
                     int day = StoreStation.GetDayCounter();
                     if (!EditorCommerceRules.CanOfferRetired(true, day, FirstVisitDue(), LastOfferDay())) return;
                     offered = true;
+                    ModHelper.SetModDataInt(ExpansionMod.Id, GreetedKey, 1);
                     bool fulfilled = false;
-                    foreach (var listing in EditorCommerceRules.RetiredStock(n => UnityEngine.Random.Range(0, n)).Append(BraindanceStorage.Listing))
+                    foreach (var listing in EditorCommerceRules.RetiredStock(n => UnityEngine.Random.Range(0, n), CashOnlyEditorService.CopyLicenseUnlocked).Append(BraindanceStorage.Listing))
                     {
                         if (Offer(store, listing) && !fulfilled)
                         {

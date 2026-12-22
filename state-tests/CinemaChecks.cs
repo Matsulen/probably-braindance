@@ -46,6 +46,8 @@ internal static class CinemaChecks
             parts[16]="unknown";
             check(Tape.Read(string.Join("|",parts))==null && Tape.Read(tape.Encode().Replace("|f|","|r|"))==null,
                 theme.Id+" malformed cinema recording rejected");
+            var forced=ConfirmedThemeCatalog.SignDisc(raw,theme,_=>0,forceOrdinary:true)!;
+            check(forced.Content.Release==null && BuybackRules.IsOrdinaryFinished(forced),theme.Id+" guaranteed ordinary disc even when cinema roll would succeed");
             var normal=ConfirmedThemeCatalog.SignDisc(raw,theme,n=>n==100?60:0)!;
             check(normal.Content.Release==null && normal.Encode().StartsWith("4|") &&
                 Tape.Edit(normal,EditKind.Rental,Guid.NewGuid())!=null,theme.Id+" ordinary stock retains editable v4");

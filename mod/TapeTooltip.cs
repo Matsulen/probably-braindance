@@ -7,7 +7,12 @@ namespace BraindanceExpansion
     {
         private static void AddTapeInfo(RichTextBuilder builder, GameItem item)
         {
-            if (ProgrammableEditChip.IsChip(item)) { ProgrammableEditChip.Tooltip(builder, item); return; }
+            if (OwnedEditChipCount.IsEditChip(item.identifier))
+            {
+                if (ProgrammableEditChip.IsChip(item)) ProgrammableEditChip.Tooltip(builder, item);
+                builder.AddLine(L("edit_chip_owned_count", OwnedEditChipCount.Current(item.identifier)), true, RenderHandler.ColorPalette.LightCyan);
+                return;
+            }
             if (item.identifier != MasterId && item.identifier != CarrierId) return;
             var tape = ReadTape(item);
             if (tape == null || tape.Role == TapeRole.Blank) return;

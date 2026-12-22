@@ -85,17 +85,18 @@ namespace BraindanceExpansion
 
         internal static bool JacksonRoll(int trialRoll) => trialRoll >= 0 && trialRoll < JacksonChance;
 
-        internal static EditorStockProduct[] JacksonBatch(int trialRoll, Func<int, int> choose)
+        internal static EditorStockProduct[] JacksonBatch(int trialRoll, Func<int, int> choose, bool copyLicensed = true)
         {
             if (!JacksonRoll(trialRoll)) return Array.Empty<EditorStockProduct>();
             var chipBatch = DrawNormalChips(2, choose);
             if (chipBatch.Length != 2 || trialRoll >= Balance.Int("stock.jackson_machine_chance", 5, 0, 100, "杰克逊额外设备同一次抽签的上限（%，仍受芯片库存概率限制）")) return chipBatch;
-            int device = choose(Machines.Count);
-            if (device < 0 || device >= Machines.Count) return Array.Empty<EditorStockProduct>();
-            return chipBatch.Concat(new[] { Machines[device] }).ToArray();
+            var machines = copyLicensed ? Machines : Machines.Where(p => p.Id != "braindance_duplicator").ToArray();
+            int device = choose(machines.Count);
+            if (device < 0 || device >= machines.Count) return Array.Empty<EditorStockProduct>();
+            return chipBatch.Concat(new[] { machines[device] }).ToArray();
         }
 
-        internal static EditorStockProduct[] RetiredStock(Func<int, int> choose)
+        internal static EditorStockProduct[] RetiredStock(Func<int, int> choose, bool copyLicensed = true)
         {
             // Like the retired gunsmith: a base assortment plus independent chances for extras.
             int guaranteed = Math.Min(NormalChips.Count, Balance.Int("stock.retired_editor_guaranteed_chips", 5, 0, 8,
@@ -118,7 +119,7 @@ namespace BraindanceExpansion
                 if (roll < 0 || roll >= 100) return Array.Empty<EditorStockProduct>();
                 if (roll < extraChance) chips.Add(chip);
             }
-            return Machines.Concat(chips).ToArray();
+            return Machines.Where(p => copyLicensed || p.Id != "braindance_duplicator").Concat(chips).ToArray();
         }
 
         private static EditorStockProduct[] DrawNormalChips(int count, Func<int, int> choose)

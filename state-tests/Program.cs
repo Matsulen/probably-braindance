@@ -390,6 +390,8 @@ Check(retiredStock.Length==9 && retiredStock.Count(p=>p.IsChip)==7 && retiredSto
 var baseRetiredStock = EditorCommerceRules.RetiredStock(n=>n-1);
 Check(baseRetiredStock.Count(p=>p.IsChip)==5 && baseRetiredStock.Count(p=>!p.IsChip)==2 &&
       baseRetiredStock.All(p=>!p.IsAdvertising), "retired editor always has five chips even if no extra rolls succeed");
+Check(Enumerable.Range(0,100).All(i=>EditorCommerceRules.JacksonBatch(i,_=>0,false).All(p=>p.Id!="braindance_duplicator")) && EditorCommerceRules.JacksonBatch(0,_=>0,true).Any(p=>p.Id=="braindance_duplicator"), "Jackson only offers copier to licensed saves");
+Check(EditorCommerceRules.RetiredStock(_=>0,false).All(p=>p.Id!="braindance_duplicator") && EditorCommerceRules.RetiredStock(_=>0,false).Any(p=>p.Id=="braindance_editor"), "retired stock gates only copier");
 int firstRetired = EditorCommerceRules.RetiredFirstDueOnUnlock(12, -1, -1);
 Check(firstRetired == 13 && !EditorCommerceRules.MayQueueRetired(true, 12, firstRetired, -1, false) &&
       EditorCommerceRules.MayQueueRetired(true, 13, firstRetired, -1, false) &&
@@ -468,8 +470,8 @@ Check(Enumerable.Range(0, 8).All(bits =>
       EditorServiceRules.PendingGifts(true, bits | 4, EditorPlan.LegacyCutter) == (StarterGift)(2 & ~bits)) &&
       EditorServiceRules.MarkDelivered(0, StarterGift.All, true) == 0,
       "book delivery preserves every legacy or unknown bit and cannot mark a combined grant");
-Check(EditorServiceRules.EditorIntroduction == 2000 && EditorServiceRules.ApprenticeIntroduction == 500 && EditorServiceRules.UpperIntroduction == 800 &&
-      EditorServiceRules.DarkIntroduction == 1200 && !EditorServiceRules.CanPay(799, 800) &&
+Check(EditorServiceRules.EditorIntroduction == 650 && EditorServiceRules.ApprenticeIntroduction == 400 && EditorServiceRules.UpperIntroduction == 500 &&
+      EditorServiceRules.DarkIntroduction == 800 && EditorServiceRules.CopyLicenseIntroduction == 800 && !EditorServiceRules.CanPay(799, 800) &&
       EditorServiceRules.CanPay(800, 800), "Wild services retain base prices; cash affordability is for bookings, not Wild unlocks");
 Check(EditorServiceRules.UpperInterval == 4 && EditorServiceRules.DarkInterval == 7 &&
       !EditorServiceRules.CanSchedule(5, 2, EditorServiceRules.UpperInterval, false) &&
@@ -675,6 +677,6 @@ Check(Balance.Int("conflict", 8, 0, 100, "test") == 8 &&
     Balance.Int("range", 9, 0, 100, "test") == 9 && cfgWarnings.Count == 3,
     "malformed, duplicate and out-of-range config entries are isolated");
 Balance.Load(null);
-Check(EditorCommerceRules.CopierPrice == 1200 && EditorServiceRules.EditorIntroduction == 2000 &&
+Check(EditorCommerceRules.CopierPrice == 1200 && EditorServiceRules.EditorIntroduction == 650 &&
     BetterFeelCheckout.IntroPairPrice == 360, "reset restores built-in defaults");
 Console.WriteLine($"Passed {count}/{count} checks.");

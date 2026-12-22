@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using Newtonsoft.Json;
 
 namespace BraindanceExpansion
@@ -16,10 +17,38 @@ namespace BraindanceExpansion
         private static int queuedDay = -1;
         private static ModLog? log;
         private static bool enabled, busy, warned;
+        private static ConditionalWeakTable<StoreClientInstance, RentalParty> parties =
+            new ConditionalWeakTable<StoreClientInstance, RentalParty>();
+
+        private sealed class RentalParty
+        {
+            internal string Id { get; } = Guid.NewGuid().ToString("N");
+            internal int Day { get; }
+            internal int Term { get; }
+            internal StoreClient Buyer { get; }
+
+            internal RentalParty(StoreClient buyer, int day, int term)
+            { Buyer = buyer; Day = day; Term = term; }
+        }
+
+        private static RentalParty? PartyFor(StoreClientInstance? visit, StoreClient buyer, int day, int term)
+        {
+            if (visit == null || !ReferenceEquals(visit.GetClientBlueprint(), buyer)) return null;
+            if (parties.TryGetValue(visit, out var party))
+            {
+                if (ReferenceEquals(party.Buyer, buyer) && party.Day == day) return party;
+                parties.Remove(visit);
+            }
+            party = new RentalParty(buyer, day, term);
+            parties.Add(visit, party);
+            return party;
+        }
 
         private sealed class Lease
         {
             public string Id { get; set; } = "";
+            // Legacy leases have no reliable renter identity and keep their original due date.
+            public string? ReturnGroup { get; set; }
             public string TapeState { get; set; } = "";
             public string NativeItem { get; set; } = "";
             public string NativeFeatures { get; set; } = "";
@@ -113,6 +142,7 @@ namespace BraindanceExpansion
         private static void Reset()
         {
             SaleBatch.Reset();
+            parties = new ConditionalWeakTable<StoreClientInstance, RentalParty>();
             queuedDay = -1; queued.Clear(); busy = warned = false;
         }
         private static void NewGame(string _) => Reset();
@@ -194,11 +224,14 @@ namespace BraindanceExpansion
                 try { features = RentalItemFeatures.Capture(soldItem); }
                 catch (Exception e) { log?.Warning("Rental persistent feature snapshot unavailable for this disc: " + e.GetType().Name); }
             }
+            // Keep the two RNG draws and per-disc default roll, even when reusing a term.
+            int term = UnityEngine.Random.Range(RentalRules.MinimumTerm, RentalRules.MaximumTerm + 1);
+            var party = PartyFor(PlayerStore.Instance.currentClientInstance, buyer, day, term);
             var plan = RentalRules.Create(day, priceBeforeRental, riskBaseValue, tape.Content.Rental == RentalMode.Tracked,
-                UnityEngine.Random.Range(RentalRules.MinimumTerm, RentalRules.MaximumTerm + 1), UnityEngine.Random.Range(0, 100));
+                party?.Term ?? term, UnityEngine.Random.Range(0, 100));
             var lease = new Lease {
                 Id = Guid.NewGuid().ToString("N"), TapeState = tape.Encode(), NativeItem = native, NativeFeatures = features, NativeId = soldItem?.uniqueId ?? 0,
-                Name = buyer.displayName ?? "", Sprite = sprite ?? "", Faction = buyer.clientFaction ?? "",
+                ReturnGroup = party?.Id, Name = buyer.displayName ?? "", Sprite = sprite ?? "", Faction = buyer.clientFaction ?? "",
                 Sold = day, Value = priceBeforeRental, Risk = riskBaseValue, Tracked = tape.Content.Rental == RentalMode.Tracked,
                 Term = plan.TermDays, Roll = plan.DefaultRoll, LockedDefault = plan.Defaults,
                 LockedGuaranteedDays = plan.GuaranteedDays, LockedDailyCharge = plan.DailyCharge, LockedTrackingDelay = plan.TrackingDelay
@@ -405,7 +438,33 @@ namespace BraindanceExpansion
             }
         }
 
-        private static void Generate(StoreClientManager manager)
+        private static string ReturnKey(Lease row, RentalVisit route)
+        {
+            // Route is part of the key: a police recovery must not merge with a renter's visit.
+            if (!Guid.TryParseExact(row.ReturnGroup, "N", out var group) || group == Guid.Empty)
+                return NativeVisitTracker.Key(NativeVisitTracker.RentalReturn, row.Id);
+            return NativeVisitTracker.Key(route == RentalVisit.Security
+                ? NativeVisitTracker.RentalSecurity : NativeVisitTracker.RentalReturn, group.ToString("N"));
+        }
+
+        private static Dictionary<string, List<Lease>> ReturnGroups(List<Lease> rows, int day)
+        {
+            var result = new Dictionary<string, List<Lease>>(StringComparer.Ordinal);
+            foreach (var row in rows)
+            {
+                if (row.Collected) continue;
+                var route = row.DueVisit(day);
+                if (!RentalRules.IsReturnVisit(route)) continue;
+                var key = ReturnKey(row, route);
+                if (!result.TryGetValue(key, out var group)) result.Add(key, group = new List<Lease>());
+                group.Add(row);
+            }
+            return result;
+        }
+
+        private static void Generate(StoreClientManager manager) => QueueDue(manager, MakeClient);
+
+        private static void QueueDue(StoreClientManager manager, Func<List<Lease>, int, StoreClient> createClient)
         {
             if (!Ready || busy || manager == null) return;
             var rows = Read();
@@ -417,30 +476,38 @@ namespace BraindanceExpansion
             var active = NativeVisitTracker.Pending(manager);
             List<GameItem>? owned = null;
             bool dirty = false;
-            foreach (var r in rows)
+            foreach (var pair in ReturnGroups(rows, day))
             {
-                if (r.Collected || !RentalRules.IsReturnVisit(r.DueVisit(day)) || queued.Contains(r.Id)) continue;
-                if (r.Placed)
+                var key = pair.Key;
+                if (queued.Contains(key) || active.Contains(key)) continue;
+                var copies = new List<Lease>();
+                foreach (var row in pair.Value)
                 {
-                    owned ??= shop.GetAllOwnedItems(false, true);
-                    var seen = Present(owned, Tape.Read(r.TapeState)!.Instance);
-                    if (seen != null)
+                    if (row.Placed)
                     {
-                        if (!OnFront(shop, seen)) { r.Collected = true; dirty = true; }
-                        continue;
+                        owned ??= shop.GetAllOwnedItems(false, true);
+                        var seen = Present(owned, Tape.Read(row.TapeState)!.Instance);
+                        if (seen != null)
+                        {
+                            if (!OnFront(shop, seen)) { row.Collected = true; dirty = true; }
+                            continue;
+                        }
                     }
+                    copies.Add(row);
                 }
-                string key = NativeVisitTracker.Key(NativeVisitTracker.RentalReturn, r.Id);
-                if (active.Contains(key)) continue;
-                if (NativeVisitTracker.TryQueue(manager, MakeClient(r, day), key)) queued.Add(r.Id);
+                if (copies.Count != 0 && NativeVisitTracker.TryQueue(manager, createClient(copies, day), key))
+                    queued.Add(key);
             }
             if (dirty) { Prune(rows, day); Write(rows); }
         }
 
-        private static StoreClient MakeClient(Lease r, int day)
+        private static StoreClient MakeClient(List<Lease> copies, int day)
         {
-            string id = r.Id;
-            bool police = r.DueVisit(day) == RentalVisit.Security;
+            var r = copies[0];
+            var route = r.DueVisit(day);
+            bool police = route == RentalVisit.Security;
+            bool grouped = Guid.TryParseExact(r.ReturnGroup, "N", out var group) && group != Guid.Empty;
+            string[] ids = copies.Select(row => row.Id).ToArray();
             string name = police ? ExpansionMod.L("rental_officer_name") :
                 !string.IsNullOrEmpty(r.Name) ? r.Name : ExpansionMod.L("rental_customer_name");
             var client = new StoreClient {
@@ -450,9 +517,17 @@ namespace BraindanceExpansion
             };
             client.clientIntent = StoreClient.ClientIntent.DIALOGUE;
             ModHelper.SetClientSource(client, ExpansionMod.Id);
-            var greeting = ExpansionMod.L(police ? "rental_security_return" : "rental_customer_return");
+            var greeting = ids.Length > 1
+                ? ExpansionMod.L(police ? "rental_security_return_batch" : "rental_customer_return_batch")
+                : ExpansionMod.L(police ? "rental_security_return" : "rental_customer_return");
             var first = new Dialogue();
-            first.ResolveOnStart(name, greeting, () => Deliver(id, client) ? greeting : ExpansionMod.L("rental_return_later"),
+            string ReturnDialogue()
+            {
+                int delivered = Deliver(ids, route, grouped, client, Restore, PlaceReturn);
+                return delivered == ids.Length ? greeting : delivered > 0
+                    ? ExpansionMod.L("rental_return_partial") : ExpansionMod.L("rental_return_later");
+            }
+            first.ResolveOnStart(name, greeting, ReturnDialogue,
                 last => last.SetEndAction(() =>
                 {
                     if (Current(client)) PlayerStore.Instance.DismissCurrentClient(callNextWhenPossible: false);
@@ -507,25 +582,50 @@ namespace BraindanceExpansion
             catch { if (item != null && item.parentInventory == null) item.Destroy(); throw; }
         }
 
-        private static bool Deliver(string id, StoreClient client)
+        private static bool PlaceReturn(EmporiumEntry shop, GameItem item, bool grouped) =>
+            SafeOwnedPlacement.TryPlaceOutside(shop, item) || (grouped && SafeOwnedPlacement.TryPlace(shop, item));
+
+        private static int Deliver(string[] ids, RentalVisit route, bool grouped, StoreClient client,
+            Func<Lease, Tape, GameItem?> restore, Func<EmporiumEntry, GameItem, bool, bool> place)
         {
-            if (!Current(client) || busy) return false;
+            if (!Current(client) || busy) return 0;
             busy = true;
-            GameItem? item = null;
             try
             {
                 var rows = Read();
-                var r = rows?.Find(row => row.Id == id);
                 var shop = EmporiumEntry.Instance;
-                if (rows == null || r == null || shop == null || r.Collected ||
-                    !RentalRules.IsReturnVisit(r.DueVisit(StoreStation.GetDayCounter()))) return false;
+                if (rows == null || shop == null) return 0;
+                var owned = shop.GetAllOwnedItems(false, true);
+                int day = StoreStation.GetDayCounter();
+                int returned = 0;
+                foreach (var id in ids)
+                {
+                    if (!Current(client)) break;
+                    var row = rows.Find(lease => lease.Id == id);
+                    if (row != null && (row.Collected || (row.DueVisit(day) == route &&
+                        DeliverOne(id, rows, row, shop, owned, grouped, restore, place))))
+                        returned++;
+                }
+                return returned;
+            }
+            catch (Exception e) { log?.Warning("Rental batch return deferred: " + e.GetType().Name); return 0; }
+            finally { busy = false; }
+        }
+
+        private static bool DeliverOne(string id, List<Lease> rows, Lease r, EmporiumEntry shop,
+            List<GameItem> owned, bool grouped, Func<Lease, Tape, GameItem?> restore,
+            Func<EmporiumEntry, GameItem, bool, bool> place)
+        {
+            GameItem? item = null;
+            try
+            {
                 var tape = Tape.Read(r.TapeState)!;
-                var seen = Present(shop.GetAllOwnedItems(false, true), tape.Instance);
+                var seen = Present(owned, tape.Instance);
                 if (seen != null)
                 {
                     r.Placed = true; r.Collected = !OnFront(shop, seen); Write(rows); return true;
                 }
-                item = Restore(r, tape);
+                item = restore(r, tape);
                 if (item == null) return false;
                 var store = PlayerStore.Instance; var run = store.runID;
                 var returnedItem = item;
@@ -547,12 +647,16 @@ namespace BraindanceExpansion
                     returnedItem.onSlotAddItemFunc -= OnMoved;
                 }
                 item.onSlotAddItemFunc += OnMoved;
-                if (!SafeOwnedPlacement.TryPlaceOutside(shop, item)) return false;
-                r.Placed = true; Write(rows);
+                if (!place(shop, item, grouped)) return false;
+                r.Placed = true;
+                r.Collected = SafeOwnedPlacement.InSavedCustody(shop, item);
+                if (r.Collected) item.onSlotAddItemFunc -= OnMoved;
+                owned.Add(item);
+                Write(rows); // Preserve each successfully placed disc even if a later disc does not fit.
                 return true;
             }
             catch (Exception e) { log?.Warning("Rental return deferred for " + id + ": " + e.GetType().Name); return false; }
-            finally { try { if (item != null && item.parentInventory == null) item.Destroy(); } finally { busy = false; } }
+            finally { if (item != null && item.parentInventory == null) item.Destroy(); }
         }
     }
 }

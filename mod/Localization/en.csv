@@ -152,7 +152,7 @@ actor_delivery_already_collected,Pleasure doing business.
 # 演员回访交付时发现柜台满了的台词
 actor_delivery_later,There’s barely any room here. I’ll come back tomorrow.
 # 超梦编辑师服务简介：退休编辑师到访与出售设备
-editor_service_desc,The retired editor visits on in-game Thursdays with braindance machines and reusable edit chips.
+editor_service_desc,"A retired braindance editor visits every Thursday to sell editors and edit chips."
 # 王尔德服务解锁后的退休编辑师名称
 retired_editor_name,Retired Braindance Editor
 # 退休编辑师的来店问候
@@ -195,7 +195,9 @@ betterfeel_supply_offer,Please check your order.
 tape_catalog_theme,Primary theme: {0}
 
 # 王尔德超梦服务详情：领取编辑器和降噪芯片，退休编辑师回访；保留 \n 分页／分段
-editor_service_cash_desc,"Receive a Braindance Editor and a Denoise Chip.\nThe retired editor visits the next day and every Thursday thereafter with editors, duplicators and chips. Dr. Jackson occasionally stocks both machines."
+editor_service_cash_desc,"Immediately receive a set of advanced braindance editing equipment. A retired braindance editor will visit the next day and every Thursday thereafter to sell editors and edit chips. (Unlocks advanced braindance editing.)"
+copy_license_service_name,"Braindance Duplication License"
+copy_license_service_desc,"Wild will pull some strings to secure a braindance duplication license tightly regulated by BetterFeel Braindance Ltd., allowing you to legally duplicate braindances. Dr. Jackson and the retired braindance editor will also start selling braindance duplicators.\nWarning: Duplication without a license is strictly prohibited. BetterFeel Braindance Ltd. will pursue legal action against violators."
 # 超梦服务付款限制；{0} 所需现金
 editor_need_cash,This service requires {0} credits in cash. Favors cannot pay for it.
 
@@ -659,6 +661,9 @@ rental_customer_name,Braindance Customer
 rental_officer_name,Security officer
 # 租客正常归还成品时的对白
 rental_customer_return,Here's the braindance I rented from you last time.
+rental_customer_return_batch,"Here are the braindances I rented from you."
+rental_security_return_batch,"We located these braindances through their trackers."
+rental_return_partial,"I'll leave what fits here and bring the rest back another day."
 # 治安部用追踪器找回普通出租盘后归还时的对白
 rental_security_return,After receiving the theft report, we used the tracker to recover this braindance.
 # 出租盘无法摆放时的延期归还对白
@@ -1148,3 +1153,36 @@ buyback_sign_status_missed,Braindance sign: No visitor selected today
 buyback_sign_status_queued,Braindance sign: Visitor queued
 buyback_sign_status_visited,Braindance sign: Visitor already arrived today
 buyback_sign_status_inactive,Braindance sign: Inactive
+edit_chip_owned_count,Owned: {0}
+natural_tape_seller_offer,"I've got two used braindances to sell. They're still in pretty good shape. Take both and I'll knock a bit off."
+copy_license_document_name,Braindance Duplication License
+copy_license_document_desc,A license issued by BetterFeel Braindance Ltd. allowing the holder to legally duplicate braindance recordings.
+sv_mia_inspection_hand_hint,"*Holds out her hand* Could you tell me how much this hand is worth?"
+
+market_request_selection_reward,"Delivery reward: {0} credits"
+market_request_selection_count,"Selected {0} / {1}"
+market_request_selection_hint,"Click a braindance to select it."
+market_request_selection_changed,"Some discs moved or changed. Check your selection and try again."
+market_request_selection_empty,"No matching braindance discs."
+market_request_selection_page,"Page {0} / {1}"
+market_request_selection_cancel,"Cancel"
+market_request_selection_confirm,"Confirm delivery"
+market_request_selection_delta,"{0:+0;-0;0} credits"
+market_request_selection_original,"Original disc"
+market_request_selection_value,"Value: {0} credits"
+market_request_lower_title,"Lower District Entertainment"
+market_request_lower_requester,"Break room attendant"
+market_request_lower_desc,"Everyone's sick of the braindances in the break room. By popular demand, we'd like to order {1} braindances about [{0}]."
+market_request_lower_item,"braindances about [{0}]"
+market_request_upper_title,"Upper District Private Collection"
+market_request_upper_requester,"Upper District collector"
+market_request_upper_desc,"I'm still missing a braindance about [{0}] from my collection. I want an original with at least {2} additional traits. I don't take copies."
+market_request_upper_item,"[{0}] braindances (no copies, at least {1} additional traits)"
+market_request_club_title,"Braindance Club Procurement"
+market_request_club_requester,"Braindance club programmer"
+market_request_club_desc,"Our club is still short {1} braindances in the [{0}] category. If you have any in stock, give us first dibs."
+market_request_club_item,"[{0}] braindances"
+market_request_black_title,"Private Black Market Order"
+market_request_black_requester,"Anonymous buyer"
+market_request_black_desc,"Our buyer asked for {1} high-grade black braindances in the [{0}] category. Find what they want and you'll be well paid."
+market_request_black_item,"[{0}] black braindances (contraband grade {2} or higher)"

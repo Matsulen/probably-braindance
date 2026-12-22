@@ -41,10 +41,10 @@ namespace BraindanceExpansion
             return pool.ToArray();
         }
         internal static PrimaryDefinition[] Black() => themes.Values.Where(row => row.IsBlack).ToArray();
-        internal static Tape? SignDisc(Tape raw, PrimaryDefinition theme, Func<int, int> roll)
+        internal static Tape? SignDisc(Tape raw, PrimaryDefinition theme, Func<int, int> roll, bool forceOrdinary = false)
         {
             if (raw.Role != TapeRole.Raw || !theme.LegalOrdinary || upperExclusive.ContainsKey(theme.Id)) return null;
-            var film = CinemaRelease.SignOffersFilm(roll(100)) ? CinemaRelease.ForTheme(theme.Id) : null;
+            var film = !forceOrdinary && CinemaRelease.SignOffersFilm(roll(100)) ? CinemaRelease.ForTheme(theme.Id) : null;
             var traits = film?.Traits ?? SupplyBalance.RollTraits(FinishedSupplier.BuybackSign, roll);
             var disc = theme.CreateLegalFinished(raw.Instance, Guid.NewGuid(), raw.Complexity,
                 theme.SampleBase(roll(theme.SamplingCount)), traits);

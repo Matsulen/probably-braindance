@@ -49,6 +49,7 @@ namespace BraindanceExpansion
             NativeSupplyStock.Enable(log);
             BetterFeelSupply.Enable(log);
             BraindanceBuyers.Enable(log);
+            BraindanceMarketRequests.Enable(log);
             BiancaRewards.Enable();
             BiancaStory.Enable(log);
             CinemaCollectionScanner.Enable();
@@ -186,6 +187,7 @@ namespace BraindanceExpansion
             BiancaStory.Disable();
             BiancaRewards.Disable();
             BraindanceBuyers.Disable();
+            BraindanceMarketRequests.Disable();
             NativeSaveCompatibility.Detach();
             BraindanceStorageLoad.Log = null;
             BetterFeelSupply.Disable();
@@ -206,6 +208,7 @@ namespace BraindanceExpansion
         private static void Register(ModItemDirectory dir)
         {
             BraindanceMachineManual.Register(dir);
+            dir.Add(CopyLicenseDocument.Id, CopyLicenseDocument.Create);
             dir.Add(MasterId, () => CreateTape(MasterId, Tape.Raw(Guid.NewGuid(), TrialTuning.StarterComplexity)));
             dir.Add(CarrierId, () => CreateTape(CarrierId, Tape.Blank(Guid.NewGuid())));
             dir.Add(MachineId, Duplicator.Create);

@@ -310,4 +310,226 @@ void CheckJointComplaints()
     Call(ads,"Disable");
 }
 CheckJointComplaints();
+void CheckGroupedReturns()
+{
+    Call(leases,"Enable",(object?)null);
+    try
+    {
+        var renter = Empty("StoreClient");
+        var identical = Empty("StoreClient");
+        foreach (var who in new[]{renter,identical})
+        {
+            Field(who,"displayName","Customer");
+            Field(who,"spriteName","maleScav2");
+            Field(who,"clientFaction",Game("StoreClient").GetField("FACTION_LOWER",f)!.GetValue(null));
+        }
+        var firstVisit = Empty("StoreClientInstance");
+        var nextVisit = Empty("StoreClientInstance");
+        var repeatBlueprint = Empty("StoreClientInstance");
+        Field(firstVisit,"storeClient",renter);
+        Field(nextVisit,"storeClient",identical);
+        Field(repeatBlueprint,"storeClient",renter);
+        object Party(object client,object visit,int term) => Call(leases,"PartyFor",visit,client,15,term)!;
+        object? Prop(object x,string key) => x.GetType().GetProperty(key,f)!.GetValue(x);
+        var first = Party(renter,firstVisit,2);
+        Check(ReferenceEquals(first,Party(renter,firstVisit,7)) && (int)Prop(first,"Term")! == 2,
+            "rentals to one current visitor reuse the first term across separate checkout clicks");
+        var other = Party(identical,nextVisit,2);
+        Check(!Equals(Prop(first,"Id"),Prop(other,"Id")) &&
+            !Equals(Prop(first,"Id"),Prop(Party(renter,repeatBlueprint,2),"Id")) &&
+            Call(leases,"PartyFor",firstVisit,identical,15,2)==null,
+            "the same display name, portrait, faction or even a reused blueprint do not identify a visit");
+
+        var state = (string)tapeType.GetMethod("Encode",f)!.Invoke(standard,null)!;
+        string physical = ((Guid)Prop(standard,"Instance")!).ToString("N");
+        string NewId() => Guid.NewGuid().ToString("N");
+        var trackedTape = Call(tapeType,"Edit",finished,Enum.Parse(Mod("EditKind"),"TrackedRental"),Guid.NewGuid());
+        string trackedState = trackedTape == null ? "" : (string)tapeType.GetMethod("Encode",f)!.Invoke(trackedTape,null)!;
+        string trackedPhysical = trackedTape == null ? "" : ((Guid)Prop(trackedTape,"Instance")!).ToString("N");
+        object Row(string? group, int term=2, bool placed=false, bool collected=false, bool tracked=false) => new {
+            Id=NewId(), ReturnGroup=group,
+            TapeState=tracked ? trackedState.Replace(trackedPhysical,NewId()) : state.Replace(physical,NewId()),
+            Value=100, Risk=tracked ? 900:100, Sold=15, Term=term, Roll=tracked ? 10:88, Placed=placed, Collected=collected,
+            Name="Customer", Sprite="maleScav2", Faction=(string)Game("StoreClient").GetField("FACTION_LOWER",f)!.GetValue(null)!,
+            Tracked=tracked, LockedDefault=tracked
+        };
+        var firstId=(string)Prop(first,"Id")!;
+        var otherId=(string)Prop(other,"Id")!;
+        const string prefix="braindance_expansion.rental_return.";
+        var saved = new[]{Row(firstId),Row(firstId),Row(firstId),Row(firstId),Row(otherId),Row(null),Row(null,term:4)};
+        Set(leaseKey,JsonSerializer.Serialize(saved));
+        System.Collections.IDictionary Groups(int day) =>
+            (System.Collections.IDictionary)Call(leases,"ReturnGroups",Call(leases,"Read"),day)!;
+        int Count(System.Collections.IDictionary groups,string key) => ((System.Collections.IList)groups[key]!).Count;
+        Check(Groups(16).Count==0, "shared renter returns do not appear early");
+        var groups=Groups(17);
+        Check(groups.Count==3 && Count(groups,prefix+firstId)==4 && Count(groups,prefix+otherId)==1,
+            "four same-visit leases generate one logical return alongside independent lookalike and legacy returns");
+        var onDue=(System.Collections.IList)groups[prefix+firstId]!;
+        Check(onDue.Cast<object>().All(x=>(int)Prop(Prop(x,"Plan")!,"TermDays")! == 2),
+            "the saved group UUID maps to unchanged individual rent plans");
+        Check(Groups(19).Count==4 && Groups(19).Values.Cast<System.Collections.IList>().Count(x=>x.Count==1)==3,
+            "older saves keep their own timing and never merge lookalike tenants");
+
+        var manager=Activator.CreateInstance(Game("StoreClientManager"))!;
+        Field(store,"storeClientManager",manager);
+        Field(station,"dayCounter",17);
+        var listType=groups[prefix+firstId]!.GetType();
+        var make=new HeadlessClientFactory(Game("StoreClient"),renter,f);
+        var factoryMethod=typeof(HeadlessClientFactory).GetMethod(nameof(HeadlessClientFactory.Create))!
+            .MakeGenericMethod(listType,Game("StoreClient"));
+        var factory=factoryMethod.CreateDelegate(typeof(Func<,,>).MakeGenericType(listType,typeof(int),Game("StoreClient")),make);
+        void Generate()=>Call(leases,"QueueDue",manager,factory);
+        var queue=(System.Collections.IList)Game("StoreClientManager").GetMethod("GetClientStack",f)!.Invoke(manager,null)!;
+        var unity=Game("EmporiumEntry");
+        while(unity.FullName!="UnityEngine.Object") unity=unity.BaseType!;
+        var pointer=unity.GetField("m_CachedPtr",f)!;
+        pointer.SetValue(shop,(IntPtr)1);
+        try { Generate(); Generate(); }
+        finally { pointer.SetValue(shop,IntPtr.Zero); }
+        Check(queue.Count == 3 && make.Sizes.SequenceEqual(new[]{4,1,1}),"repeated native visitor generation queues one customer per due group");
+        var tracker = (System.Collections.IEnumerable)Call(Mod("NativeVisitTracker"),"Pending",manager)!;
+        Check(tracker.Cast<string>().Count(x=>x==prefix+firstId)==1,"native pending tracker uses the saved group ID exactly once");
+
+        var target=queue[0]!;
+        var returnVisit=Empty("StoreClientInstance");
+        Field(returnVisit,"storeClient",target);
+        Field(store,"currentClientInstance",returnVisit);
+        var outer=Empty("GameGridInventory");
+        var inside=Empty("GameGridInventory");
+        System.Collections.IList InitGrid(object grid)
+        {
+            var list=(System.Collections.IList)Activator.CreateInstance(Game("GameGridInventory").GetField("items",f)!.FieldType)!;
+            Field(grid,"items",list);
+            return list;
+        }
+        var outsideList=InitGrid(outer);
+        var insideList=InitGrid(inside);
+        Field(shop,"<frontInvinvElement>k__BackingField",outer);
+        Field(shop,"<backInvinvElement>k__BackingField",inside);
+        var simulation=new HeadlessReturn(Game("GameItemElement"),Game("GameItem"),Game("TagSystem"),Game("TagState"),outer,inside,outsideList,insideList,f);
+        var leaseType=listType.GetGenericArguments()[0];
+        var restoreMethod=typeof(HeadlessReturn).GetMethod(nameof(HeadlessReturn.Restore))!.MakeGenericMethod(leaseType,tapeType,Game("GameItem"));
+        var restore=restoreMethod.CreateDelegate(typeof(Func<,,>).MakeGenericType(leaseType,tapeType,Game("GameItem")),simulation);
+        var placeMethod=typeof(HeadlessReturn).GetMethod(nameof(HeadlessReturn.Place))!.MakeGenericMethod(Game("EmporiumEntry"),Game("GameItem"));
+        var place=placeMethod.CreateDelegate(typeof(Func<,,,>).MakeGenericType(Game("EmporiumEntry"),Game("GameItem"),typeof(bool),typeof(bool)),simulation);
+        var ids=onDue.Cast<object>().Select(x=>(string)Prop(x,"Id")!).ToArray();
+        var route=Enum.Parse(Mod("RentalVisit"),"Customer");
+        int Deliver()=> (int)Call(leases,"Deliver",ids,route,true,target,restore,place)!;
+        pointer.SetValue(shop,(IntPtr)1);
+        try
+        {
+            simulation.OutsideCapacity=1; simulation.InsideCapacity=1;
+            Field(shop,"lastAllItemsCount",0);
+
+            var delivered=Deliver();
+
+            Check(delivered==2 && outsideList.Count==1 && insideList.Count==1 && simulation.Spawned==4,
+                "one visitor places what fits on the outside counter plus saved overflow");
+            Check(((System.Collections.IList)Call(leases,"Read")!).Cast<object>().Count(x=>(bool)Prop(x,"Placed")!)==2 &&
+                ((System.Collections.IList)Call(leases,"Read")!).Cast<object>().Count(x=>(bool)Prop(x,"Collected")!)==1 &&
+                simulation.Discarded==2, "only successful returns persist and only unplaced temporary items are destroyed");
+            Check(Deliver()==2 && outsideList.Count==1 && insideList.Count==1, "replaying dialogue does not duplicate already-placed discs");
+            Check(Groups(18)[prefix+firstId] is System.Collections.IList group &&
+                group.Cast<object>().Count(x=>!(bool)Prop(x,"Placed")!)==2,"only two undelivered leases need an actual placement retry");
+            queue.Clear();
+            Field(store,"currentClientInstance",nextVisit);
+            Field(station,"dayCounter",18);
+            make.Sizes.Clear();
+            Generate();
+            Check(make.Sizes.First()==2,"next-day native queue excludes returned discs even while one remains on the outer counter");
+            simulation.OutsideCapacity=3;
+            Field(store,"currentClientInstance",returnVisit);
+            Check(Deliver()==4 && outsideList.Count==3 && insideList.Count==1 &&
+                Deliver()==4 && outsideList.Count==3 && insideList.Count==1, "retry returns the exact remaining discs and cannot duplicate on replay");
+        }
+        finally { pointer.SetValue(shop,IntPtr.Zero); }
+        Set(leaseKey,JsonSerializer.Serialize(new[]{Row(firstId,term:5),Row(firstId,term:5,tracked:true)}));
+        groups=Groups(20);
+        Check(groups.Count==2 && Count(groups,prefix+firstId)==1 &&
+            Count(groups,"braindance_expansion.rental_security_return."+firstId)==1,
+            "security recoveries do not merge into the renter’s return");
+    }
+    finally { Call(leases,"Disable"); }
+}
+CheckGroupedReturns();
 Console.WriteLine("Passed " + passed);
+
+sealed class HeadlessClientFactory(Type clientType, object template, BindingFlags flags)
+{
+    public readonly List<int> Sizes = new();
+    // Substitute only the dialogue-bearing factory; StoreClientManager.TryAddClient
+    // and NativeVisitTracker are the shipped/native implementations.
+    public TClient Create<TRows,TClient>(TRows rows,int _)
+    {
+        Sizes.Add(((System.Collections.IList)(object)rows!).Count);
+        var client=Activator.CreateInstance(clientType)!;
+        foreach(var name in new[]{"displayName","spriteName","clientFaction"})
+        {
+            var field=clientType.GetField(name,flags)!;
+            field.SetValue(client,field.GetValue(template));
+        }
+        clientType.GetField("identifier",flags)!.SetValue(client,"braindance_expansion.rental_return");
+        clientType.GetField("cooldown",flags)!.SetValue(client,0);
+        return (TClient)client;
+    }
+}
+sealed class HeadlessReturn(Type element, Type itemType, Type tagSystem, Type tagType, object outside, object inside,
+    System.Collections.IList outsideList,System.Collections.IList insideList,BindingFlags flags)
+{
+    public int OutsideCapacity,InsideCapacity,Spawned,Discarded;
+    private Type? disposableType;
+
+    public TItem Restore<TLease,TTape,TItem>(TLease row,TTape _)
+    {
+        if (disposableType == null)
+        {
+            var asm=System.Reflection.Emit.AssemblyBuilder.DefineDynamicAssembly(new AssemblyName("RentalHeadlessItem"),
+                System.Reflection.Emit.AssemblyBuilderAccess.Run);
+            var b=asm.DefineDynamicModule("main").DefineType("RentalItem",TypeAttributes.Public,element);
+            var parent=element.GetConstructors(flags).First();
+            var ctor=b.DefineConstructor(MethodAttributes.Public,CallingConventions.Standard,parent.GetParameters().Select(p=>p.ParameterType).ToArray());
+            var ctorIL=ctor.GetILGenerator();
+            ctorIL.Emit(System.Reflection.Emit.OpCodes.Ldarg_0);
+            for(int i=1;i<=parent.GetParameters().Length;i++) ctorIL.Emit(System.Reflection.Emit.OpCodes.Ldarg,i);
+            ctorIL.Emit(System.Reflection.Emit.OpCodes.Call,parent);
+            ctorIL.Emit(System.Reflection.Emit.OpCodes.Ret);
+            var destroyed=b.DefineField("OnDestroyed",typeof(Action),FieldAttributes.Public);
+            var d=b.DefineMethod("Destroy",MethodAttributes.Public|MethodAttributes.Virtual,typeof(void),Type.EmptyTypes);
+            var il=d.GetILGenerator();
+            il.Emit(System.Reflection.Emit.OpCodes.Ldarg_0);
+            il.Emit(System.Reflection.Emit.OpCodes.Ldfld,destroyed);
+            il.Emit(System.Reflection.Emit.OpCodes.Callvirt,typeof(Action).GetMethod("Invoke")!);
+            il.Emit(System.Reflection.Emit.OpCodes.Ret);
+            b.DefineMethodOverride(d,element.GetMethod("Destroy")!);
+            disposableType=b.CreateType()!;
+        }
+        var item=RuntimeHelpers.GetUninitializedObject(disposableType);
+        disposableType.GetField("OnDestroyed")!.SetValue(item,(Action)(()=>Discarded++));
+        itemType.GetField("<identifier>k__BackingField",flags)!.SetValue(item,"braindance_master_tape");
+        itemType.GetField("<unitCount>k__BackingField",flags)!.SetValue(item,1);
+        var sys=Activator.CreateInstance(tagSystem)!;
+        itemType.GetField("<modifiedState>k__BackingField",flags)!.SetValue(item,sys);
+        var dict=(System.Collections.IDictionary)tagSystem.GetProperty("dict",flags)!.GetValue(sys)!;
+        void Tag(string key,string? value)
+        {
+            var tag=Activator.CreateInstance(tagType,key,key)!;
+            tagType.GetMethod("SetEnabled",flags)!.Invoke(tag,[true]);
+            if(value!=null) tagType.GetMethod("SetString",flags)!.Invoke(tag,[value]);
+            dict[key]=tag;
+        }
+        Tag("IS_OWNED_TAG",null);
+        Tag("braindance_expansion.tape_v1", (string)row!.GetType().GetProperty("TapeState",flags)!.GetValue(row)!);
+        Spawned++;
+        return (TItem)item;
+    }
+    public bool Place<TShop,TItem>(TShop _,TItem item,bool grouped)
+    {
+        object dest;
+        if (outsideList.Count < OutsideCapacity) { outsideList.Add(item); dest=outside; }
+        else if (grouped && insideList.Count < InsideCapacity) { insideList.Add(item); dest=inside; }
+        else return false;
+        itemType.GetField("<parentInventory>k__BackingField",flags)!.SetValue(item,dest);
+        return true;
+    }
+}

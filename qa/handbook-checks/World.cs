@@ -92,6 +92,12 @@ namespace BraindanceExpansion
     class GameItem(string id)
     {
         public string identifier = id;
+        public string name="", shortDescription="", Sprite="", GameType="";
+        public Action<GameItem>? onLoaded;
+        public HashSet<string> Tags=new();
+        public void SetSpriteAndShape(string path,string sprite) => Sprite=path+":"+sprite;
+        public void SetGameItemType(string type) => GameType=type;
+        public bool EnableTag(string tag){Tags.Add(tag);return true;}
         public Tape? Tape;
         public bool Shabby;
         public int Charge;
@@ -103,7 +109,7 @@ namespace BraindanceExpansion
         public bool Guide, Owned, Destroyed, Receipt, UnpaidParent;
         public string[] Programs=[];
         public Action? onActivateSlotItemFunc;
-        public bool IsTag(string name) => name=="GUIDE_PAPER_TAG" && Guide || name=="BOUGHT_PRICE_TAG" && Receipt;
+        public bool IsTag(string name) => name=="GUIDE_PAPER_TAG" && Guide || name=="BOUGHT_PRICE_TAG" && Receipt || Tags.Contains(name);
         public void Destroy() { if (parentInventory != null || Destroyed) throw new InvalidOperationException("Bad cleanup"); Destroyed=true; }
         public void SetValue(int value) {}
     }
@@ -149,13 +155,25 @@ namespace BraindanceExpansion
         public GameInventory? cassettePlayerElement=>null;
         public GameInventory? stashHolderElement=>null;
     }
-    static class GraphUtils { public static int TryAcceptAllMid(GameInventory grid,GameItem item,int count)=>throw new NotSupportedException(); }
+    static class GraphUtils
+    {
+        public static GameInventory? LastCenteredGrid;
+        public static int TryAcceptAllMid(GameInventory grid,GameItem item,int count)
+        {
+            LastCenteredGrid=grid;
+            return count-grid.TryFindOneValidInventorySlot(item).TryAcceptOnce(count);
+        }
+    }
+    static class TypeHelper { public const string DOCUMENT="DOCUMENT"; }
+    static class ItemDirectory { public static GameItem CreateEmptyItem(string id)=>new(id); }
+    static class BookHelper { public static void InitPaperGuide(GameItem item){} }
     static class ProgrammableEditChip
     {
         public static List<string> Memory(GameItem chip)=>[..chip.Programs];
     }
     static class GeneralHelper
     {
+        public const string IMPORTANT_TAG="IMPORTANT_TAG";
         public static bool IsItemOwned(GameItem item)=>item.Owned;
         public static bool IsItemEffectivelyOwned(GameItem item)=>item.Owned && !item.UnpaidParent;
         public static bool MayPlayerInsertInto(GameInventory grid)=>true;
@@ -226,8 +244,10 @@ namespace BraindanceExpansion
         public static GameItem ValidCutter()=>new("braindance_rough_cutter"){contentWindow=new object()};
         public static Func<GameItem> CutterFactory=ValidCutter;
         public static int CutterCalls;
+        public static bool CopyDocumentRegistered;
         public static GameItem SpawnItem(string id)
         {
+            if(id==CopyLicenseDocument.Id && CopyDocumentRegistered) return CopyLicenseDocument.Create();
             if(id==ExpansionMod.OvernightEditorId) return new(id){contentWindow=new()};
             if(id==ExpansionMod.MasterId) return new(id){Tape=Tape.Raw(Guid.NewGuid(),2)};
             if(id!=EditorServiceRules.RoughCutterId) return new(id);
@@ -317,8 +337,18 @@ namespace BraindanceExpansion
         public Action Finish=null!;
         public Action? Start;
         public void SetStartAction(Action callback)=>Start=callback;
-        public Dialogue SetText(string name,string text)=>this;
+        public List<string> Spoken = new();
+        public Dialogue SetText(string name,string text){Spoken.Add(text);return this;}
         public Dialogue NextDialogue()=>this;
         public void SetEndAction(Action callback)=>Finish=callback;
+    }
+}
+
+namespace BraindanceExpansion
+{
+    internal static class NaturalBraindanceSupply
+    {
+        internal static void Enable() {}
+        internal static void Disable() {}
     }
 }

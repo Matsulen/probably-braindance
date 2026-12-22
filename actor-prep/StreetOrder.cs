@@ -21,8 +21,18 @@ namespace BraindanceExpansion
             Id = id; Due = due; Theme = theme; BasePrice = price; Extra = extra; Portrait = portrait;
         }
 
-        internal static bool IsCommission(int roll) => roll >= 0 && roll <
-            Balance.Int("supply.buyback_commission_percent", 75, 0, 100, "灯牌卖家中接受自录委托的比例（%）。");
+        internal static int CommissionChance(int day)
+        {
+            int early = Balance.Int("supply.buyback_commission_percent", 75, 0, 100, "第1-14天灯牌卖家中自录委托的比例（%）。");
+            if (day < 15) return early;
+            int mid = Math.Min(early, Balance.Int("supply.buyback_commission_day15_percent", 65, 0, 100, "第15-39天灯牌卖家中自录委托的比例（%）。"));
+            if (day < 40) return mid;
+            int late = Math.Min(mid, Balance.Int("supply.buyback_commission_day40_percent", 55, 0, 100, "第40-74天灯牌卖家中自录委托的比例（%）。"));
+            if (day < 75) return late;
+            return Math.Min(late, Balance.Int("supply.buyback_commission_day75_percent", 45, 0, 100, "第75天起灯牌卖家中自录委托的比例（%）。"));
+        }
+
+        internal static bool IsCommission(int roll, int day = 1) => roll >= 0 && roll < CommissionChance(day);
 
         internal static int Fee(int price, string extra)
         {

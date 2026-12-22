@@ -75,7 +75,7 @@ wild_braindance_editing_group,Монтаж брейндансов
 actor_delivery_front_full,Эм… у вас тут дел полно. Не буду мешать. Зайду завтра.
 actor_delivery_already_collected,Приятно было иметь с вами дело.
 actor_delivery_later,Здесь совсем нет места. Зайду завтра.
-editor_service_desc,Монтажёр на пенсии приходит по четвергам с оборудованием для брейндансов и многоразовыми чипами монтажа.
+editor_service_desc,"Монтажёр брейндансов на пенсии приходит по четвергам с редакторами и чипами монтажа."
 retired_editor_name,Монтажёр брейндансов на пенсии
 retired_editor_greet,"Уайлд сказал, ты взялся за монтаж брейндансов."
 retired_editor_offer,"Вот что пригодится для монтажа. Погляди, может, что-нибудь приглянется."
@@ -95,7 +95,9 @@ betterfeel_supplier,Курьер BetterFeel Braindance
 betterfeel_supply_hello,"Вот товар, который вы заказали у BetterFeel."
 betterfeel_supply_offer,"Проверьте, пожалуйста, заказ."
 tape_catalog_theme,Основная тема: {0}
-editor_service_cash_desc,"Получите редактор брейндансов и чип шумоподавления.\nМонтажёр на пенсии придёт завтра, а потом будет приходить каждый четверг с редакторами, копировщиками и чипами. Доктор Джексон иногда продаёт оба устройства."
+editor_service_cash_desc,"Немедленно получите комплект продвинутого оборудования для монтажа брейндансов. Монтажёр на пенсии придёт на следующий день, а затем будет приходить каждый четверг с редакторами и чипами монтажа. (Открывает продвинутый монтаж брейндансов.)"
+copy_license_service_name,"Лицензия на копирование брейндансов"
+copy_license_service_desc,"Уайлд задействует свои связи, чтобы достать лицензию на копирование брейндансов, выдачу которой строго контролирует компания BetterFeel Braindance. Она позволит законно копировать брейндансы. Доктор Джексон и монтажёр на пенсии также начнут продавать копировщики.\nПредупреждение: копирование без лицензии строго запрещено. Компания BetterFeel Braindance будет преследовать нарушителей по закону."
 editor_need_cash,За эту услугу необходимо заплатить {0} кредитов наличными. Одолжения не принимаются.
 actor_upper_service,Рекомендация актёров Верхнего района
 actor_dark_service,Рекомендация актёров даркнета
@@ -366,6 +368,9 @@ rental_fraud_visit,"Вы продали мне не обычный брейнд�
 rental_customer_name,Покупатель брейнданса
 rental_officer_name,Сотрудник Службы безопасности
 rental_customer_return,"Вот брейнданс, который я брал у вас в прошлый раз."
+rental_customer_return_batch,"Вот брейндансы, которые я у вас брал напрокат."
+rental_security_return_batch,"Мы нашли эти брейндансы с помощью маячков."
+rental_return_partial,"Оставлю то, что поместится. Остальное принесу в другой день."
 rental_security_return,"Получив заявление о краже, мы отследили этот брейнданс по трекеру."
 rental_return_later,"…Похоже, здесь нет места. Зайду в другой день."
 rental_label_category,Статус проката
@@ -855,3 +860,36 @@ buyback_sign_status_missed,Вывеска брейнданса: сегодня �
 buyback_sign_status_queued,Вывеска брейнданса: посетитель в очереди
 buyback_sign_status_visited,Вывеска брейнданса: посетитель уже приходил сегодня
 buyback_sign_status_inactive,Вывеска брейнданса: неактивна
+edit_chip_owned_count,В наличии: {0}
+natural_tape_seller_offer,"У меня два подержанных брейнданса на продажу. Состояние ещё вполне приличное. Возьмёшь оба — уступлю в цене."
+copy_license_document_name,Лицензия на копирование брейндансов
+copy_license_document_desc,Лицензия компании BetterFeel Braindance, разрешающая владельцу законно копировать записи брейндансов.
+sv_mia_inspection_hand_hint,"*Протягивает руку* Посмотри, сколько может стоить эта рука."
+
+market_request_selection_reward,"Награда: {0} кредитов"
+market_request_selection_count,"Выбрано: {0} / {1}"
+market_request_selection_hint,"Нажмите на брейнданс, чтобы выбрать его."
+market_request_selection_changed,"Некоторые диски изменились или были перемещены. Проверьте выбор."
+market_request_selection_empty,"Нет подходящих брейндансов."
+market_request_selection_page,"Страница {0} / {1}"
+market_request_selection_cancel,"Отмена"
+market_request_selection_confirm,"Подтвердить поставку"
+market_request_selection_delta,"{0:+0;-0;0} кредитов"
+market_request_selection_original,"Оригинальный диск"
+market_request_selection_value,"Стоимость: {0} кредитов"
+market_request_lower_title,"Развлечения для Нижнего района"
+market_request_lower_requester,"Смотритель комнаты отдыха"
+market_request_lower_desc,"Брейндансы в комнате отдыха всем уже надоели. По просьбам отдыхающих хотим заказать записи на тему [{0}], штук {1}."
+market_request_lower_item,"брейндансы на тему [{0}]"
+market_request_upper_title,"Частная коллекция в Верхнем районе"
+market_request_upper_requester,"Коллекционер из Верхнего района"
+market_request_upper_desc,"В моей коллекции ещё нет брейнданса на тему [{0}]. Нужен оригинал, у которого хотя бы {2} доп. свойства. Копии не принимаю."
+market_request_upper_item,"брейнданс [{0}] (не копия, доп. свойств: не меньше {1})"
+market_request_club_title,"Закупка для клуба брейндансов"
+market_request_club_requester,"Организатор показов в клубе"
+market_request_club_desc,"Нашему клубу не хватает брейндансов категории [{0}], штук {1}. Если они у вас есть, оставьте их для нас."
+market_request_club_item,"брейндансы категории [{0}]"
+market_request_black_title,"Частный заказ с чёрного рынка"
+market_request_black_requester,"Анонимный покупатель"
+market_request_black_desc,"Наш покупатель заказал чёрные брейндансы высшего класса из категории [{0}], штук {1}. Если найдёте, не обидим с оплатой."
+market_request_black_item,"чёрный брейнданс [{0}] (уровень контрабанды от {2})"

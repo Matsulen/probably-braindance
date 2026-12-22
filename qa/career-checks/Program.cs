@@ -29,6 +29,7 @@ var service=M("CashOnlyEditorService");
 string Key(string name)=>(string) service.GetField(name,flags)!.GetRawConstantValue()!;
 var apprentice=Key("ApprenticeId");
 var editor=Key("EditorId");
+var license=Key("CopyLicenseId");
 string Actor(string name)=>(string)M("ActorAppointments").GetField(name,flags)!.GetRawConstantValue()!;
 var upper=Actor("UpperId");
 var dark=Actor("DarkId");
@@ -76,23 +77,23 @@ var tabs=(IList)Apply(N("NetworkUpgradeLayout"),"Build",null,definitions)!;
 var rows=(IList)Field(tabs[0]!,"cards");
 var ourCard=rows.Cast<object>().Single(card=>Field(card,"subtitle").Equals(Key("EditingGroup")));
 var cells=(IList)Field(ourCard,"cells");
-var order=new[]{apprentice,upper,dark,editor};
-var desired=new[]{"0,0,True","0,1,True","0,2,False","1,0,False"};
+var order=new[]{apprentice,upper,dark,editor,license};
+var desired=new[]{"0,0,True","0,1,True","0,2,False","1,0,True","1,1,False"};
 foreach(var cell in cells)
 {
   var id=(string)Field(cell!,"id");
   var position=$"{Field(cell!,"row")},{Field(cell!,"column")},{Field(cell!,"connectorToNext")}";
   Check(position==desired[Array.IndexOf(order,id)],id+" row,column,arrow: "+position);
 }
-Check(cells.Count==4 && (int)Field(ourCard,"rows")==2,"3+1 positions");
-Check((int)Field(oldup,"cost")==800 && (int)Field(olddk,"cost")==1200 && (int)Field(dict[apprentice]!,"cost")==500,"refreshed unbought service prices");
+Check(cells.Count==5 && (int)Field(ourCard,"rows")==2,"3+2 positions");
+Check((int)Field(oldup,"cost")==500 && (int)Field(olddk,"cost")==800 && (int)Field(dict[apprentice]!,"cost")==400 && (int)Field(dict[license]!,"cost")==800,"refreshed unbought service prices");
 Check(((List<string>)Field(oldup,"prerequisite")).SequenceEqual(new[]{apprentice}),"obsolete prerequisite removed");
 bool IsUnlocked(string id)=>(bool)Apply(nu,"IsUnlocked",dict[id]!)!;
 bool Ready(string id)=>(bool)Apply(nu,"IsHavePrerequisite",dict[id]!)!;
 int Data(string key)=>(int)Apply(N("ModHelper"),"GetModDataInt",null,"braindance_expansion",key,0)!;
-Check(groups.Count==initialGroups+4 && order.All(id=>Equals(groups[id],group)) && !Own(),
+Check(groups.Count==initialGroups+5 && order.All(id=>Equals(groups[id],group)) && !Own(),
     "all services share one specialist profession without owning it on a vanilla start");
-foreach(var (difficulty,full,remaining) in new[]{("cozy",4500,2000),("normal",4500,2000),("hard",6750,3000),("challenge",9000,4000)})
+foreach(var (difficulty,full,remaining) in new[]{("cozy",3150,1300),("normal",3150,1300),("hard",4725,1950),("challenge",6300,2600)})
 {
     Set(store,"difficultyId",difficulty);
     int unpaid=order.Where(id=>!IsUnlocked(id)).Sum(Cost);
@@ -105,28 +106,31 @@ if(args.Contains("purchased")){
   Check((int)Field(olded,"cost")==4500 && Outside()==1 && order.All(id=>Percent(id)==100) &&
       Percent("RETIRED_FARMER")==300,"legacy paid price and single outside group survive automatic apprentice grant");
 } else {
-  Check(Outside()==0 && order.All(id=>Percent(id)==200) && Cost(apprentice)==1000 && Cost(editor)==4000,
+  Check(Outside()==0 && order.All(id=>Percent(id)==200) && Cost(apprentice)==800 && Cost(editor)==1300,
       "either entry can be the first specialist purchase");
   Set(store,"difficultyId","hard");
-  Check(Cost(apprentice)==1500 && Cost(editor)==6000,"specialist multiplier stacks with vanilla difficulty");
+  Check(Cost(apprentice)==1200 && Cost(editor)==1950,"specialist multiplier stacks with vanilla difficulty");
   Set(store,"difficultyId","normal");
   Set(dict["RETIRED_FARMER"]!,"state",2);
-  Check(Cost(apprentice)==1500 && Cost(editor)==6000 && Percent("PLANT_DNA")==100,
+  Check(Cost(apprentice)==1200 && Cost(editor)==1950 && Percent("PLANT_DNA")==100,
       "prior farming purchase raises only the first price of the new profession");
   Set(dict["RETIRED_FARMER"]!,"state",1);
 }
 if(args.Contains("purchased")){
-  Check(IsUnlocked(apprentice)&&IsUnlocked(editor)&&Ready(upper)&&!Ready(dark),"legacy editor silently receives the apprentice rank");
+  Check(IsUnlocked(apprentice)&&IsUnlocked(editor)&&IsUnlocked(license)&&Ready(upper)&&!Ready(dark),"legacy editor silently receives the apprentice rank");
   Check(Data("apprentice_kit_v1")==0&&Data("editor_service_equipment_v2")==0,"no current gift granted in legacy saves");
 } else {
-  Check(!IsUnlocked(apprentice)&&!IsUnlocked(editor)&&!Ready(upper)&&!Ready(dark),"neither service previously unlocked");
-  Check((int)Field(olded,"cost")==2000,"unbought editor refreshes");
+  Check(!IsUnlocked(apprentice)&&!IsUnlocked(editor)&&!IsUnlocked(license)&&!Ready(license)&&!Ready(upper)&&!Ready(dark),"neither service previously unlocked");
+  Check((int)Field(olded,"cost")==650,"unbought editor refreshes");
   Apply(nu,"Unlock",olded);
-  Check(Cost(apprentice)==500 && Percent(upper)==100 && Outside()==1,
+  Check(Cost(apprentice)==400 && Percent(upper)==100 && Outside()==1,
       "buying the independent editor first removes apprentice premium without granting it");
   Check(Data("editor_service_equipment_v2")==3&&Data("apprentice_kit_v1")==0,"new editor callback on pre-existing runtime");
   Static("CashOnlyEditorService","EnsureReadyAndDeliver");
-  Check(!Ready(upper),"independent editor does not unlock actors");
+  Check(!Ready(upper) && Ready(license) && !IsUnlocked(license),"new editor enables but does not grant license");
+  Apply(nu,"Unlock",dict[license]);
+  Static("CashOnlyEditorService","EnsureReadyAndDeliver");
+  Check(IsUnlocked(license),"purchased license survives refresh");
   Apply(nu,"Unlock",dict[apprentice]);
   Check(Data("apprentice_kit_v1")>0,"new apprentice callback grants kit entitlement");
 }
@@ -153,7 +157,7 @@ Check(Own() && Outside()==0 && order.All(id=>Percent(id)==100) && !IsUnlocked(ap
     "legacy shop is the home profession even without a saved apprentice kit");
 Apply(N("ModHelper"),"SetModDataInt",null,"braindance_expansion","apprentice_kit_v1",513);
 Refresh();Refresh();
-Check(IsUnlocked(apprentice) && Cost(editor)==2000 && Outside()==0 && Percent("RETIRED_FARMER")==200 &&
+Check(IsUnlocked(apprentice) && Cost(editor)==650 && Outside()==0 && Percent("RETIRED_FARMER")==200 &&
     Data("apprentice_kit_v1")==513,"shop starter kit never increases the first outside price or duplicates pending gifts");
 LoadRun("another_mod.shop");
 Refresh();
@@ -162,6 +166,16 @@ Apply(nu,"Unlock",dict[apprentice]);
 Refresh();
 Check(!Own() && Outside()==1 && Percent(editor)==100 && Percent(upper)==100 && !IsUnlocked(editor),
     "paid apprentice unlock removes editor premium but does not confer profession ownership");
+// Saves from the old version have no migration marker, including those with delivered editor equipment.
+LoadRun("apprentice");
+Set(dict.Contains(editor) ? dict[editor]! : Legacy(editor,true,2000),"state",2);
+Apply(N("ModHelper"),"SetModDataInt",null,"braindance_expansion","editor_service_equipment_v2",4);
+Set(store,"playerCash",3210); Set(store,"wildFavor",400);
+Refresh();Refresh();
+Check(IsUnlocked(license) && (int)Field(store,"playerCash")==3210 && (int)Field(store,"wildFavor")==400 && Data("copy_license_migration_v1")==2,"old editor automatically inherits license without payment or gifts");
+LoadRun("apprentice"); Refresh();
+Apply(nu,"Unlock",dict[editor]); Refresh(); Refresh();
+Check(!IsUnlocked(license) && Ready(license) && Data("copy_license_migration_v1")==1,"new editor never inherits license across repeat registration");
 foreach(var saved in order)
 {
     LoadRun("apprentice");

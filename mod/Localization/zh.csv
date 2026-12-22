@@ -152,7 +152,7 @@ actor_delivery_already_collected,合作愉快
 # 演员回访交付时发现柜台满了的台词
 actor_delivery_later,这里已经快放不下了，我明天再来吧
 # 超梦编辑师服务简介：退休编辑师到访与出售设备
-editor_service_desc,一名退休的超梦编辑会在每周四到访，出售超梦编辑芯片和相关机器。
+editor_service_desc,"一名退休超梦编辑师每周四到访，出售超梦编辑器和各类编辑芯片。"
 # 王尔德服务解锁后的退休编辑师名称
 retired_editor_name,退休的超梦剪辑师
 # 退休编辑师的来店问候
@@ -195,7 +195,9 @@ betterfeel_supply_offer,请查收
 tape_catalog_theme,主类：{0}
 
 # 王尔德超梦服务详情：领取编辑器和降噪芯片，退休编辑师回访；保留 \n 分页／分段
-editor_service_cash_desc,立刻获得一套高级超梦编辑设备。\n一位退休超梦编辑师会在第二天到访，此后每周四来一次，出售编辑器、复制机和各类芯片。
+editor_service_cash_desc,"立即获取一套高级超梦编辑设备。一名退休超梦编辑师将在第二天到访，此后每周四到访一次，出售超梦编辑器和各类编辑芯片。（解锁进阶超梦编辑内容。）"
+copy_license_service_name,"超梦复制执照"
+copy_license_service_desc,"王尔德将替你疏通关系，为你争取一张受到倍感超梦有限公司严格管控的超梦复制执照，允许你合法复制超梦。杰克逊博士和退休超梦编辑师也将开始出售超梦复制机。\n警告：未持有执照者严禁复制超梦，否则倍感超梦有限公司将依法追究其法律责任。"
 # 超梦服务付款限制；{0} 所需现金
 editor_need_cash,该服务需支付 {0} 信用点，不能使用王尔德的恩惠
 
@@ -660,6 +662,9 @@ rental_customer_name,超梦顾客
 rental_officer_name,治安部人员
 # 租客正常归还成品时的对白
 rental_customer_return,这是上次在你这里租的超梦。
+rental_customer_return_batch,"这是上次在你这里租的几张超梦。"
+rental_security_return_batch,"我们通过追踪器找回了这几张超梦。"
+rental_return_partial,"这些先放这儿，剩下的我改天再送来。"
 # 治安部用追踪器找回普通出租盘后归还时的对白
 rental_security_return,接到被盗信息后，我们通过追踪器找回了这张超梦。
 # 出租盘无法摆放时的延期归还对白
@@ -1149,3 +1154,36 @@ buyback_sign_status_missed,超梦灯牌：今日未抽中访客
 buyback_sign_status_queued,超梦灯牌：访客已排队
 buyback_sign_status_visited,超梦灯牌：访客今日已到店
 buyback_sign_status_inactive,超梦灯牌：当前未生效
+edit_chip_owned_count,持有数：{0}
+natural_tape_seller_offer,"我这儿有两张旧超梦想出手。不过成色还不错，你要是都收了，我给你算便宜点。"
+copy_license_document_name,超梦复制执照
+copy_license_document_desc,由倍感超梦有限公司颁发的许可证，允许持有者合法复制超梦作品。
+sv_mia_inspection_hand_hint,"*伸出手*你帮我看看这只手值多少钱吧。"
+
+market_request_selection_reward,"交付报酬：{0} 信用点"
+market_request_selection_count,"已选 {0} / {1} 张"
+market_request_selection_hint,"点击超梦进行选择。"
+market_request_selection_changed,"有超梦已移动或变更，请核对后重新选择。"
+market_request_selection_empty,"没有符合委托条件的超梦。"
+market_request_selection_page,"第 {0} / {1} 页"
+market_request_selection_cancel,"取消"
+market_request_selection_confirm,"确认交付"
+market_request_selection_delta,"{0:+0;-0;0} 信用点"
+market_request_selection_original,"原版超梦"
+market_request_selection_value,"价值：{0} 信用点"
+market_request_lower_title,"下层区娱乐采购"
+market_request_lower_requester,"下层区休息室管理员"
+market_request_lower_desc,"休息室的那几张超梦大家都看腻了。应大家呼声，我们需要订购{1}张[{0}]题材的超梦。"
+market_request_lower_item,"[{0}]题材的超梦"
+market_request_upper_title,"上层区私人收藏"
+market_request_upper_requester,"上层区收藏家"
+market_request_upper_desc,"我的收藏里面还缺一部[{0}]题材的超梦。我要原版超梦，至少带{2}项额外内容。我不收复制品。"
+market_request_upper_item,"[{0}]超梦（非复制品，至少{1}项额外内容）"
+market_request_club_title,"超梦俱乐部采购"
+market_request_club_requester,"超梦俱乐部放映员"
+market_request_club_desc,"我们俱乐部的库存还缺{1}张[{0}]分类的超梦。有货的话请优先提供给我们。"
+market_request_club_item,"[{0}]超梦"
+market_request_black_title,"黑市私人委托"
+market_request_black_requester,"匿名买家"
+market_request_black_desc,"我们的买家指名要{1}张[{0}]分类的高级黑超梦。只要你能找到，报酬少不了你的。"
+market_request_black_item,"[{0}]黑超梦（违禁等级不低于{2}）"

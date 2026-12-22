@@ -1129,6 +1129,95 @@ Check(poolEntries.Count==nativeEntries.Length+1 && Weights(bmDealer).SequenceEqu
     nativeEntries.SequenceEqual(poolEntries.Cast<object>().Take(nativeEntries.Length)) &&
     ReferenceEquals(originalUpper,clientList["upperLevelHedonist"]) && ReferenceEquals(originalMerchant,clientList["shadyMerchant"]),
     "three registrations add exactly one dealer without replacing original entries or visitor factories");
+
+// New organic stock uses the actual native general pool without touching existing factories.
+{
+    const string supply = "NaturalBraindanceSupply";
+    var nativePool = N("StoreClientList").GetField("generalPool",flags)!.GetValue(null)!;
+    var entries = (IList)N("RandomClientPool").GetField("entries",flags)!.GetValue(nativePool)!;
+    var directory = (IDictionary)N("StoreClientListDict").GetField("storeClientDict",flags)!.GetValue(null)!;
+    var original = entries.Cast<object>().ToArray();
+    var id = (string)M(supply).GetField("SellerId",flags)!.GetRawConstantValue()!;
+    var factory = (Delegate)M(supply).GetField("Factory",flags)!.GetValue(null)!;
+    void Register()=>Static(supply,"Register");
+    Enable(supply);
+    Register(); Register(); Register();
+    var added = entries.Cast<object>().Single(e=>ReferenceEquals(FieldOf(e,"create"),factory));
+    Check(entries.Count==original.Length+1 && original.SequenceEqual(entries.Cast<object>().Take(original.Length)) &&
+        ReferenceEquals(directory[id],factory) && Weights(added).SequenceEqual(new[]{80,100,120}),
+        "organic seller registers once with native lower-sector 80/100/120 weights");
+    Check((int)Static(supply,"OfferChance",false)==30 && (int)Static(supply,"OfferChance",true)==15,
+        "scavenger and thief disc-offer percentages are independent of their other stock");
+    Static(supply,"Disable");
+    Check(!directory.Contains(id) && entries.Cast<object>().SequenceEqual(original),
+        "disable removes only the organic seller's factory and weight");
+    var foreign = (Delegate)FieldOf(original[0],"create");
+    directory.Add(id, foreign);
+    Enable(supply); Register();
+    Check(ReferenceEquals(directory[id],foreign) && entries.Cast<object>().SequenceEqual(original),
+        "foreign identifier ownership prevents duplicate pool registration");
+    Static(supply,"Disable"); directory.Remove(id);
+
+    var visitor = Activator.CreateInstance(N("StoreClient"))!;
+    Set(visitor,"identifier",id); Set(visitor,"sourceModId",bd);
+    var other = Activator.CreateInstance(N("StoreClient"))!;
+    Set(other,"identifier","scavGeneral");
+    foreach(var part in new[]{"SkipSavedCooldown","SkipSavedVisitCount"}) {
+        var patch=M(supply).GetNestedType(part,BindingFlags.NonPublic)!;
+        Check(!(bool)Apply(patch,"Prefix",null,visitor)! && (bool)Apply(patch,"Prefix",null,other)!,
+            part+" excludes only the mod's organic seller");
+    }
+    bool TryStock(object who,bool stolen,int roll,Func<bool,bool> place)=>(bool)Static(supply,"TryAddOn",who,stolen,(Func<int,int>)(_=>roll),place);
+    var placements=new List<bool>();
+    bool Place(bool stolen) { placements.Add(stolen); return true; }
+    object Guest()=>Activator.CreateInstance(N("StoreClient"))!;
+    var scav=Guest(); var thief=Guest(); var miss=Guest(); var full=Guest();
+    Check(TryStock(scav,false,29,Place) && TryStock(thief,true,14,Place) &&
+        !TryStock(scav,false,0,Place) && !TryStock(thief,true,0,Place) &&
+        placements.SequenceEqual(new[]{false,true}),"live visits stock one tape only and preserve theft flag");
+    Check(!TryStock(miss,false,30,Place) && !TryStock(miss,false,0,Place) &&
+        !TryStock(Guest(),true,15,Place) && !TryStock(full,false,0,_=>false) && !TryStock(full,false,0,Place),
+        "unsuccessful rolls and full counters do not reroll within a visit");
+    var unique=M(supply).GetNestedType("UniqueFiller",BindingFlags.NonPublic)!;
+    bool Allowed(object client,bool prior=true) {
+        object?[] args={client,prior};
+        unique.GetMethod("Postfix",flags)!.Invoke(null,args);
+        return (bool)args[1]!;
+    }
+    var q = (IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(N("StoreClient")))!;
+    var manager2=Un(N("StoreClientManager"));
+    Set(manager2,"clientStack",q);
+    Set(store,"storeClientManager",manager2);
+    Check(Allowed(visitor) && !Allowed(visitor,false),"native validity is preserved in empty queue");
+    q.Add(visitor);
+    Check(!Allowed(visitor) && Allowed(other),"native queue rejects a duplicate organic seller only");
+    Set(store,"storeClientManager",null);
+
+    object themes = Static("ConfirmedThemeCatalog","Ordinary");
+    var organicRandom=new Random(1222);
+    var all=new HashSet<string>();
+    var extras=new HashSet<string>();
+    for(int batch=0;batch<1000;batch++){
+        var used = new HashSet<string>();
+        for(int i=0;i<2;i++){
+            Guid guid=Guid.NewGuid();
+            object? tape = Static(supply,"Sample",themes,used,guid,2,100,350,(Func<int,int>)organicRandom.Next);
+            if(tape==null)throw new Exception("Unable to roll an in-range ordinary disc");
+            var content=Read(tape,"Content");
+            var primary=(string)Read(content,"PrimaryTheme");
+            var tapeValue=(int)Static("TapeMarketRules","Baseline",tape);
+            var extra=(IReadOnlyList<string>)Read(content,"ExtraContent");
+            if (!used.Add(primary) || (Guid)Read(tape,"Instance")!=guid || extra.Count==0 ||
+                tapeValue<100 || tapeValue>350 || (bool)Read(content,"IsRental") || Read(content,"Release")!=null ||
+                !(bool)Static("BuybackRules","IsOrdinaryFinished",tape))
+                throw new Exception("Organic tape violated theme, value, identity, trait, legality, rental, or cinema rules");
+            all.Add(primary); extras.UnionWith(extra);
+        }
+    }
+    Check(all.Count>5 && extras.Count>5,"1,000 seeded pairs are distinct, legal non-cinema tapes within 100–350, with varied random themes and traits");
+    Check(Static(supply,"Sample",themes,new HashSet<string>(),Guid.NewGuid(),2,350,100,(Func<int,int>)organicRandom.Next)==null,
+        "invalid custom value range fails closed");
+}
 var rep=Un(N("StoreReputation"));Set(rep,"factionId","FACTION_BLACK_MARKET");
 var reputationList=(IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(N("StoreReputation")))!;
 reputationList.Add(rep);Set(store,"storeReputations",reputationList);
@@ -1500,9 +1589,18 @@ void CheckMiaAppraisal()
         instance.SetValue(null,ui);
         var session=Activator.CreateInstance(M(appraisal+"+Session"),flags,null,new[]{mia,preview,finish},null)!;
         active.SetValue(null,session);
+        Set(session,"WindowOpen",true);
+        Set(preview,"parentInventory",front);
         var foreign=Item("hand",false);
         Check(Capture(foreign)==null && ReferenceEquals(Capture(preview),session) && ReferenceEquals(Capture(null),session),
             "closing Mia's inspector tolerates a cleared preview and ignores a different hand");
+        Set(ui,"currentInspectingItem",null);
+        Static(appraisal+"+ClosePatch","Postfix",ui,session);
+        Check(ReferenceEquals(active.GetValue(null),session) && ReferenceEquals(Read(preview,"parentInventory"),front) && !(bool)session.GetType().GetField("WindowOpen",flags)!.GetValue(session)!, "ESC closes UI without removing the physical commission hand");
+        Check((bool)Static(appraisal+"+InspectPatch","Prefix",preview)!, "same hand can be inspected again");
+        object?[] activate={preview,false}; Static(appraisal+"+ActivateCommissionHand","Postfix",activate);
+        object?[] remove={preview,true}; Static(appraisal+"+ProtectCommissionHand","Postfix",remove);
+        Check((bool)activate[1]! && !(bool)remove[1]!, "exact unpaid commission hand is inspectable but not removable");
         bool Quote(object hand,int price)=>(bool)Static(appraisal+"+EstimatePatch","Prefix",hand,price);
         object? Amount()=>session.GetType().GetField("Amount",flags)!.GetValue(session);
         Check(Quote(foreign,123) && !Quote(preview,-1) && Amount()==null,"foreign estimates stay native and invalid prices do not become quotes");
@@ -1692,4 +1790,200 @@ void CheckAdMerchantPaidCustody()
     }
 }
 CheckAdMerchantPaidCustody();
+void CheckBraindanceMarketRequests()
+{
+    const string market = "BraindanceMarketRequests";
+    var kindType = M("MarketBraindanceKind");
+    var requestType = N("StoreRequest");
+    foreach (string key in new[] { "primary_theme_real-meat-feast", "primary_theme_space-yacht",
+        "tape_classification_exploration", "tape_classification_crime" })
+        warnedLabels.Add(bd + ":" + key);
+    foreach (string group in new[] { "lower", "upper", "club", "black" })
+        foreach (string field in new[] { "title", "requester", "desc", "item" })
+            warnedLabels.Add(bd + ":market_request_" + group + "_" + field);
+    object Kind(string s) => Enum.Parse(kindType, s);
+    object Request(string kind, string subject, bool hi = false) =>
+        Static(market, "Create", Kind(kind), subject, (Func<int,int,int>)((min,max) => hi ? max - 1 : min));
+    object Field(object obj, string name) => obj.GetType().GetField(name,flags)!.GetValue(obj)!;
+    bool Match(object? tape, string kind, string subject, bool contraband = false) =>
+        (bool)Static(market, "Matches", tape, Kind(kind), subject, contraband);
+    object Finished(string subject, string extras, int grade, bool rental = false, bool copy = false)
+    {
+        var content = Static("RecordingContent", "Read", subject, extras, "", Enum.Parse(M("EditKind"),"None"),
+            grade > 0, false, 300, grade, Enum.Parse(M("RentalMode"), rental ? "Standard" : "None"), false);
+        var r = Guid.NewGuid();
+        return Static("Tape", "RestoreFinished", Guid.NewGuid(), 4, r, r,
+            copy ? Guid.NewGuid() : Guid.Empty, copy ? Guid.NewGuid() : Guid.Empty, content);
+    }
+
+    foreach (var (kind, subject, n, days, min, max) in new[]
+    {
+        ("Lower", "real-meat-feast", 2, 7, 450, 700), ("Upper", "space-yacht", 1, 7, 900, 1500),
+        ("Club", "exploration", 3, 9, 1200, 1800), ("Black", "crime", 1, 7, 1500, 2500)
+    })
+    {
+        var req = Request(kind, subject);
+        var high = Request(kind, subject, true);
+        Check((int)Field(req,"duration")==days && (int)Field(req,"requiredItemCount")==n &&
+            (int)Field(req,"creditReward")==min && (int)Field(high,"creditReward")==max &&
+            (bool)Field(req,"useCustomItemName"), "native marketplace profile: "+kind);
+        var parse = M(market).GetMethod("TryRead",flags)!;
+        object?[] args = {req, null, null};
+        Check((bool)parse.Invoke(null,args)! && Equals(args[1],Kind(kind)) && Equals(args[2],subject) &&
+            requestType.GetField("id",flags)!.CustomAttributes.Any(a => a.AttributeType.Name=="ES3Serializable") &&
+            requestType.GetField("requiredItem",flags)!.CustomAttributes.Any(a => a.AttributeType.Name=="ES3Serializable"),
+            "native save records stable market request id/subject: "+kind);
+        var fill = M(market+"+Fill").GetMethod("Prefix",flags)!;
+        Check(!(bool)fill.Invoke(null,new[]{req})! &&
+           (bool)fill.Invoke(null,new[]{Activator.CreateInstance(requestType)!})!,
+           "custom FillRequest never auto-discards; native requests unmodified: "+kind);
+    }
+
+    var affordable = (string[])Static(market,"SubjectPool",Kind("Lower"));
+    var upperSubjects = (string[])Static(market,"SubjectPool",Kind("Upper"));
+    Check(affordable.Length > 1 && affordable.Contains("real-meat-feast") && !affordable.Contains("sex") &&
+        affordable.All(x => (bool)Read(Static("ConfirmedThemeCatalog","Find",x),"LegalOrdinary")),
+        "lower commission draws from multiple accessible original themes, not a fixed classification");
+    Check(upperSubjects.Contains("space-yacht") && !upperSubjects.Contains("real-meat-feast"),
+        "upper commission draws from the upper actor's exclusive topics");
+    Check(((string[])Static(market,"SubjectPool",Kind("Club"))).Contains("exploration") &&
+        ((string[])Static(market,"SubjectPool",Kind("Black"))).Contains("crime"),
+        "classification requests have live catalog candidates");
+    Check((int)Static(market,"Chance",Kind("Upper"),-26)==4 &&
+        (int)Static(market,"Chance",Kind("Upper"),-25)==8 &&
+        (int)Static(market,"Chance",Kind("Upper"),25)==12,
+        "market commission rolls follow native reputation thresholds");
+
+    var lower = Finished("real-meat-feast","vertigo",0);
+    var lowerCopy = Finished("real-meat-feast","",0,copy:true);
+    var upper = Finished("space-yacht","vertigo,eva",0);
+    var upperCopy = Finished("space-yacht","vertigo,eva",0,copy:true);
+    var black = Finished("murder","",3);
+    Check(Match(lower,"Lower","real-meat-feast") && Match(lowerCopy,"Lower","real-meat-feast") &&
+        !Match(upper,"Lower","real-meat-feast"), "lower requires matching exact theme and accepts copies");
+    Check(Match(upper,"Upper","space-yacht") && !Match(upperCopy,"Upper","space-yacht") &&
+        !Match(Finished("space-yacht","vertigo",0),"Upper","space-yacht"),
+        "private collection requires exact theme, original, and two extras");
+    Check(Match(upper,"Club","exploration") && Match(upperCopy,"Club","exploration") &&
+        !Match(upper,"Club","crime") && !Match(upper,"Club","exploration",true),
+        "club accepts legal copies and rejects wrong category/contraband");
+    Check(Match(black,"Black","crime",true) && !Match(black,"Black","crime") &&
+        !Match(Finished("murder","",2),"Black","crime",true),
+        "black request requires highest effective grade and native contraband");
+    Check(!Match(Finished("real-meat-feast","vertigo",0,rental:true),"Lower","real-meat-feast") &&
+        !Match(Static("Tape","Blank", Guid.NewGuid()),"Lower","real-meat-feast") &&
+        !Match(Static("Tape","GoldEdition",Guid.NewGuid(),Guid.NewGuid(),3),"Club","exploration"),
+        "rental discs, empty carriers, and gold originals are never eligible");
+
+    var loan = NewDisc(back,400);
+    Set(loan,"itemFeatures",Activator.CreateInstance(typeof(List<>).MakeGenericType(N("ItemFeature"))));
+    Tag(loan,"IS_OWNED_TAG",true);
+    Tag(loan,"braindance_expansion.tape_v1",(string)Apply(M("Tape"),"Encode",lower)!);
+    var saved = Activator.CreateInstance(M("MarketSelectionEntry"),flags,null,new[]{loan,lower},null)!;
+    Check((bool)Apply(M("MarketSelectionEntry"),"StillSame",saved)!,"selection holds original physical reference and tape state");
+    Set(loan,"parentInventory",front);
+    Check(!(bool)Apply(M("MarketSelectionEntry"),"StillSame",saved)!,"moving an item between grids invalidates stale selection");
+    Set(loan,"parentInventory",back);
+    Tag(loan,"braindance_expansion.tape_v1",(string)Apply(M("Tape"),"Encode",lowerCopy)!);
+    Check(!(bool)Apply(M("MarketSelectionEntry"),"StillSame",saved)!,"replacement or changed tape invalidates stale selection");
+
+    var nativeMatcher = requestType.GetMethod("CanThisItemFillRequest",flags)!;
+    var fresh = Request("Lower", "real-meat-feast");
+    Check(!(bool)nativeMatcher.Invoke(fresh,new[]{loan})!,"vanilla without the mod cannot match the custom request sentinel");
+    var rows = N("PlayerStore").GetField("storeRequests",flags)!;
+    var savedRows = rows.GetValue(store);
+    int money = Cash();
+    var list = (IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(requestType))!;
+    rows.SetValue(store, list);
+    list.Add(fresh);
+    var selectionType=M("MarketSelectionEntry");
+    var checkMethod = requestType.GetMethod("CheckDeliveredItem",flags)!;
+    var evidence = M(market).GetField("checkDelivered",flags)!;
+    evidence.SetValue(null,checkMethod.CreateDelegate(evidence.FieldType));
+    Enable(market);
+    try
+    {
+        object Place(object tape, object grid)
+        {
+            var item = NewDisc(grid,400);
+            if ((Guid)Read(tape,"Source") != Guid.Empty) Set(item,"identifier","braindance_carrier");
+            Tag(item,"IS_OWNED_TAG",true);
+            Tag(item,"braindance_expansion.tape_v1",(string)Apply(M("Tape"),"Encode",tape)!);
+            return item;
+        }
+        object Snapshot(object item, object tape) => Activator.CreateInstance(selectionType,flags,null,new[]{item,tape},null)!;
+        bool Deliver(params object[] entries)
+        {
+            Array chosen=Array.CreateInstance(selectionType,entries.Length);
+            for (int i=0;i<entries.Length;i++) chosen.SetValue(entries[i],i);
+            return (bool)Static(market,"Deliver",store,fresh,chosen);
+        }
+
+        object a=Place(lower,back), b=Place(lowerCopy,back), c=Place(Finished("real-meat-feast","eva",0),back);
+        var aa=Snapshot(a,lower); var bb=Snapshot(b,lowerCopy);
+        var fill = M(market+"+Fill").GetMethod("Prefix",flags)!;
+        Check(!(bool)fill.Invoke(null,new[]{fresh})! && Cash()==money &&
+            Bag(back).Contains(a) && Bag(back).Contains(b) && Bag(back).Contains(c) && list.Contains(fresh),
+            "attempting direct native fill without a live selector cannot consume goods or pay out");
+        Check(!Deliver(aa) && !Deliver(aa,aa) && Cash()==money && list.Contains(fresh),
+            "partial and duplicate delivery confirmations are rejected by actual entry point");
+
+        bool Eligible(object item) => (bool)Static(market,"Eligible",shop,item,Kind("Lower"),"real-meat-feast");
+        Check(Eligible(a) && Eligible(b),"ordinary originals and copies in player inventory are selectable");
+        Bag(back).Remove(b);
+        Set(b,"parentInventory",null);
+        Check(!Deliver(aa,bb) && Bag(back).Contains(a) && Cash()==money && list.Contains(fresh),
+            "a deleted selected disc never causes replacement stock to be consumed");
+        Bag(back).Add(b);
+        Set(b,"parentInventory",back);
+        Tag(b,"ITEM_BEHIND_LOCK_TAG",true);
+        Check(!Eligible(b) && !Deliver(aa,bb) && Bag(back).Contains(a) && Cash()==money,
+            "locked disc is omitted and rechecked at delivery");
+        Tag(b,"ITEM_BEHIND_LOCK_TAG",false);
+        Set(store,"playerCash",int.MaxValue);
+        Check(!Deliver(aa,bb) && Bag(back).Contains(a) && Bag(back).Contains(b) && list.Contains(fresh),
+            "cash overflow rejects batch without removing any discs or the order");
+        Set(store,"playerCash",money);
+        list.Remove(fresh);
+        Check(!Deliver(aa,bb) && !Deliver(aa,bb) && Bag(back).Contains(a) && Cash()==money,
+            "stale callbacks and repeated confirmation cannot settle an inactive order");
+    }
+    finally
+    {
+        Set(store,"playerCash",money);
+        rows.SetValue(store,savedRows);
+        evidence.SetValue(null,null);
+        M(market).GetField("enabled",flags)!.SetValue(null,false);
+    }
+
+
+    var go = M("MarketDeliveryTransaction").GetMethod("Run",flags)!.MakeGenericMethod(typeof(int));
+    foreach (var scenario in new[]{"reject", "throw", "no_cash", "ok", "post_commit_throw"})
+    {
+        var stock = new HashSet<int>{1,2,3};
+        var consumed = new List<int>();
+        int credit=0, errors=0;
+        var confirmed = (bool)go.Invoke(null,new object[]{
+            new[]{1,2},
+            (Func<int,bool>)(i=>{
+                stock.Remove(i);
+                if(i==2 && scenario=="throw") throw new InvalidOperationException();
+                return !(i==2 && scenario=="reject");
+            }),
+            (Action<int>)(i=>stock.Add(i)),
+            (Func<bool>)(()=>{if (scenario=="no_cash") return false; credit++; return true;}),
+            (Action<int>)(i=>{
+                consumed.Add(i);
+                if(i==1 && scenario=="post_commit_throw") throw new InvalidOperationException();
+            }),
+            (Action)(()=>{}), (Action<Exception>)(_=>errors++)
+        })!;
+        bool expect = scenario=="ok" || scenario=="post_commit_throw";
+        Check(confirmed==expect && credit==(expect?1:0) && errors==((scenario=="throw" || scenario=="post_commit_throw")?1:0) &&
+            (expect ? stock.SetEquals(new[]{3}) && consumed.SequenceEqual(new[]{1,2}) :
+                stock.SetEquals(new[]{1,2,3}) && consumed.Count==0),
+            "market transaction preserves unselected discs and settles once: "+scenario);
+    }
+}
+CheckBraindanceMarketRequests();
 Console.WriteLine("PASS "+passed+" review regression assertions");

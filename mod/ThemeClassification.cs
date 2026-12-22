@@ -14,6 +14,8 @@ namespace BraindanceExpansion
         internal static IReadOnlyList<string> ForTheme(string id) =>
             id != null && ByTheme.TryGetValue(id, out var list) ? list : Array.Empty<string>();
 
+        internal static bool IsKnown(string id) => ByTheme.Values.Any(values => values.Contains(id));
+
         internal static string Key(string id) => "tape_classification_" + id;
         internal static string Label(string id) => ExpansionMod.L(Key(id));
 

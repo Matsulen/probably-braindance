@@ -79,7 +79,7 @@ namespace BraindanceExpansion
 
         internal static StoreClient? Offer()
         {
-            if (!Active || busy || !StreetOrder.IsCommission(Roll(100)) || !RegisterDelivery() ||
+            if (!Active || busy || !StreetOrder.IsCommission(Roll(100), StoreStation.GetDayCounter()) || !RegisterDelivery() ||
                 !Read(out var pending) || pending.Any(order => order.Due > StoreStation.GetDayCounter()) ||
                 !ConfirmedThemeRules.TrySelectDistinct(ConfirmedThemeCatalog.Street(), 3, Roll, out var choices))
                 return null;

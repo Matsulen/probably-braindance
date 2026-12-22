@@ -21,7 +21,10 @@ namespace BraindanceExpansion
         {
             if (item.unitCount != 1 || item.parentInventory != null) return false;
             ModHelper.SetItemOwnerShip(item, true);
-            return TryExact(store.frontInvinvElement, item);
+            var front = store.frontInvinvElement;
+            return front != null && GeneralHelper.MayPlayerInsertInto(front) &&
+                GraphUtils.TryAcceptAllMid(front, item, 1) == 0 &&
+                ReferenceEquals(item.parentInventory, front) && GeneralHelper.IsItemOwned(item);
         }
 
         // The same delivery surface and centered search used by Lou for a direct reward.

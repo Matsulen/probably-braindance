@@ -339,7 +339,7 @@ namespace BraindanceExpansion
                     {
                         foreach (var theme in selected)
                         {
-                            if (!PlaceFinishedTape(store, theme, false, default)) break;
+                            if (!PlaceFinishedTape(store, theme, false, default, forceOrdinary: listed == 0)) break;
                             listed++;
                         }
                         if (listed == 2)
@@ -378,7 +378,7 @@ namespace BraindanceExpansion
 
         private static int Roll(int max) => UnityEngine.Random.Range(0, max);
 
-        private static bool PlaceFinishedTape(PlayerStore store, PrimaryDefinition theme, bool supplement, BuybackStockPlan.Sample sample)
+        private static bool PlaceFinishedTape(PlayerStore store, PrimaryDefinition theme, bool supplement, BuybackStockPlan.Sample sample, bool forceOrdinary = false)
         {
             var item = ModHelper.SpawnItem(ExpansionMod.MasterId);
             if (item == null) return false;
@@ -386,7 +386,7 @@ namespace BraindanceExpansion
             var raw = ExpansionMod.ReadTape(item);
             var finished = raw?.Role != TapeRole.Raw ? null : supplement
                 ? theme.CreateLegalFinished(raw.Instance, Guid.NewGuid(), raw.Complexity, sample.Base, sample.Traits)
-                : ConfirmedThemeCatalog.SignDisc(raw, theme, Roll);
+                : ConfirmedThemeCatalog.SignDisc(raw, theme, Roll, forceOrdinary);
             if (finished != null && BuybackRules.IsOrdinaryFinished(finished))
             {
                 ExpansionMod.WriteTape(item, finished);

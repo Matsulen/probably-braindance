@@ -7,30 +7,36 @@ namespace BraindanceExpansion
     {
         internal const string EditorId = "braindance_expansion.editor_service_v1";
         internal const string ApprenticeId = "braindance_expansion.apprentice_service_v1";
+        internal const string CopyLicenseId = "braindance_expansion.copy_license_v1";
+        private const string CopyLicenseMigrationKey = "copy_license_migration_v1";
         internal const string BaseTab = "";
         internal const string EditingGroup = "braindance_expansion.editing_group";
         internal const string EditorIcon = ExpansionMod.Id + ":wild-braindance-service-editor-h";
+        internal const string CopyLicenseIcon = ExpansionMod.Id + ":wild-braindance-service-copy-license";
         internal const string ApprenticeIcon = ExpansionMod.Id + ":bd-apprentice";
         internal const string UpperIcon = ExpansionMod.Id + ":wild-braindance-service-upper-h";
         internal const string DarkIcon = ExpansionMod.Id + ":wild-braindance-service-dark-h";
 
         private static bool available;
         private static bool apprenticeAvailable;
+        private static bool copyLicenseAvailable;
         private static bool subscribed;
         private static bool failedOnce;
         private static ModLog? log;
-        private static readonly List<string> linkedServices = new List<string>(4);
+        private static readonly List<string> linkedServices = new List<string>(5);
         private static NewGameData.StartType[]? shopOwners;
 
         internal static bool EditorUnlocked => available && PlayerStore.HasInstance &&
             ModHelper.IsNetworkUpgradeUnlocked(EditorId);
+        internal static bool CopyLicenseUnlocked => copyLicenseAvailable && PlayerStore.HasInstance &&
+            ModHelper.IsNetworkUpgradeUnlocked(CopyLicenseId);
         internal static bool ApprenticeUnlocked => apprenticeAvailable && PlayerStore.HasInstance &&
             ModHelper.IsNetworkUpgradeUnlocked(ApprenticeId);
 
         internal static void Enable(ModLog? suppliedLog)
         {
             log = suppliedLog;
-            available = apprenticeAvailable = false;
+            available = apprenticeAvailable = copyLicenseAvailable = false;
             subscribed = false;
             failedOnce = false;
 
@@ -43,7 +49,7 @@ namespace BraindanceExpansion
 
         internal static void Disable()
         {
-            available = apprenticeAvailable = false;
+            available = apprenticeAvailable = copyLicenseAvailable = false;
             ModHook.OnGameLoadedLate -= EnsureReadyAndDeliver;
             ModHook.OnNewGameStarted -= NewRunReady;
             ModHook.OnShutterOpenedLate -= EnsureReadyAndDeliver;
@@ -82,7 +88,7 @@ namespace BraindanceExpansion
                 var upgrades = store.networkUpgrade;
                 if (upgrades == null) return;
                 UnlinkProfession();
-                // The native layout builds one three-column chain and one standalone row.
+                // The native layout builds one three-column chain and one two-column chain.
                 apprenticeAvailable = Register(upgrades, ApprenticeId, EditorServiceRules.ApprenticeIntroduction,
                     "apprentice_service_name", "apprentice_service_cash_desc", ApprenticeIcon, OnNewApprenticeUnlock);
 #if BRAINDANCE_ACTORS
@@ -94,6 +100,9 @@ namespace BraindanceExpansion
                 bool wasAvailable = available;
                 available = Register(upgrades, EditorId, EditorServiceRules.EditorIntroduction,
                     "editor_service_name", "editor_service_cash_desc", EditorIcon, OnNewEditorUnlock);
+                copyLicenseAvailable = available && Register(upgrades, CopyLicenseId, EditorServiceRules.CopyLicenseIntroduction,
+                    "copy_license_service_name", "copy_license_service_desc", CopyLicenseIcon, () => CopyLicenseDocument.TryDeliver(CopyLicenseUnlocked), EditorId);
+                if (copyLicenseAvailable) MigrateCopyLicense();
 
                 // All mod scenarios share MODDED. Only the actual shop start owns this
                 // profession. A paid apprentice kit still counts as a cross-profession unlock.
@@ -115,7 +124,7 @@ namespace BraindanceExpansion
             catch (Exception e)
             {
                 UnlinkProfession();
-                available = apprenticeAvailable = false;
+                available = apprenticeAvailable = copyLicenseAvailable = false;
                 if (!failedOnce)
                 {
                     failedOnce = true;
@@ -130,8 +139,24 @@ namespace BraindanceExpansion
             TryDeliver();
         }
 
+        private static void MigrateCopyLicense()
+        {
+            // Mark each save once, before a new purchase can be mistaken for an old entitlement.
+            int evaluated = ModHelper.GetModDataInt(ExpansionMod.Id, CopyLicenseMigrationKey, 0);
+            if (evaluated == 0)
+            {
+                if (EditorUnlocked && !CopyLicenseUnlocked)
+                    NetworkUpgrade.MarkUnlockedSilently(CopyLicenseId);
+                ModHelper.SetModDataInt(ExpansionMod.Id, CopyLicenseMigrationKey, EditorUnlocked ? 2 : 1);
+            }
+            else if (evaluated == 2 && EditorUnlocked && !CopyLicenseUnlocked)
+                NetworkUpgrade.MarkUnlockedSilently(CopyLicenseId);
+        }
+
         private static void OnNewEditorUnlock()
         {
+            if (ModHelper.GetModDataInt(ExpansionMod.Id, CopyLicenseMigrationKey, 0) == 0)
+                ModHelper.SetModDataInt(ExpansionMod.Id, CopyLicenseMigrationKey, 1);
             EditorStarterGrant.MarkNewUnlock();
             TryDeliver();
         }
@@ -140,6 +165,7 @@ namespace BraindanceExpansion
         {
             if (ApprenticeUnlocked) BraindanceSpecialization.DeliverApprenticeKit();
             EditorStarterGrant.TryDeliver(EditorUnlocked, log);
+            CopyLicenseDocument.TryDeliver(CopyLicenseUnlocked);
         }
 
 #if BRAINDANCE_QA

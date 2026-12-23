@@ -63,8 +63,8 @@ namespace BraindanceExpansion
 
         private static (int Black, int Upper) Weights(int day)
         {
-            int black = BuybackRules.FactionCutChance(Reputation(false), day, Last(BlackVisit));
-            int upper = BuybackRules.FactionCutChance(Reputation(true), day, Last(UpperVisit));
+            int black = BuybackRules.FactionCutChance(Reputation(false), day, Last(BlackVisit), ActorAppointments.DarkUnlocked);
+            int upper = BuybackRules.FactionCutChance(Reputation(true), day, Last(UpperVisit), ActorAppointments.UpperUnlocked);
             return (black > 0 && ConfirmedThemeCatalog.Black().Length > 0 && Register(BlackId, BlackFactory) ? black : 0,
                 upper > 0 && ConfirmedThemeCatalog.UpperExclusive().Length > 0 && Register(UpperId, UpperFactory) ? upper : 0);
         }
@@ -131,7 +131,8 @@ namespace BraindanceExpansion
                     int day = StoreStation.GetDayCounter();
                     string last = upper ? UpperVisit : BlackVisit;
                     if (!HasContext() || day != Last(DecisionDay) || Last(DecisionKey) != (upper ? 2 : 1) ||
-                        day <= 0 || day == Last(BlackVisit) || day == Last(UpperVisit)) return null;
+                        day <= 0 || day == Last(BlackVisit) || day == Last(UpperVisit) ||
+                        BuybackRules.FactionCutChance(Reputation(upper), day, Last(last), ActorAppointments.Unlocked(tier)) <= 0) return null;
                     var source = upper ? ConfirmedThemeCatalog.UpperExclusive() : ConfirmedThemeCatalog.Black();
                     if (source.Length == 0) return null;
 

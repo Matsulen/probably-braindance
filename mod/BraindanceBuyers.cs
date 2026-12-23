@@ -46,6 +46,7 @@ namespace BraindanceExpansion
         {
             enabled = true;
             BlackBuyerWholesale.Enable(logger);
+            ShowcaseCacheGuard.Enable(logger);
             ModHook.OnNewGameStarted += ReadyNew;
             ModHook.OnGameLoadedLate += Ready;
             BlackBuyerOpening.Enable();
@@ -57,6 +58,7 @@ namespace BraindanceExpansion
         {
             enabled = false;
             BlackBuyerWholesale.Disable();
+            ShowcaseCacheGuard.Reset();
             ModHook.OnNewGameStarted -= ReadyNew;
             ModHook.OnGameLoadedLate -= Ready;
             BlackBuyerOpening.Disable();
@@ -112,10 +114,16 @@ namespace BraindanceExpansion
         [HarmonyPatch(typeof(ShowcaseHelper), "GetDisplayCaseType")]
         private static class ShowcaseRankingScope
         {
+            [HarmonyPriority(Priority.First)]
             private static void Prefix(out bool __state)
             {
                 __state = enabled;
-                if (__state) showcaseRankingDepth++;
+                if (__state)
+                {
+                    if (showcaseRankingDepth == 0)
+                        ShowcaseCacheGuard.RefreshIfStale(EmporiumEntry.Instance?.showcaseElement);
+                    showcaseRankingDepth++;
+                }
             }
 
             private static Exception? Finalizer(Exception? __exception, bool __state)
@@ -136,7 +144,8 @@ namespace BraindanceExpansion
                 List<KeyValuePair<string, int>> __result)
             {
                 if (!enabled || showcaseRankingDepth == 0 || __result == null ||
-                    !ReferenceEquals(__1, TypeHelper.MAJOR_TYPES_LIST)) return;
+                    (!ReferenceEquals(__1, TypeHelper.MAJOR_TYPES_LIST) &&
+                     (__1 == null || !__1.SequenceEqual(TypeHelper.MAJOR_TYPES_LIST)))) return;
                 var qualifying = Qualifying(__0);
                 int score = ScoreForForecast(qualifying, item => item.GetNegociatedValue());
                 ShowcaseRanking.MergeCategoryScore(__result, NativeCategory.Type, score);
@@ -561,17 +570,26 @@ namespace BraindanceExpansion
             }
         }
 
-        private static void CapPremium(GameItem item, ItemFeature feature, int requested, int budget)
+        private static void CapPremium(GameItem item, ItemFeature feature, int requested, int budget) =>
+            CapPremiumWithMarketPrice(item, feature, requested, budget, extra => BuyerRequest.CounterPrice(item, extraMarketMod: extra));
+
+        internal static void CapPremiumWithMarketPrice(GameItem item, ItemFeature feature, int requested, int budget,
+            Func<long, long> marketPrice)
         {
             // The weighted callback precedes AddFeatureRelatedToEvent. GetCurrentValue includes
             // live events exactly once and rounds after the final multiplier, even on re-entry.
+            // Limit only the discretionary request tip against the original budget.
+            // Perfume must remain on the actual price; vanilla handles any shortfall.
+            var perfume = item.FindItemFeatureByID("neuroActivePerfumeSelling") ??
+                item.FindItemFeatureByID("pheromonePerfumeSelling");
+            long perfumeMod = perfume?.GetCurrentValueMod() ?? 0;
             int premium = 0;
             try
             {
                 premium = TapeMarketRules.AffordablePremium(requested, budget, percent =>
                 {
                     feature.SetPreExposedValueMod(percent, true);
-                    return BuyerRequest.CounterPrice(item);
+                    return marketPrice(-perfumeMod);
                 });
             }
             finally

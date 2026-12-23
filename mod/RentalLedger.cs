@@ -55,6 +55,8 @@ namespace BraindanceExpansion
             public int NativeId { get; set; }
             public string Name { get; set; } = "";
             public string Sprite { get; set; } = "";
+            [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+            public string? Shell { get; set; }
             public string Faction { get; set; } = "";
             public int Sold { get; set; }
             public int Value { get; set; }
@@ -230,7 +232,7 @@ namespace BraindanceExpansion
             var plan = RentalRules.Create(day, priceBeforeRental, riskBaseValue, tape.Content.Rental == RentalMode.Tracked,
                 party?.Term ?? term, UnityEngine.Random.Range(0, 100));
             var lease = new Lease {
-                Id = Guid.NewGuid().ToString("N"), TapeState = tape.Encode(), NativeItem = native, NativeFeatures = features, NativeId = soldItem?.uniqueId ?? 0,
+                Id = Guid.NewGuid().ToString("N"), TapeState = tape.Encode(), Shell = CosmeticSnapshot(soldItem), NativeItem = native, NativeFeatures = features, NativeId = soldItem?.uniqueId ?? 0,
                 ReturnGroup = party?.Id, Name = buyer.displayName ?? "", Sprite = sprite ?? "", Faction = buyer.clientFaction ?? "",
                 Sold = day, Value = priceBeforeRental, Risk = riskBaseValue, Tracked = tape.Content.Rental == RentalMode.Tracked,
                 Term = plan.TermDays, Roll = plan.DefaultRoll, LockedDefault = plan.Defaults,
@@ -550,6 +552,12 @@ namespace BraindanceExpansion
             return false;
         }
 
+        private static string? CosmeticSnapshot(GameItem? tape)
+        {
+            var look=ShellArt.Read(tape);
+            return look.Empty?null:look.Encode();
+        }
+
         private static GameItem? Restore(Lease r, Tape tape)
         {
             string key = tape.Source == Guid.Empty ? ExpansionMod.MasterId : ExpansionMod.CarrierId;
@@ -576,6 +584,7 @@ namespace BraindanceExpansion
                     if (r.NativeId > 0) item.uniqueId = r.NativeId;
                 }
                 ExpansionMod.WriteTape(item, tape);
+                if(ShellAppearance.TryRead(r.Shell,out var look) && !look.Empty) ShellArt.Apply(item,look);
                 RentalItemFeatures.Restore(item, r.NativeFeatures, r.NativeId);
                 return item;
             }

@@ -101,6 +101,16 @@ namespace BraindanceExpansion
         {
             int expected = BetterFeelCheckout.ExpectedPrice(this, choice, introductory, day, originalPhoneDue, alreadyPaidThisVisit);
             if (expected <= 0 || expected != actualPaid) return this;
+            return RecordVerifiedNativeChipSale(choice, introductory, day, originalPhoneDue, alreadyPaidThisVisit);
+        }
+
+        // Called only after the live merchant has verified the native quote, cash debit,
+        // physical purchase receipts and custody; a perfume-adjusted price is legitimate.
+        internal BetterFeelFirstBatch RecordVerifiedNativeChipSale(BetterFeelChips choice, bool introductory, int day,
+            int originalPhoneDue, BetterFeelChips alreadyPaidThisVisit)
+        {
+            if (BetterFeelCheckout.ExpectedPrice(this, choice, introductory, day, originalPhoneDue, alreadyPaidThisVisit) <= 0)
+                return this;
             return With(chips: Chips | choice, introEnded: introductory || IntroEnded, phoneDue: 0);
         }
 

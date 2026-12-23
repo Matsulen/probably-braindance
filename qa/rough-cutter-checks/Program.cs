@@ -174,8 +174,8 @@ static partial class Program
         var result=ExpansionMod.ReadTape(r.Output.childItems.Single())!;
         Check(result.Revision!=Guid.Empty && result.Encode()==
             Tape.Edit(r.Raw,EditKind.RoughCut,result.Revision)!.Encode(),"Identity and all recording traits retained");
-        Check(r.Output.MayHaveValidInventorySlot(r.Disc) && r.ChipSlot.childItem==r.Chip &&
-            r.Battery.childItem==r.Cell,"Output can be moved and reusable chip stays");
+        Check(!r.Output.MayHaveValidInventorySlot(r.Disc) && r.ChipSlot.childItem==r.Chip &&
+            r.Battery.childItem==r.Cell,"Output cannot be reinserted and reusable chip stays");
         Check(!p.Valid() && !p.Commit() && r.Cell.Energy==0 && r.Cell.Draws==1 &&
             r.Cell.DrawAttempts==1,"Exactly one charge for repeated finish");
         RoughCutPanel.Close(r.Machine);

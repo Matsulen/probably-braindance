@@ -27,14 +27,20 @@ static partial class Program
               "Day boundaries apply the approved weighted grades");
         Check(BuybackRules.CutFee(0,1)==100 && BuybackRules.CutFee(0,2)==102 && BuybackRules.CutFee(1,1)==125 && BuybackRules.CutFee(2,1)==180 &&
               BuybackRules.CutFee(3,75)==398, "Ordinary pay increases by two credits per additional day");
-        Check(BuybackRules.FactionCutChance(9,20,0)==0 &&
-              BuybackRules.FactionCutChance(10,20,0)==5 &&
-              BuybackRules.FactionCutChance(30,20,0)==15 &&
-              BuybackRules.FactionCutChance(200,20,0)==30, "Reputation boosts only its own pool share");
-        Check(BuybackRules.FactionCutChance(60,20,20)==0 &&
-              BuybackRules.FactionCutChance(60,21,20)==0 &&
-              BuybackRules.FactionCutChance(60,22,20)==30 &&
-              BuybackRules.FactionCutChance(60,21,0)==30, "Two-day interval and independent cooldown");
+        Check(BuybackRules.FactionCutChance(200,14,0,true)==0 &&
+              BuybackRules.FactionCutChance(200,15,0,false)==0 &&
+              BuybackRules.FactionCutChance(19,60,0,true)==0 &&
+              BuybackRules.FactionCutChance(20,15,0,true)==5 &&
+              BuybackRules.FactionCutChance(30,20,0,true)==10, "Service, day and reputation admission");
+        Check(BuybackRules.FactionCutChance(200,15,0,true)==10 &&
+              BuybackRules.FactionCutChance(200,29,0,true)==10 &&
+              BuybackRules.FactionCutChance(200,30,0,true)==20 &&
+              BuybackRules.FactionCutChance(200,59,0,true)==20 &&
+              BuybackRules.FactionCutChance(200,60,0,true)==30, "15/30/60 day upper bounds");
+        Check(BuybackRules.FactionCutChance(60,60,60,true)==0 &&
+              BuybackRules.FactionCutChance(60,61,60,true)==0 &&
+              BuybackRules.FactionCutChance(60,62,60,true)==25 &&
+              BuybackRules.FactionCutChance(60,61,0,true)==25, "Two-day interval and independent cooldown");
         int[] outcomes = Enumerable.Range(0,100).Select(i => BuybackRules.PickFactionCut(15,25,i)).ToArray();
         Check(outcomes.Count(x=>x==0)==60 && outcomes.Count(x=>x==1)==15 && outcomes.Count(x=>x==2)==25 &&
               BuybackRules.PickFactionCut(0,25,0)==2, "Single roll gives mutually exclusive faction visits, including no visit");
@@ -115,6 +121,56 @@ static partial class Program
             DialogUIManager.Instance.Current!.OnEnd!();
             Check(store.currentClientInstance==null,"Client leaves after receipt");
             busy.Unchanged("Second customer's work must not touch the occupied machine");
+        }
+        // The auto chip adds one route; both share the same visit and charge/reward commitment.
+        {
+            shop.Items.Clear();
+            var auto=new Rig(false,automatic:true);
+            var manual=new Rig(false);
+            shop.Items.Add(manual.Machine);shop.Items.Add(auto.Machine);
+            auto.Cell.Energy=manual.Cell.Energy=100;
+            Put(auto.Battery,auto.Cell);Put(auto.ChipSlot,auto.Chip);
+            Put(manual.Battery,manual.Cell);Put(manual.ChipSlot,manual.Chip);
+            var client=Arrive(2);
+            var offer=client.mainDialogue;
+            int before=store.Cash,cost=RoughCutter.Cost(2);
+            Check(offer.Menu.Choices.Count==3 && offer.Menu.Choices[0].Enabled() && offer.Menu.Choices[1].Enabled(),
+                "Installed auto chip adds an independently available automatic option");
+            auto.Cell.Energy=cost-1;
+            Check(offer.Menu.Choices[0].Enabled() && !offer.Menu.Choices[1].Enabled(),"Only auto option blocked by its own low power");
+            auto.Cell.Energy=cost;
+            auto.ChipSlot.Expel(auto.Chip);
+            Check(!offer.Menu.Choices[1].Enabled(),"Removed auto chip invalidates existing choice");
+            Put(auto.ChipSlot,auto.Chip);
+            auto.Cell.RefuseDraw=true;
+            offer.Select(1);
+            Check(store.Cash==before && auto.Cell.Draws==0 && RoughCutPanel.Current==null && client.mainDialogue!=offer,
+                "Automatic draw failure pays nothing and returns to the offer");
+            auto.Cell.RefuseDraw=false;
+            var retry=client.mainDialogue;
+            auto.Cell.BeforeDraw=()=>Check(!retry.Menu.Choices[0].Enabled()&&!retry.Menu.Choices[1].Enabled(),
+                "Automatic commit blocks both routes during debit");
+            retry.Select(1);
+            Check(store.Cash==before+180 && auto.Cell.Draws==1 && auto.Cell.Energy==0 && manual.Cell.Draws==0 &&
+                  RoughCutPanel.Current==null && auto.Work.childItem==null && auto.Output.childItems.Count==0 &&
+                  auto.ChipSlot.childItem==auto.Chip && DialogUIManager.Instance.Current?.Text=="cut_client_paid",
+                "Automatic completion uses installed auto chip, skips puzzle, pays once and leaves no disc");
+            Check(!offer.Menu.Choices[0].Enabled()&&!retry.Menu.Choices[1].Enabled(),"Both stale choices disabled after payment");
+            DialogUIManager.Instance.Current!.OnEnd!();
+            shop.Items.Clear();shop.Items.Add(auto.Machine);
+            auto.Cell.BeforeDraw=null;auto.Cell.Energy=100;
+            client=Arrive(0);before=store.Cash;
+            client.mainDialogue.Select(0);
+            var puzzle=RoughCutPanel.Current!;
+            Check(puzzle.Owner==auto.Machine,"Manual cut still opens the puzzle with auto chip installed");
+            puzzle.Solve();Check(puzzle.Commit()&&store.Cash==before+100,"Manual route retains the same payment rules");
+            RoughCutPanel.Close(auto.Machine);DialogUIManager.Instance.Current!.OnEnd!();
+            var specialAuto=CustomerRoughCut.CreateVisitClient("test.black","black","portrait",
+                c=>c.clientFaction="black","cut_client_black_offer",_=>(3,600,"sample",1200));
+            store.currentClientInstance=new(specialAuto);specialAuto.OnArrival!.Invoke();before=store.Cash;
+            specialAuto.mainDialogue.Select(1);
+            Check(store.Cash==before+600&&RoughCutPanel.Current==null,"Faction commissions also support automatic cut for quoted fee");
+            DialogUIManager.Instance.Current!.OnEnd!();
         }
         int balance=store.Cash;
         var ready=new Rig(false);

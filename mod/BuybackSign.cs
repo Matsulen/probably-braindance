@@ -124,7 +124,9 @@ namespace BraindanceExpansion
 
         internal static bool HasDisplayedSign()
         {
-            var items = EmporiumEntry.Instance?.showcaseElement?.childItems;
+            var showcase = EmporiumEntry.Instance?.showcaseElement;
+            ShowcaseCacheGuard.RefreshIfStale(showcase);
+            var items = showcase?.childItems;
             if (items == null) return false;
             if (ContainsSign(items, ownedOnly: true)) return true;
             return HasExtendedDisplaySign(items, ShowcaseHelper.GetShowCaseContainItemCount);

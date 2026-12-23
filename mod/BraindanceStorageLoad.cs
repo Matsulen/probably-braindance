@@ -23,6 +23,33 @@ namespace BraindanceExpansion
             finally { LegacyLayout = prior; }
         }
 
+        // The new native module bay is always storage #1. Older test saves used
+        // #1 for input and #2 for output. Remap only old printer nodes during
+        // decode; restore the caller's serialized objects even on an exception.
+        internal static List<int>? PrinterModuleIndices(SaveItemNode node)
+        {
+            if(node.identifier!=ShellPrinter.Id||node.itemState?.IsTag(MachineHelper.STANDARD_MACHINE_TAG)==true||
+                node.childItemInventoryNode==null)return null;
+            return node.childItemInventoryNode.Select(i=>i==1?2:i==2?3:i).ToList();
+        }
+        private static void Prefix(List<SaveItemNode> __0,out List<(SaveItemNode node,List<int> original)> __state)
+        {
+            __state=new List<(SaveItemNode,List<int>)>();
+            if(__0==null)return;
+            foreach(var node in __0)
+            {
+                var migrated=PrinterModuleIndices(node);
+                if(migrated==null)continue;
+                __state.Add((node,node.childItemInventoryNode));
+                node.childItemInventoryNode=migrated;
+            }
+        }
+        private static void Finalizer(List<(SaveItemNode node,List<int> original)> __state)
+        {
+            if(__state==null)return;
+            foreach(var entry in __state)entry.node.childItemInventoryNode=entry.original;
+        }
+
         private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
         {
             var target = AccessTools.Method(typeof(DirectoryMaster), nameof(DirectoryMaster.Item),
@@ -74,7 +101,7 @@ namespace BraindanceExpansion
             id == BraindanceStorage.Id && sprite == "bd-storage-case" ||
             sprite == "edit-chip-placeholder" && id != null && EditorCommerceRules.TryGetChip(id, out _) ||
             (id == PlayerCatalog.BasicId || id == PlayerCatalog.CarbonId || id == PlayerCatalog.LimitedId) && sprite == "player-placeholder" ||
-            (id == ExpansionMod.MasterId || id == ExpansionMod.CarrierId) && IsOldTapeSprite(sprite);
+            (id == ExpansionMod.MasterId || id == ExpansionMod.CarrierId) && (IsOldTapeSprite(sprite) || ShellArt.IsGenerated(sprite));
 
         private static bool IsOldTapeSprite(string sprite) => sprite switch
         {

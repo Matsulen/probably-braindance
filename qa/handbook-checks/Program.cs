@@ -288,7 +288,7 @@ var ordinary=typeof(NativeSupplyStock).GetNestedTypes(BindingFlags.NonPublic)
     .Single(t=>t.GetCustomAttribute<HarmonyPatch>()?.Targets(typeof(StoreClientList),"PlaceInventorInventory")==true)
     .GetMethod("Postfix",BindingFlags.Static|BindingFlags.NonPublic)!.CreateDelegate<Action<bool>>();
 void Doctor(int roll,bool unlocked=true,bool shopStart=false,bool owned=false,bool parked=false,
-    bool inStore=true,bool specialStock=false,bool tools=false,bool copierOwned=false,bool copierParked=false,bool newEditor=false)
+    bool inStore=true,bool specialStock=false,bool tools=false,bool copierOwned=false,bool copierParked=false,bool newEditor=false,bool printerOwned=false,bool printerParked=false,bool printerUnpaid=false)
 {
     Reset(unlocked:unlocked,special:shopStart); Reload();
     var store=PlayerStore.Instance;
@@ -296,6 +296,8 @@ void Doctor(int roll,bool unlocked=true,bool shopStart=false,bool owned=false,bo
     if(newEditor) { Reset(false); Reload(); store=PlayerStore.Instance; if(inStore) store.currentClientInstance=new(){identifier="inventor"}; ModHelper.Purchase(Service); }
     if(copierOwned) Bag().Items.Add(new GameItem(ExpansionMod.MachineId){Owned=true});
     if(copierParked) HiddenStashHelper.Parked.Add(new GameItem(ExpansionMod.MachineId){Owned=true});
+    if(printerOwned || printerUnpaid) Bag().Items.Add(new GameItem(EditorCommerceRules.ShellPrinterId){Owned=true,UnpaidParent=printerUnpaid});
+    if(printerParked) HiddenStashHelper.Parked.Add(new GameItem(EditorCommerceRules.ShellPrinterId){Owned=true});
     if(tools) Bag().Items.AddRange([new(RentalAppraiser.Id),new(BraindanceStorage.Id)]);
     if(owned) Bag().Items.Add(ModHelper.Valid());
     if(parked) HiddenStashHelper.Parked.Add(ModHelper.Valid());
@@ -313,6 +315,7 @@ void Doctor(int roll,bool unlocked=true,bool shopStart=false,bool owned=false,bo
     {
         draws.Add(100);
         if(!newEditor && !copierOwned && !copierParked) expected.Add(ExpansionMod.MachineId);
+        if(!printerOwned && !printerParked) expected.Add(EditorCommerceRules.ShellPrinterId);
         expected.Add(Denoise);
         expected.AddRange([EditorCommerceRules.RentalId,EditorCommerceRules.RemoveRentalId]);
         expected.AddRange(EditorCommerceRules.JacksonBatch(roll,n=>{draws.Add(n);return 0;},!newEditor).Select(p=>p.Id).Except(expected).ToArray());
@@ -344,11 +347,11 @@ Doctor(99,false,true,inStore:false); Doctor(99,false,false,inStore:false);
 Doctor(0,inStore:false,specialStock:true); Doctor(99,inStore:false,specialStock:true);
 Doctor(0,false,true,inStore:false,specialStock:true);
 Doctor(99,copierOwned:true); Doctor(99,copierParked:true); Doctor(0,copierOwned:true);
-Doctor(99,newEditor:true);
+Doctor(99,newEditor:true); Doctor(99,printerOwned:true); Doctor(99,printerParked:true); Doctor(99,printerUnpaid:true); Doctor(0,printerOwned:true); Doctor(99,inStore:false,printerOwned:true);
 Reset(); Reload(); ModHelper.Factory=()=>new GameItem(Book);
 ModHook.OnPlaceInventorInventoryItemLate!(new());
 ordinary(false);
-Check(ModHelper.PaperCalls==1 && PlayerStore.Instance.Stock.Count==13 && !PlayerStore.Instance.Stock.Contains(Book),"bad Jackson book leaves normal and random goods intact");
+Check(ModHelper.PaperCalls==1 && PlayerStore.Instance.Stock.Count==14 && !PlayerStore.Instance.Stock.Contains(Book),"bad Jackson book leaves normal and random goods intact");
 Reset(); Reload();
 PlayerStore.Instance.currentClientInstance=new(){identifier="scavGeneral"};
 ordinary(true);
@@ -362,6 +365,32 @@ PlayerStore.Instance.AcceptBook=true;
 ordinary(true);
 Check(ModHelper.PaperCalls==2 && PlayerStore.Instance.Stock.Last()==Book,"later Jackson visit can stock a fresh handbook");
 
+// First printer guarantee shares the native stock hook; only one entry even when the
+// random machine draw also selects it. Rejected placements do not consume ownership.
+{
+    const string printer=EditorCommerceRules.ShellPrinterId;
+    Reset(); Reload();
+    var store=PlayerStore.Instance;
+    void PrinterStock(int roll,int later,bool owns,bool accepts)
+    {
+        store.Attempts.Clear(); store.Stock.Clear(); store.AcceptProducts=accepts;
+        Rng.Calls.Clear(); Rng.First=roll; Rng.Later=later;
+        var snapshot=new List<GameItem>{new(ExpansionMod.MachineId){Owned=true}};
+        if(owns) snapshot.Add(new(printer){Owned=true});
+        ModHook.OnPlaceInventorInventoryItemLate!(snapshot);
+        ModHook.OnPlaceInventorInventoryItemLate!(snapshot);
+    }
+    PrinterStock(0,2,false,true);
+    Check(store.Stock.Count(id=>id==printer)==1 && store.Attempts.Count(id=>id==printer)==1,"first printer skips duplicate lottery win");
+    PrinterStock(99,0,true,true);
+    Check(!store.Stock.Contains(printer),"owned printer does not bypass normal stock chance");
+    PrinterStock(0,2,true,true);
+    Check(store.Stock.Count(id=>id==printer)==1,"owned printer can still win the normal lottery");
+    PrinterStock(99,0,false,false);
+    Check(store.Attempts.Contains(printer) && !store.Stock.Contains(printer),"full merchant table does not falsely record printer ownership");
+    PrinterStock(99,0,false,true);
+    Check(store.Stock.Count(id=>id==printer)==1,"next visit retries guarantee after failed placement");
+}
 // Separate the original equipment roll, three independent guarantees and the new 8% roll.
 {
     const string rent=EditorCommerceRules.RentalId, remove=EditorCommerceRules.RemoveRentalId, program=EditorCommerceRules.ProgramId;
@@ -372,6 +401,7 @@ Check(ModHelper.PaperCalls==2 && PlayerStore.Instance.Stock.Last()==Book,"later 
         store.Stock.Clear();
         var snapshot=owned.ToList();
         snapshot.Add(new GameItem(ExpansionMod.MachineId){Owned=true});
+        snapshot.Add(new GameItem(EditorCommerceRules.ShellPrinterId){Owned=true});
         ModHook.OnPlaceInventorInventoryItemLate!(snapshot);
         ModHook.OnPlaceInventorInventoryItemLate!(snapshot);
         Check(store.Stock.Count(id=>id==EditorCommerceRules.AutoRoughCutChipId)==1,
@@ -439,13 +469,31 @@ void Retired(bool products,bool book,bool lost=false,bool parked=false,bool cutt
     Check(store.Attempts.Count==0 && client.clientIntent==StoreClient.ClientIntent.SELL,"one queued seller, no premature stock");
     store.currentClientInstance=client; store.AcceptProducts=products; store.AcceptBook=book; store.AcceptCutter=cutter;
     client.mainDialogue.Finish(); client.mainDialogue.Finish();
-    var goods=EditorCommerceRules.RetiredStock(_=>0,licensed).Append(BraindanceStorage.Listing).Select(p=>p.Id).ToList();
+    var goods=new[] { RentalAppraiser.Id }.Concat(EditorCommerceRules.RetiredStock(_=>0,licensed).Append(BraindanceStorage.Listing).Select(p=>p.Id)).ToList();
     if(lost && !parked) goods.Add(EditorCommerceRules.RoughCutChipId);
     var requests=goods.Append(Cutter).Append(Book);
     Check(store.Attempts.SequenceEqual(requests) && client.Introduced==1 &&
         store.Stock.SequenceEqual(requests.Where(id=>id==Book?book:id==Cutter?cutter:products)) &&
         ModHelper.Data.GetValueOrDefault(Last,-1)==(products?StoreStation.Day:-1),
-        $"retired offers one cutter before the book, replaces missing chips and preserves cooldown, lost={lost} parked={parked}");
+        $"retired offers one reader before other stock and one cutter before the book, replaces missing chips and preserves cooldown, lost={lost} parked={parked}");
+    if (products)
+    {
+        // A repeat customer must still carry exactly one reader even when the player already owns it.
+        Bag().Items.Add(new GameItem(RentalAppraiser.Id){Owned=true});
+        store.currentClientInstance=null; store.Attempts.Clear(); store.Stock.Clear();
+        Rng.Calls.Clear(); Rng.First=0; Rng.Later=99;
+        StoreStation.Day=4;
+        var nextManager=new StoreClientManager();
+        ModHook.OnGenerateCustomerVeryLate!(nextManager);
+        var next=nextManager.GetClientStack().Single();
+        store.currentClientInstance=next;
+        next.mainDialogue.Finish(); next.mainDialogue.Finish();
+        Check(store.Attempts.First()==RentalAppraiser.Id &&
+              store.Attempts.Count(id=>id==RentalAppraiser.Id)==1 &&
+              store.Stock.Count(id=>id==RentalAppraiser.Id)==1 &&
+              ModHelper.Data.GetValueOrDefault(Last,-1)==StoreStation.Day,
+              "retired Thursday always offers one reader even if already owned and random chips differ");
+    }
 }
 Retired(true,true,licensed:true); Retired(true,true); Retired(false,true); Retired(true,false); Retired(false,false);
 Retired(true,true,lost:true); Retired(true,true,lost:true,parked:true);

@@ -7,6 +7,7 @@ namespace BraindanceExpansion
     {
         internal const string Id = "braindance_rental_appraiser";
         internal static int Price => Balance.Int("rental.scanner.price", 500, 0, 1000000, "超梦鉴定仪售价（信用点）。");
+        internal static readonly EditorStockProduct Listing = new EditorStockProduct(Id, "rental_scanner_name", () => Price);
         internal static void Close() => ReaderPanel.Close();
         private const string Confronted = "ALREADY_CONFRONTED_TAG";
 

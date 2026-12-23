@@ -88,13 +88,7 @@ namespace BraindanceExpansion
                 ? L(film == CinemaRelease.Gold ? "cinema_gold_name" : "cinema_name", L(film.TitleKey)) :
                 state.Role == TapeRole.Finished && ConfirmedThemeCatalog.Find(state.Content.PrimaryTheme) is PrimaryDefinition theme
                 ? L("finished_with_theme", name, L("primary_theme_" + theme.Id)) : name;
-            // Loaded items retain their saved footprint. A state change only rebinds art.
-            bool vertical = InventoryArt.HasFullFootprint(item, 1, 2);
-            bool square = InventoryArt.HasFullFootprint(item, 1, 1);
-            var sprite = state.Content.Release != null ? CinemaArt.FilmSprite(state.Content.Release, vertical, square) :
-                state.IsSurplusValueOriginal && !vertical && !square ? SpriteKeys.SurplusValueDisc :
-                SpriteKeys.TapeForFootprint(state.Role, !vertical && !square, vertical, state.Content);
-            item.SetSpriteQuick(Id, sprite);
+            RefreshTapeSprite(item,state);
             BiancaRewards.Apply(item, state);
             if (state.Content.IsMosaicked)
                 RemoveCurrentContraband(item);
@@ -118,6 +112,15 @@ namespace BraindanceExpansion
             item.unitBaseValue = value;
             RentalNativeLabel.Apply(item, state);
             RentalCategory.Sync(item, state);
+        }
+
+        internal static void RefreshTapeSprite(GameItem item,Tape state)
+        {
+            // Loaded items retain their saved footprint. A state change only rebinds art.
+            bool vertical = InventoryArt.HasFullFootprint(item, 1, 2);
+            bool square = InventoryArt.HasFullFootprint(item, 1, 1);
+            var sprite = ShellArt.NativeKey(item,state,vertical,square);
+            item.SetSpriteQuick(Id, ShellArt.Supports(state) ? ShellArt.Resolve(ShellArt.Read(item),vertical,square,sprite,ShellArt.NativeKey(item,state,false,false)) : sprite);
         }
 
         private static void OnTapeLoaded(GameItem item)

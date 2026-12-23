@@ -42,7 +42,11 @@ namespace BraindanceExpansion
         public const string Id="braindance_storage_case";
         public static EditorStockProduct Listing = new(Id,"storage",()=>42);
     }
-    static class RentalAppraiser { public const string Id="braindance_rental_appraiser"; }
+    static class RentalAppraiser
+    {
+        public const string Id="braindance_rental_appraiser";
+        public static EditorStockProduct Listing = new(Id,"rental_scanner_name",()=>500);
+    }
     static class ConfirmedThemeCatalog
     {
         public static bool Load(ModLog? log)=>true;

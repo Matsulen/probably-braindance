@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 
 namespace BraindanceExpansion
 {
@@ -75,9 +76,9 @@ namespace BraindanceExpansion
             session.SelectionFrames.Clear();
             session.CountLabel = null;
             session.Confirm = null;
-            var ui = manager.CreateWindow(WindowId, session.Request.title, "paper");
+            var ui = manager.CreateWindow(WindowId, "", "paper");
             session.Window = ui.Handle;
-            ui.UseMachineryStyle(true).SetSize(600f, 445f).SetDraggable(false).SetCloseOnEscape().OnClose(() =>
+            ui.UseMachineryStyle(true).SetSize(600f, 480f).SetDraggable(false).SetCloseOnEscape().OnClose(() =>
             {
                 if (token == generation && ReferenceEquals(current, session))
                 {
@@ -85,18 +86,32 @@ namespace BraindanceExpansion
                     generation++;
                 }
             });
+            // Machinery windows have no reserved title bar. Put the heading inside the
+            // content layout rather than allowing the native title to overlap the frame.
+            ui.AddSpace(8f);
+            ui.AddHeader(session.Request.title);
+            FitLabel(ui.Last,32f,wrap:false);
             ui.AddLabel(session.Request.requiredItemCount + " × " + session.Request.requestedItem);
+            FitLabel(ui.Last,44f,wrap:true);
             ui.AddLabel(ExpansionMod.L("market_request_selection_reward", session.Request.creditReward));
+            FitLabel(ui.Last,27f,wrap:false);
+            if(ShellCatalog.MarketEntry(subject) is ShellCatalog.Entry reward)
+            {
+                ui.AddLabel(ExpansionMod.L("market_shell_reward",reward.Name));
+                FitLabel(ui.Last,27f,wrap:true);
+            }
             ui.AddLabel("");
             session.CountLabel = ui.Last;
+            FitLabel(session.CountLabel,27f,wrap:false);
             ui.AddLabel(changed ? ExpansionMod.L("market_request_selection_changed") : ExpansionMod.L("market_request_selection_hint"));
+            FitLabel(ui.Last,34f,wrap:true);
 
             if (candidates.Count == 0) ui.AddWarning(ExpansionMod.L("market_request_selection_empty"));
             else
             {
                 // Images are passive UI sprites, never a real inventory or a cloned GameItem.
                 // Drag, sorting, dropping onto a tile, and closing cannot mutate the stock.
-                ui.BeginScrollFlexible(230f).BeginGrid(6, 78f, 54f, 4f);
+                ui.BeginScrollFlexible(170f).BeginGrid(6, 78f, 54f, 4f);
                 for (int i = session.Page * PageSize; i < Math.Min((session.Page + 1) * PageSize, candidates.Count); i++)
                 {
                     var row = candidates[i];
@@ -166,6 +181,19 @@ namespace BraindanceExpansion
                 foreach (var frame in session.SelectionFrames)
                     frame.Value.SetActive(session.Selected.Exists(x => x.Id == frame.Key));
             }
+        }
+
+        private static void FitLabel(CustomUIElement? element,float height,bool wrap)
+        {
+            if(element?.text==null)return;
+            element.SetPreferredSize(-1f,height);
+            var text=element.text;
+            text.enableAutoSizing=true;
+            text.fontSizeMax=text.fontSize;
+            text.fontSizeMin=Math.Min(text.fontSize,12f);
+            text.enableWordWrapping=wrap;
+            text.overflowMode=TextOverflowModes.Ellipsis;
+            text.alignment=TextAlignmentOptions.MidlineLeft;
         }
 
         // Keep the item sprite's native aspect and color. Selection is an independent

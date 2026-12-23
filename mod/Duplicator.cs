@@ -201,6 +201,7 @@ namespace BraindanceExpansion
                     return;
                 }
                 ExpansionMod.WriteTape(held, copy);
+                if(ShellArt.Supports(copy)) ShellArt.Apply(held, ShellArt.Read(original));
                 EjectCommitted(held);
             }
             finally

@@ -157,9 +157,9 @@ namespace BraindanceExpansion
         private static System.Collections.Generic.IEnumerable<string> Coefficients(GameItem item)
         {
             if (item.ReadTagInt(ModuleHelper.TOTAL_PERCENTAGE_PERFORMANCE_BONUS_INT) != 0)
-                yield return Weighted("mech_module_stat_performance", Balance.PerformanceWeight / 100m);
+                yield return Weighted("mech_module_stat_performance", (item.identifier == ShellPrinter.Id ? ShellPrinter.PerformanceWeight : Balance.PerformanceWeight) / 100m);
             if (item.ReadTagInt(ModuleHelper.TOTAL_PERCENTAGE_QUALITY_BONUS_INT) != 0)
-                yield return Weighted("mech_module_stat_quality", Balance.QualityWeight / 100m);
+                yield return Weighted("mech_module_stat_quality", (item.identifier == ShellPrinter.Id ? ShellPrinter.QualityWeight : Balance.QualityWeight) / 100m);
             if (item.ReadTagInt(ModuleHelper.TOTAL_PERCENTAGE_POWER_BONUS_INT) != 0)
                 yield return Weighted("mech_module_stat_efficiency", 1m);
         }

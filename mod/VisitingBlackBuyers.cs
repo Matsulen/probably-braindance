@@ -1,4 +1,5 @@
 using System;
+using TMPro;
 using HarmonyLib;
 
 namespace BraindanceExpansion
@@ -67,17 +68,70 @@ namespace BraindanceExpansion
             return highestBlack > 0 ? TouristId : null;
         }
 
+        // Both the actual independent visitor slot and its UI forecast use the same gates.
+        private static bool CanAttract()
+        {
+            if (!enabled || !PlayerStore.HasInstance || StoreStation.Instance == null) return false;
+            var store = PlayerStore.Instance;
+            return (store.skipIntro || StoreStation.GetDayCounter() != 1) &&
+                store.GetCurrentStoreAttractiveness() >= 100 && store.GetShowcaseTypeVisitorCount() > 0;
+        }
+
+        private static (int upper, int tourist) VisitorChances(int day, int total, int highestBlack)
+        {
+            int upper = ShowcaseRanking.HedonistChance(day, total);
+            return (upper, highestBlack > 0 ? 100 - upper : 0);
+        }
+
+        // The native merchandise list only shows native ranking categories. Our separate
+        // visitor slot bypasses that ranking; append its forecast after native rendering.
+        // Do not add these rows to GetDisplayCaseType: that would consume a native buyer slot.
+        [HarmonyPatch(typeof(ClienteleUIManager), nameof(ClienteleUIManager.RefreshUI))]
+        private static class VisitorForecast
+        {
+            [HarmonyPriority(Priority.Last)]
+            private static void Postfix(UnityEngine.GameObject ___panel, TextMeshProUGUI ___merchandiseCustomerTMP)
+            {
+                if (___panel == null || !___panel.activeSelf || ___merchandiseCustomerTMP == null ||
+                    !CanAttract()) return;
+                var display = DisplayValues();
+                var odds = VisitorChances(StoreStation.GetDayCounter(), display.total, display.highestBlack);
+                if (odds == default) return;
+                ___merchandiseCustomerTMP.text = FormatForecast(___merchandiseCustomerTMP.text,
+                    LocHelper.GetLocalizedUI("ui_clientele_no_merch_detected"), odds,
+                    ExpansionMod.L("buyer_upper_black_name"), ExpansionMod.L("buyer_tourist_black_name"));
+            }
+        }
+
+        private static string FormatForecast(string original, string empty, (int upper, int tourist) odds,
+            string upperName, string touristName)
+        {
+            if (odds == default) return original;
+            string result = original.TrimEnd();
+            if (result == empty.TrimEnd()) result = "";
+            if (odds.upper > 0) result = AppendRow(result, upperName, odds.upper);
+            if (odds.tourist > 0) result = AppendRow(result, touristName, odds.tourist);
+            return result;
+        }
+        private static string AppendRow(string text, string name, int chance)
+        {
+            string row = "- " + name + " (" + chance + "%)";
+            if (text.Length == 0) return row;
+            foreach (string line in text.Split('\n'))
+                if (line.TrimEnd('\r') == row) return text;
+            return text + "\n" + row;
+        }
+
         // One mod-only slot after vanilla finishes its own showcase selection.
         [HarmonyPatch(typeof(StoreClientManager), nameof(StoreClientManager.HandleShowcaseClient))]
         private static class AddVisitor
         {
             private static void Postfix(StoreClientManager __instance)
             {
-                if (!enabled || !PlayerStore.HasInstance || StoreStation.Instance == null) return;
+                if (!CanAttract()) return;
                 var store = PlayerStore.Instance;
                 int day = StoreStation.GetDayCounter();
-                if ((!store.skipIntro && day == 1) || store.GetCurrentStoreAttractiveness() < 100 ||
-                    store.GetShowcaseTypeVisitorCount() <= 0 || !ReferenceEquals(store.storeClientManager, __instance)) return;
+                if (!ReferenceEquals(store.storeClientManager, __instance)) return;
                 var active = store.currentClientInstance?.GetClientBlueprint()?.identifier;
                 if (IsVisitor(active) || __instance.GetClientStack().Exists(c => IsVisitor(c.identifier))) return;
                 var display = DisplayValues();

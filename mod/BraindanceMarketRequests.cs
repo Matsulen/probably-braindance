@@ -12,6 +12,7 @@ namespace BraindanceExpansion
         private const string Prefix = "braindance_expansion.market_request.v1.";
         // A removed mod must never let stock CanThisItemFillRequest match a real item.
         private const string DisabledNativeItem = "braindance_expansion.market_request.not_an_item";
+        internal const string ShellSubject = "shell-showcase";
         private const string LastAttemptKey = "market_request_roll_day_v1";
         private static ModLog? log;
         private static bool enabled;
@@ -65,6 +66,7 @@ namespace BraindanceExpansion
                 default: return false;
             }
             subject = parts[1];
+            if(kind==MarketBraindanceKind.Club && (subject==ShellSubject || ShellCatalog.MarketEntry(subject)!=null)) return true;
             return (kind == MarketBraindanceKind.Lower || kind == MarketBraindanceKind.Upper) ? ConfirmedThemeCatalog.Find(subject) != null : ThemeClassification.IsKnown(subject);
         }
 
@@ -144,6 +146,9 @@ namespace BraindanceExpansion
 
         private static void Translate(StoreRequest request, MarketBraindanceKind kind, string subject)
         {
+            var reward=kind==MarketBraindanceKind.Club?ShellCatalog.MarketEntry(subject):null;
+            if(reward!=null){TranslateShellOrder(request,reward);return;}
+            if(kind==MarketBraindanceKind.Club && subject==ShellSubject){TranslateShellOrder(request,null);return;}
             string root = "market_request_" + Key(kind);
             string label = kind == MarketBraindanceKind.Upper || kind == MarketBraindanceKind.Lower ? ExpansionMod.L("primary_theme_" + subject) :
                 ThemeClassification.Label(subject);
@@ -153,6 +158,40 @@ namespace BraindanceExpansion
             request.requestedItem = ExpansionMod.L(root + "_item", label, MinimumExtras, BlackGrade);
         }
 
+        // Each cosmetic unlock asks for content and an independently obtainable
+        // editing chip. No cosmetic prerequisite or printer ownership is needed.
+        internal static (string Theme,EditKind Edit) ShellSampleFor(string rewardId)=>rewardId switch
+        {
+            "compact" => ("racing",EditKind.Replay),
+            "tide" => ("diving",EditKind.Stabilization),
+            "cyan" => ("barefoot-snow",EditKind.ColorCorrection),
+            "crimson" => ("romance",EditKind.EmotionAmplification),
+            "pulse" => ("arena-headliner",EditKind.OriginalScore),
+            "ripple" => ("space-exploration",EditKind.DirectionalAudio),
+            ShellSubject => ("vacation",EditKind.ColorCorrection),
+            _ => ("",EditKind.None)
+        };
+        internal static bool MatchesShellOrder(string subject,Tape? tape,bool nativeContraband)
+        {
+            if(!ShellArt.Supports(tape)||tape!.Content.IsRental||tape.Content.HasSpecialTag||
+                tape.IsSurplusValueOriginal||tape.Content.IsBlack||tape.Content.IsEffectivelyContraband||nativeContraband)return false;
+            var reward=ShellCatalog.MarketEntry(subject);
+            var sample=ShellSampleFor(subject==ShellSubject?ShellSubject:reward?.Id??"");
+            return sample.Edit!=EditKind.None&&tape.Content.PrimaryTheme==sample.Theme&&tape.Content.HasEdit(sample.Edit);
+        }
+        private static void TranslateShellOrder(StoreRequest request,ShellCatalog.Entry? reward)
+        {
+            var sample=ShellSampleFor(reward?.Id??ShellSubject);
+            string theme=ExpansionMod.L("primary_theme_"+sample.Theme);
+            var product=EditorCommerceRules.Chips.FirstOrDefault(x=>x.Edit==sample.Edit);
+            string edit=ExpansionMod.L(product?.TraitLabel??"edit_effect_"+sample.Edit);
+            string root=reward==null?"market_request_shell":"market_shell_"+reward.Id;
+            request.title=ExpansionMod.L(root+"_title");
+            request.requesterName=ExpansionMod.L("market_request_shell_requester");
+            request.description=ExpansionMod.L(root+"_desc",theme,request.requiredItemCount,edit);
+            if(reward!=null)request.description+="\n"+ExpansionMod.L("market_shell_reward",reward.Name);
+            request.requestedItem=ExpansionMod.L("market_shell_sample",theme,edit);
+        }
         [HarmonyPatch(typeof(StoreRequest), nameof(StoreRequest.StartDay))]
         private static class Generate
         {
@@ -180,8 +219,18 @@ namespace BraindanceExpansion
                 if (allowed.Count == 0) return;
                 var chosen = allowed[UnityEngine.Random.Range(0, allowed.Count)];
                 var subjects = SubjectPool(chosen);
-                if (subjects.Length > 0)
-                    StoreRequest.ActivateRequest(Create(chosen, subjects[UnityEngine.Random.Range(0, subjects.Length)], UnityEngine.Random.Range), false);
+                if(chosen==MarketBraindanceKind.Club && CashOnlyEditorService.EditorUnlocked &&
+                    ShellCatalog.MarketChance > 0)
+                {
+                    var pool=ShellCatalog.PendingMarket();
+                    if(pool.Length>0 && RNG.Roll(ShellCatalog.MarketChance))
+                    {
+                        StoreRequest.ActivateRequest(Create(chosen,ShellCatalog.MarketSubject(pool[UnityEngine.Random.Range(0,pool.Length)]),UnityEngine.Random.Range),false);
+                        return;
+                    }
+                }
+                if(subjects.Length>0)
+                    StoreRequest.ActivateRequest(Create(chosen,subjects[UnityEngine.Random.Range(0,subjects.Length)],UnityEngine.Random.Range),false);
             }
         }
 
@@ -249,7 +298,9 @@ namespace BraindanceExpansion
                 !InSelectableStock(shop, item)) return false;
             var tape = ExpansionMod.ReadTape(item);
             return tape != null && !RentalNativeLabel.ClaimedRental(item, tape) &&
-                Matches(tape, kind, subject, ContrabandHelper.IsContraband(item));
+                (kind==MarketBraindanceKind.Club && (subject==ShellSubject || ShellCatalog.MarketEntry(subject)!=null) ?
+                    MatchesShellOrder(subject,tape,ContrabandHelper.IsContraband(item)) :
+                    Matches(tape, kind, subject, ContrabandHelper.IsContraband(item)));
         }
 
         private static bool InSelectableStock(EmporiumEntry shop, GameItem item)
@@ -265,7 +316,7 @@ namespace BraindanceExpansion
                     ReferenceEquals(inventory, shop.backInvinvElement) || ReferenceEquals(inventory, shop.backInvinvElementCounter) ||
                     ReferenceEquals(inventory, shop.frontInvinvElement)) return true;
                 var parent = inventory.GetParentItem();
-                if (parent == null || parent.identifier == CinemaCollectionCase.Id ||
+                if (parent == null || parent.identifier == CinemaCollectionCase.Id || parent.identifier == ShellPrinter.Id ||
                     parent.identifier == ExpansionMod.MachineId || parent.identifier == ExpansionMod.OvernightEditorId ||
                     parent.identifier == EditorServiceRules.RoughCutterId ||
                     !GeneralHelper.IsItemOwned(parent) || GeneralHelper.IsItemLocked(parent) ||
@@ -342,6 +393,11 @@ namespace BraindanceExpansion
                     {
                         try { StoreReputation.ModReputation(request.factionId, request.reputationReward, false); }
                         catch (Exception e) { Note("reputation", e); }
+                        if(kind==MarketBraindanceKind.Club)
+                        {
+                            if(ShellCatalog.MarketEntry(subject) is ShellCatalog.Entry reward)ShellCatalog.CompleteMarket(reward);
+                            else if(subject==ShellSubject){ShellUnlocks.MarketCompleted();ShellCatalog.CompleteLegacyMarket();}
+                        }
                         EmporiumAudioPlayer.Instance?.PlayRegister();
                     },
                     e => Note("delivery", e));
@@ -360,10 +416,11 @@ namespace BraindanceExpansion
         internal Guid Id => Tape.Instance;
 
         private readonly GameInventory? source;
-        internal MarketSelectionEntry(GameItem item, Tape tape) { Item = item; Tape = tape; source = item.parentInventory; }
+        private readonly ShellAppearance appearance;
+        internal MarketSelectionEntry(GameItem item, Tape tape) { Item = item; Tape = tape; source = item.parentInventory; appearance=ShellArt.Read(item); }
         internal bool StillSame() => source != null && ReferenceEquals(source, Item.parentInventory) &&
             ExpansionMod.ReadTape(Item) is Tape current &&
-            current.Instance == Id && current.Revision == Tape.Revision &&
+            current.Instance == Id && current.Revision == Tape.Revision && appearance.Equals(ShellArt.Read(Item)) &&
             string.Equals(current.Encode(), Tape.Encode(), StringComparison.Ordinal);
     }
 }

@@ -748,25 +748,76 @@ Set(shop,"<showcaseElement>k__BackingField",showcase);
     cutReps.Add(Rep("FACTION_BLACK_MARKET",30));
     cutReps.Add(Rep("FACTION_UPPER_LEVEL",50));
     Set(store,"storeReputations",cutReps);
-    var factionForecast=Forecast();
-    Check(factionForecast.Contains((blackCut,15,"")) && factionForecast.Contains((upperCut,25,"")) &&
-        factionForecast.Contains((cutId,50,"")) && NativeRows().SequenceEqual(new[]{nativeRow}),
-        "Faction routes use separate real reputation values without replacing ordinary visitors");
-    Put("faction_rough_cut_black_last","9");
-    var cooldownForecast=Forecast();
-    Check(!cooldownForecast.Any(r=>r.Item1==blackCut) && cooldownForecast.Contains((upperCut,25,"")),
-        "One route in cooldown does not suppress the other");
-    Set(station,"dayCounter",11);
-    Check(Forecast().Contains((blackCut,15,"")), "Black route reopens two calendar days after arrival");
-    Put("faction_rough_cut_roll_day","11");
-    Put("faction_rough_cut_roll","0");
-    Check(!Forecast().Any(r=>r.Item1==blackCut || r.Item1==upperCut),
-        "A saved missed roll cannot invite another faction guest that day");
-    Put("faction_rough_cut_roll_day","");
-    Bag(showcase).Remove(sign);
-    Check(!Forecast().Any(r=>r.Item1==blackCut || r.Item1==upperCut), "Faction clients still require a displayed sign");
-    Put("faction_rough_cut_black_last","");
-    Put("faction_rough_cut_roll","");
+
+    // Match the real service unlock chain: registration flags plus native purchased states.
+    var networkField=N("PlayerStore").GetField("networkUpgrade",flags)!;
+    var previousNetwork=networkField.GetValue(store);
+    var upgradeType=N("NetworkUpgrade");
+    var upgrades=(IDictionary)Apply(upgradeType,"InitUpgradeDict",null)!;
+    networkField.SetValue(store,upgrades);
+    string Key(string owner,string member)=>(string)M(owner).GetField(member,flags)!.GetRawConstantValue()!;
+    var apprentice=Key("CashOnlyEditorService","ApprenticeId");
+    var upper=Key("ActorAppointments","UpperId");
+    var dark=Key("ActorAppointments","DarkId");
+    var actorsEnabled=M("ActorAppointments").GetField("enabled",flags)!;
+    var apprenticeAvailable=M("CashOnlyEditorService").GetField("apprenticeAvailable",flags)!;
+    var oldActorEnabled=actorsEnabled.GetValue(null);
+    var oldApprenticeAvailable=apprenticeAvailable.GetValue(null);
+    actorsEnabled.SetValue(null,true);
+    apprenticeAvailable.SetValue(null,true);
+    void PurchaseState(string key,bool bought)
+    {
+        if (!upgrades.Contains(key))
+            upgrades[key]=Activator.CreateInstance(upgradeType,flags,null,new object[]{key},null)!;
+        Set(upgrades[key]!,"state",bought?2:1);
+    }
+    (int Black,int Upper) CutForecast(int day)
+    {
+        Set(station,"dayCounter",day);
+        var rows=Forecast();
+        int Chance(string id)=>rows.SingleOrDefault(r=>r.Item1==id).Item2;
+        return (Chance(blackCut),Chance(upperCut));
+    }
+    try
+    {
+        PurchaseState(apprentice,false); PurchaseState(upper,false); PurchaseState(dark,false);
+        Check(CutForecast(60)==(0,0),"faction visits require purchased performer referrals even on day sixty");
+        PurchaseState(apprentice,true);
+        Check(CutForecast(60)==(0,0),"apprenticeship alone does not unlock faction visitors");
+        PurchaseState(upper,true);
+        Check(CutForecast(60)==(0,20),"upper referral alone unlocks only the upper route");
+        PurchaseState(dark,true);
+        Check(CutForecast(14)==(0,0),"both faction routes are locked before day fifteen");
+        Check(CutForecast(15)==(10,10) && CutForecast(29)==(10,10),"day fifteen to twenty-nine faction routes use ten-percent caps");
+        var middle=CutForecast(30);
+        var factionForecast=Forecast();
+        Check(middle==(10,20) && CutForecast(59)==(10,20) &&
+            factionForecast.Contains((cutId,50,"")) && NativeRows().SequenceEqual(new[]{nativeRow}),
+            "day thirty to fifty-nine caps are twenty percent with separate faction reputations and independent ordinary visits");
+        Set(cutReps[0]!,"amount",100d); Set(cutReps[1]!,"amount",100d);
+        Check(CutForecast(59)==(20,20) && CutForecast(60)==(30,30),"high reputation reaches the increased day-sixty cap");
+        Set(cutReps[0]!,"amount",19d); Set(cutReps[1]!,"amount",20d);
+        Check(CutForecast(60)==(0,5),"faction reputation threshold is twenty, independently for each route");
+        Set(cutReps[0]!,"amount",30d); Set(cutReps[1]!,"amount",50d);
+        Put("faction_rough_cut_black_last","29");
+        Check(CutForecast(30)==(0,20),"one route in cooldown does not suppress the other");
+        Check(CutForecast(31)==(10,20),"black route reopens two calendar days after arrival");
+        Put("faction_rough_cut_roll_day","31");
+        Put("faction_rough_cut_roll","0");
+        Check(CutForecast(31)==(0,0),"a saved missed roll cannot invite another faction guest that day");
+        Put("faction_rough_cut_roll_day","");
+        Bag(showcase).Remove(sign);
+        Check(CutForecast(31)==(0,0),"faction clients still require a displayed sign");
+    }
+    finally
+    {
+        actorsEnabled.SetValue(null,oldActorEnabled);
+        apprenticeAvailable.SetValue(null,oldApprenticeAvailable);
+        networkField.SetValue(store,previousNetwork);
+        Put("faction_rough_cut_black_last","");
+        Put("faction_rough_cut_roll_day","");
+        Put("faction_rough_cut_roll","");
+    }
     Set(store,"storeReputations",null);
     Set(station,"dayCounter",10);
     Static("BuybackSign","Disable");
@@ -824,7 +875,29 @@ InCase(ordinaryCopy,1,true,"braindance_carrier");
 Check(Display()==(601,0) && Pick(13,0)==null && Pick(14,29)==upperId && Pick(14,30)==null &&
     !(bool)Static("VisitingBlackBuyers","Accepts",ordinaryDisc),
     "ordinary originals and copies attract a mod hedonist at 601 but cannot be sold to them");
+(int upper,int tourist) ForecastVisitor(int day)
+{
+    var v=Display();
+    return ((int,int))Static("VisitingBlackBuyers","VisitorChances",day,v.total,v.highest);
+}
+Check(ForecastVisitor(13)==(0,0) && ForecastVisitor(14)==(30,0),
+    "unmodified native showcase with 601 legal credits previews only 30% hedonist");
 var blackItem=InCase(blackDisc,300);
+Check(ForecastVisitor(14)==(30,70) && ForecastVisitor(13)==(0,100),
+    "mixed showcase previews complementary chances; before day 14 tourist only");
+for(int day=13;day<=15;day++)
+{
+    var odds=ForecastVisitor(day);
+    var actual=Enumerable.Range(0,100).Select(roll=>Pick(day,roll)).ToArray();
+    Check(actual.Count(x=>x==upperId)==odds.upper && actual.Count(x=>x==touristId)==odds.tourist,
+        "forecast matches all 100 actual roll outcomes on day "+day);
+}
+string Preview(string text,(int,int) odds)=>(string)Static("VisitingBlackBuyers","FormatForecast",text,"No goods detected",odds,"Hedonist","Tourist");
+Check(Preview("No goods detected",(0,100))=="- Tourist (100%)" &&
+      Preview("- Buyer (Braindance)",(30,0))=="- Buyer (Braindance)\n- Hedonist (30%)" &&
+      Preview("- Tourist (100%)",(0,100))=="- Tourist (100%)" &&
+      Preview("No goods detected",(0,0))=="No goods detected",
+      "UI forecast replaces empty row, preserves native rows, and does not duplicate");
 
 {
     // Fixtures reproduce factory fields without starting the game's UI, RNG or localization services.
@@ -1676,6 +1749,48 @@ void CheckNailsEvidence()
 }
 CheckNailsEvidence();
 
+void CheckPerfumeBuyerPremium()
+{
+    var managerField=N("StoreStation").GetField("storeEventManager",flags)!;
+    var oldManager=managerField.GetValue(station);
+    managerField.SetValue(station,Activator.CreateInstance(N("StoreEventManager")));
+    try
+    {
+        var disc=NewDisc(back,1000);
+        Tag(disc,"IS_OWNED_TAG",true);
+        var features=(IList)N("GameItem").GetField("itemFeatures",flags)!.GetValue(disc)!;
+        object Feature(string id,string stage,int percent)
+        {
+            var f=Activator.CreateInstance(N("ItemFeature"),Enum.Parse(N("ItemFeature+FeatureType"),"TemporarySelling"))!;
+            Set(f,"identifier",id);Set(f,"category",id);Set(f,"isFeatureMatch",true);
+            Apply(N("ItemFeature"),"SetValueStage",f,Enum.Parse(N("ItemFeature+ValueStage"),stage));
+            Apply(N("ItemFeature"),"SetPreExposedValueMod",f,percent,true);
+            features.Add(f);
+            return f;
+        }
+        // Disable only live-event lookup (Unity frameCount is unavailable headlessly).
+        // The bound delegate executes the native staged price formula unchanged.
+        void Cap(object f)=>Static("BraindanceBuyers","CapPremiumWithMarketPrice",disc,f,30,1150,
+            (Func<long,long>)(extra=>(long)Apply(N("GameItem"),"GetCurrentValue",disc,false,true,false,false,extra)!));
+        int Mod(object f)=>(int)Apply(N("ItemFeature"),"GetCurrentValueMod",f)!;
+        var tip=Feature("braindance_expansion.buyer_quote","Final",30);
+        Cap(tip);
+        Check(Mod(tip)==15 && QuoteValue(disc)==1150,"unperfumed buyer tip remains capped against original budget");
+        foreach(var (id,percent) in new[]{("neuroActivePerfumeSelling",15),("pheromonePerfumeSelling",25)})
+        {
+            var perfume=Feature(id,"Market",percent);
+            Apply(N("ItemFeature"),"SetPreExposedValueMod",tip,30,true);
+            Cap(tip);
+            Check(Mod(tip)==15 && QuoteValue(disc)>1150 && QuoteValue(disc)==
+                (int)Math.Round(1000*(1+percent/100d)*1.15,MidpointRounding.ToEven),
+                "perfume increases the native quoted price without replacing the request tip: "+percent);
+            features.Remove(perfume);
+        }
+        Bag(back).Remove(disc);
+    }
+    finally{managerField.SetValue(station,oldManager);}
+}
+CheckPerfumeBuyerPremium();
 void CheckAdMerchantPaidCustody()
 {
     const string name="BetterFeelAdMerchant", key="betterfeel_first_batch_v1";
@@ -1732,7 +1847,7 @@ void CheckAdMerchantPaidCustody()
     {
         ptr.SetValue(shop,(IntPtr)1);
         Enable(name);Enable("BetterFeelBatchTracking");
-        foreach(var scenario in new[]{"Explicit","Hidden","Both","None","Unpaid","WrongReceipt"})
+        foreach(var scenario in new[]{"Explicit","Hidden","Both","None","Unpaid","WrongReceipt","Perfume15","Perfume25Pair"})
         {
             var outer=Counter();var inner=Counter();
             Set(shop,"<frontInvinvElement>k__BackingField",outer);
@@ -1744,20 +1859,42 @@ void CheckAdMerchantPaidCustody()
             Set(b,"parentInventory",inner);Bag(inner).Add(b);
             var al=Make(lineType,a,Flag("Explicit"));var bl=Make(lineType,b,Flag("Hidden"));
             var stock=(IList)visitType.GetField("Stock",flags)!.GetValue(live)!;stock.Add(al);stock.Add(bl);
-            bool bulk=scenario=="Both", hidden=scenario=="Hidden", paid=scenario!="None" && scenario!="Unpaid", valid=paid && scenario!="WrongReceipt";
+            bool bulk=scenario=="Both"||scenario=="Perfume25Pair", hidden=scenario=="Hidden", paid=scenario!="None" && scenario!="Unpaid", valid=paid && scenario!="WrongReceipt";
+            foreach(var (item,value) in new[]{(a,100L),(b,300L)})
+            {
+                Set(item,"unitValue",value);Set(item,"unitBaseValue",value);Set(item,"itemTypes",new List<string>());
+                Set(item,"itemFeatures",Activator.CreateInstance(typeof(List<>).MakeGenericType(N("ItemFeature"))));
+                if(scenario.StartsWith("Perfume"))
+                {
+                    // Native feature factories use the Unity localization manager. Build the
+                    // equivalent native Market-stage feature, then invoke the game's real price.
+                    var feature=Activator.CreateInstance(N("ItemFeature"),Enum.Parse(N("ItemFeature+FeatureType"),"TemporaryBuying"))!;
+                    Set(feature,"identifier","perfume-fixture");Set(feature,"category","perfume-fixture");
+                    Set(feature,"isFeatureMatch",true);
+                    Apply(N("ItemFeature"),"SetValueStage",feature,Enum.Parse(N("ItemFeature+ValueStage"),"Market"));
+                    Apply(N("ItemFeature"),"SetPreExposedValueMod",feature,scenario=="Perfume15"?-15:-25,true);
+                    ((IList)N("GameItem").GetField("itemFeatures",flags)!.GetValue(item)!).Add(feature);
+                }
+            }
+            Set(seller,"wholesaleDiscount",-10);
             var choice=Flag(bulk?"Both":hidden?"Hidden":"Explicit");
             var lines=Array.CreateInstance(lineType,bulk?2:1);lines.SetValue(hidden?bl:al,0);if(bulk)lines.SetValue(bl,1);
             Set(store,"playerCash",1000);
-            int amount=bulk?360:hidden?300:100;
-            var pending=Make(paymentType,live,lines,choice,amount,bulk);
+            int amount=scenario=="Perfume15"?85:scenario=="Perfume25Pair"?270:bulk?360:hidden?300:100;
+            int lineA=scenario=="Perfume15"?85:scenario=="Perfume25Pair"?68:bulk?90:100;
+            int lineB=scenario=="Perfume25Pair"?203:bulk?270:300;
+            var pending=Make(paymentType,live,lines,choice,bulk);
+            Check((bool)paymentType.GetField("Valid",flags)!.GetValue(pending)! &&
+                (int)paymentType.GetField("Amount",flags)!.GetValue(pending)! == amount,
+                "native cash quote including perfume and basket rounding: "+scenario);
             payField.SetValue(null,pending);
             var observed=(IDictionary)paymentType.GetField("Observed",flags)!.GetValue(pending)!;
-            if(scenario!="None") observed.Add(hidden?bl:al,hidden?300:bulk?90:100);
-            if(bulk) observed.Add(bl,270);
+            if(scenario!="None") observed.Add(hidden?bl:al,hidden?lineB:lineA);
+            if(bulk) observed.Add(bl,lineB);
             if(paid)
             {
-                Tag(hidden?b:a,"BOUGHT_PRICE_TAG",scenario=="WrongReceipt"?99:hidden?300:bulk?90:100);
-                if(bulk)Tag(b,"BOUGHT_PRICE_TAG",270);
+                Tag(hidden?b:a,"BOUGHT_PRICE_TAG",scenario=="WrongReceipt"?99:hidden?lineB:lineA);
+                if(bulk)Tag(b,"BOUGHT_PRICE_TAG",lineB);
                 Set(store,"playerCash",1000-amount);
                 // Simulate vanilla ownership on checkout, but leave the first chip on the
                 // outside counter, which the old reconciliation rejects.
@@ -1775,8 +1912,8 @@ void CheckAdMerchantPaidCustody()
             Static(name,"Close",live);
             Check(Owned(a)==(paid&&!hidden) && Owned(b)==(paid&&(hidden||bulk)),
                 "dismissal protects purchased chip only: "+scenario);
-            Check((int)lineType.GetField("PaidPrice",flags)!.GetValue(al)! ==(valid && !hidden ? (bulk?90:100):0) &&
-                (int)lineType.GetField("PaidPrice",flags)!.GetValue(bl)! ==(valid && (hidden||bulk) ? (bulk?270:300):0),
+            Check((int)lineType.GetField("PaidPrice",flags)!.GetValue(al)! ==(valid && !hidden ? lineA:0) &&
+                (int)lineType.GetField("PaidPrice",flags)!.GetValue(bl)! ==(valid && (hidden||bulk) ? lineB:0),
                 "only exact paid item references have departure protection: "+scenario);
         }
     }
@@ -1881,6 +2018,10 @@ void CheckBraindanceMarketRequests()
     Tag(loan,"braindance_expansion.tape_v1",(string)Apply(M("Tape"),"Encode",lower)!);
     var saved = Activator.CreateInstance(M("MarketSelectionEntry"),flags,null,new[]{loan,lower},null)!;
     Check((bool)Apply(M("MarketSelectionEntry"),"StillSame",saved)!,"selection holds original physical reference and tape state");
+    Tag(loan,"braindance_expansion.shell_appearance_v1","classic//");
+    Check(!(bool)Apply(M("MarketSelectionEntry"),"StillSame",saved)!,"reprinting a selected tape invalidates its old market selection");
+    Tag(loan,"braindance_expansion.shell_appearance_v1","");
+    Check((bool)Apply(M("MarketSelectionEntry"),"StillSame",saved)!,"restored identical appearance remains selectable");
     Set(loan,"parentInventory",front);
     Check(!(bool)Apply(M("MarketSelectionEntry"),"StillSame",saved)!,"moving an item between grids invalidates stale selection");
     Set(loan,"parentInventory",back);
@@ -1986,4 +2127,158 @@ void CheckBraindanceMarketRequests()
     }
 }
 CheckBraindanceMarketRequests();
+void CheckShellAppearance()
+{
+    var appearance=M("ShellAppearance");
+    var cfg=Path.Combine(Path.GetDirectoryName(args[1])!,"Data","shell-printer.json");
+    Static("ShellCatalog","Parse",File.ReadAllText(cfg));
+    foreach(var (kind,count) in new[]{("shapes",17),("palettes",56),("screens",36)})
+        Check(((string[])Static("ShellCatalog","Options",kind)).Length==count+1,"shell catalog defaults plus "+kind);
+    string[] ByType(string axis,bool black)=>(string[])Static("ShellCatalog","OptionsFor",axis,black);
+    Check(ByType("shapes",false).Length==14 && ByType("shapes",true).Length==18 &&
+        ByType("palettes",false).Length==47 && ByType("palettes",true).Length==11 &&
+        ByType("screens",false).Length==31 && ByType("screens",true).Length==7,
+        "ordinary and black printer catalogs include only permitted options plus native reset");
+    object Appearance(string shape,string palette,string screen)=>Activator.CreateInstance(appearance,flags,null,new object[]{shape,palette,screen},null)!;
+    bool Can(object look,object tape)=>(bool)Static("ShellCatalog","CanPrintFor",look,(bool)Read(Read(tape,"Content"),"IsBlack"));
+    var exclusive=Appearance("xbd-bastion","xbd-cordon","xbd-caution");
+    var shared=Appearance("classic","xbd-cordon","xbd-cipher");
+    var regular=Appearance("classic","slate","wave");
+    var normal=Static("Tape","FromOrdinarySupplier",Guid.NewGuid(),Guid.NewGuid(),3);
+    var masked=Static("Tape","Edit",blackDisc,Enum.Parse(M("EditKind"),"Mosaic"),Guid.NewGuid());
+    Check(Can(exclusive,blackDisc)&&Can(shared,blackDisc)&&!Can(regular,blackDisc)&&!Can(exclusive,normal)&&Can(regular,normal),
+        "type rules enforce all three selector axes at print confirmation");
+    Check(Can(exclusive,masked)&&!Can(regular,masked),"mosaic retains black recording identity and exclusive artwork eligibility");
+    foreach(var bad in new[]{Appearance("xbd-bastion","",""),Appearance("","xbd-cordon",""),Appearance("","","xbd-caution")})
+        Check(!Can(bad,normal),"ordinary recording cannot bypass a single exclusive axis");
+    foreach(var bad in new[]{Appearance("","slate",""),Appearance("","","wave")})
+        Check(!Can(bad,blackDisc),"black recording cannot select ordinary palette or pattern");
+    Check(Can(Appearance("","",""),blackDisc)&&Can(Appearance("","",""),normal),"native reset remains available to either type");
+    var normalized=Static("ShellCatalog","NormalizeFor",regular,true);
+    Check((string)Apply(appearance,"Encode",normalized)! =="classic//","legacy black cosmetic can be revised while preserving its shared shell");
+    var beforeClaims=Cash();
+    object Entry(string axis,string id)=>Static("ShellCatalog","Find",axis,id);
+    bool Unlocked(object e)=>(bool)Static("ShellCatalog","Unlocked",e);
+    bool Claim(object e,bool black=false)=>(bool)Static("ShellCatalog","TryClaim",e,black);
+    var dual = Entry("palettes","dual-pearl-teal");
+    var dualBlack=Entry("palettes","dual-ink-cyan");
+    Put("shell_sales_v1","5999");
+    Check(!Can(Appearance("","dual-pearl-teal",""),normal)&&!Claim(dual),"dual palette stays locked below threshold");
+    Put("shell_sales_v1","6000");
+    Check(Claim(dual)&&Can(Appearance("","dual-pearl-teal",""),normal)&&!Can(Appearance("","dual-pearl-teal",""),blackDisc)&&
+        !Can(Appearance("","dual-ink-cyan",""),normal)&&!Unlocked(dualBlack),"dual palette unlock and eligibility remain separate by tape type");
+    Put("shell_sales_v1","0");
+    Check(Unlocked(dual)&&!Claim(dual),"dual palette claim survives subsequent balance changes");
+    foreach(var (shape,screen) in new[]{("luna","case-crescent"),("air","case-comet"),("sprout","case-sprig"),("chord","case-pulse"),("tide","case-wave"),("purr","case-cat")})
+        Check((string)Static("ShellArt","OriginalMotif",shape)==screen&&Can(Appearance("","",screen),normal)==!(screen is "case-crescent" or "case-pulse" or "case-cat")&&
+            !Can(Appearance("","",screen),blackDisc),"separate authored screen motif "+screen);
+    foreach(var (id, threshold) in new[]{("case-pulse",15000),("case-cat",25000)})
+    {
+        var prize=Entry("screens",id);
+        Put("shell_sales_v1",(threshold-1).ToString());
+        Check(!Claim(prize)&&!Can(Appearance("","",id),normal),"locked screen rejects progress below target "+id);
+        Put("shell_sales_v1",threshold.ToString());
+        Check(!Unlocked(prize)&&Claim(prize)&&Can(Appearance("","",id),normal)&&!Claim(prize),"screen unlocks once at exact sales threshold "+id);
+    }
+    Put("shell_sales_v1","0");
+    var paid=Entry("shapes","rounded");
+    var sale=Entry("shapes","industrial");
+    bool SortedShapes()=>ByType("shapes",false).Skip(1).Select(id=>Unlocked(Entry("shapes",id))?0:1).SequenceEqual(ByType("shapes",false).Skip(1).Select(id=>Unlocked(Entry("shapes",id))?0:1).OrderBy(x=>x));
+    Check(SortedShapes(),"unlocked shapes precede locked shapes before purchase");
+    var first=Entry("shapes","compact");var second=Entry("shapes","tide");
+    Put("shell_manual_unlock_v1","1");
+    Set(store,"playerCash",209);
+    Check(!Claim(paid)&&Cash()==209&&!Unlocked(paid),"printer purchase rejects insufficient credits without unlocking");
+    Set(store,"playerCash",1000);
+    Check(Claim(paid)&&Cash()==790&&Unlocked(paid)&&!Claim(paid)&&Cash()==790,
+        "printer purchase unlocks permanently and charges exactly once");
+    Check(SortedShapes()&&Array.IndexOf(ByType("shapes",false),"rounded")<Array.IndexOf(ByType("shapes",false),"industrial"),"newly purchased shape moves immediately into unlocked selection group");
+    Put("shell_sales_v1","3999");
+    Check(!Claim(sale)&&!Unlocked(sale),"sales milestone needs the exact threshold");
+    Put("shell_sales_v1","4000");
+    Check(!Unlocked(sale)&&Claim(sale)&&Unlocked(sale)&&Cash()==790,"reached sales milestone requires manual claim without a fee");
+    Put("shell_sales_v1","0");
+    Check(Unlocked(sale),"claimed sales reward is permanent");
+    var rewards=(Array)Static("ShellCatalog","PendingMarket");
+    Check(rewards.Length==6,"six independent market orders remain pending");
+    var subjects=new HashSet<string>();
+    foreach(var reward in rewards)
+    {
+        var id=(string)Read(reward!,"Id");
+        var sample=Static("BraindanceMarketRequests","ShellSampleFor",id);
+        var theme=(string)sample.GetType().GetField("Item1")!.GetValue(sample)!;
+        var edit=sample.GetType().GetField("Item2")!.GetValue(sample)!;
+        var reqSubject=(string)Static("ShellCatalog","MarketSubject",reward!);
+        object SampleTape(string topic,object operation,bool copy=false)
+        {
+            var content=Static("RecordingContent","Read",topic,"","",operation,false,false,250,0,Enum.Parse(M("RentalMode"),"None"),false);
+            var revision=Guid.NewGuid();
+            return Static("Tape","RestoreFinished",Guid.NewGuid(),4,revision,revision,copy?Guid.NewGuid():Guid.Empty,copy?Guid.NewGuid():Guid.Empty,content);
+        }
+        bool Matches(object tape,bool nativeContraband=false)=>(bool)Static("BraindanceMarketRequests","MatchesShellOrder",reqSubject,tape,nativeContraband);
+        var correct=SampleTape(theme,edit);
+        Check(subjects.Add(reqSubject)&&Matches(correct)&&Matches(SampleTape(theme,edit,true))&&
+            !Matches(SampleTape(theme,Enum.Parse(M("EditKind"),"None")))&&!Matches(SampleTape(theme=="racing"?"diving":"racing",edit))&&
+            !Matches(correct,true),"unique market reward "+id+" requires exact primary theme and editing trait, no cosmetic");
+    }
+    Check(!Claim(first)&&!Claim(second),"unfulfilled exclusive orders cannot be claimed");
+    Static("ShellCatalog","CompleteMarket",first);
+    Check(!Unlocked(first)&&Claim(first)&&Unlocked(first)&&!Claim(first)&&!Claim(second)&&Cash()==790,
+        "fulfillment permits exactly its own manual reward without consuming credits");
+    Check(((Array)Static("ShellCatalog","PendingMarket")).Length==5,"completed showcase never generates again");
+    var repEntry=Entry("shapes","deluxe");
+    var savedReps=store.GetType().GetField("storeReputations",flags)!.GetValue(store);
+    var shellReps=(IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(N("StoreReputation")))!;
+    var shellRep=Un(N("StoreReputation"));Set(shellRep,"factionId","FACTION_UPPER_LEVEL");Set(shellRep,"amount",49d);
+    shellReps.Add(shellRep);Set(store,"storeReputations",shellReps);
+    Check(!Claim(repEntry),"reputation unlock rejects a value below threshold");
+    Set(shellRep,"amount",50d);
+    Put("shell_sales_v1","");Put("shell_orders_v1","");Put("shell_manual_unlock_v1","");
+    Static("ShellCatalog","MigrateAutomatic");
+    Check(!Unlocked(repEntry),"first upgrade from public pre-printer save does not auto-claim reputation appearance");
+    Set(shellRep,"amount",50d);
+    Check(!Unlocked(repEntry)&&Claim(repEntry)&&Unlocked(repEntry),"reputation claim requires manual confirmation");
+    var crescent=Entry("screens","case-crescent");
+    Set(shellRep,"amount",79d);
+    Check(!Claim(crescent)&&!Can(Appearance("","","case-crescent"),normal),"crescent rejects reputation below 80");
+    Set(shellRep,"amount",80d);
+    Check(Claim(crescent)&&Can(Appearance("","","case-crescent"),normal)&&!Claim(crescent),"crescent unlocks once at reputation 80");
+    Set(shellRep,"amount",0d);
+    Check(Unlocked(repEntry),"claimed reputation reward survives reputation loss");
+    Set(store,"storeReputations",savedReps);
+    Put("shell_manual_unlock_v1","");
+    Put("shell_sales_v1","8000");Put("shell_orders_v1","1");
+    Static("ShellCatalog","MigrateAutomatic");
+    Check(Unlocked(Entry("shapes","overdrive"))&&Unlocked(Entry("palettes","cyan"))&&!Unlocked(second),
+        "legacy automatic unlocks preserved once with historical milestone counts");
+    Put("shell_orders_v1","2");
+    Static("ShellCatalog","MigrateAutomatic");
+    Check(!Unlocked(second),"subsequent legacy counter changes no longer unlock new independent rewards");
+    Set(store,"playerCash",beforeClaims);
+    var parse=appearance.GetMethod("TryRead",flags)!;
+    object?[] clean={"classic/slate/wave",null};
+    Check((bool)parse.Invoke(null,clean)!&&(string)Apply(appearance,"Encode",clean[1])! =="classic/slate/wave",
+        "shell customization uses a stable independent option-triplet save tag");
+    Check((bool)Static("ShellCatalog","Known",clean[1])&&(bool)Static("ShellCatalog","CanPrint",clean[1]),
+        "starter shell design is unlocked");
+    foreach(string malformed in new[]{"a/b","a/b/c/d","<>/foo/bar",new string('x',78)})
+    {
+        object?[] broken={malformed,null};
+        Check(!(bool)parse.Invoke(null,broken)!,"malformed shell tag fails closed");
+    }
+    object?[] legacy={null,null};
+    Check((bool)parse.Invoke(null,legacy)!&&(string)Apply(appearance,"Encode",legacy[1])! =="",
+        "pre-printer saves retain their default natural appearance");
+    var subject=Static("Tape","FromOrdinarySupplier",Guid.NewGuid(),Guid.NewGuid(),3);
+    Check((bool)Static("ShellArt","Supports",subject)&&
+      !(bool)Static("ShellArt","Supports",Static("Tape","GoldEdition",Guid.NewGuid(),Guid.NewGuid(),3)),
+      "only non-theatrical finished tapes admit shell colors");
+    var jobType=M("ShellPrinter+Job");
+    var guid=(Guid)Read(subject,"Instance");var rev=(Guid)Read(subject,"Revision");
+    var job=jobType.GetMethod("Read",flags)!.Invoke(null,new object[]{guid.ToString("N")+":"+rev.ToString("N")+":12:classic/slate/wave"});
+    Check(job!=null&&(bool)Apply(jobType,"Matches",job,subject)!&&
+      !(bool)Apply(jobType,"Matches",job,Static("Tape","FromOrdinarySupplier",Guid.NewGuid(),Guid.NewGuid(),3))!,
+      "pending print survives parse and remains bound to same exact recording revision");
+}
+CheckShellAppearance();
 Console.WriteLine("PASS "+passed+" review regression assertions");

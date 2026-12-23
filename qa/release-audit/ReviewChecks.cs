@@ -80,7 +80,7 @@ internal static class ReviewChecks
         check(!resolved.Any(method => method.DeclaringType==N("StoreClientListTierSubstance") ||
             method==N("ShowcaseHelper").GetMethod("GetTypeTotalValue",F) ||
             method==N("StoreClient").GetMethod("SetBudget",F,null,new[]{typeof(int)},null)) &&
-            patches.Where(p=>p.t.DeclaringType==M("VisitingBlackBuyers")).Single().args[1].Value?.ToString()=="HandleShowcaseClient",
+            patches.Where(p=>p.t.DeclaringType==M("VisitingBlackBuyers")).Select(p=>p.args[1].Value?.ToString()).ToHashSet().SetEquals(new[]{"HandleShowcaseClient","RefreshUI"}),
             "black tape visitors leave native hedonist factories, stock totals and budget setter intact");
 
         var harmony=AppDomain.CurrentDomain.GetAssemblies().Single(a=>a.GetName().Name=="0Harmony");
@@ -427,7 +427,7 @@ internal static class ReviewChecks
             .Select(el=>(string)Read(el,"loc")).Append((string)Read(bookItem,"nameLoc")).Append((string)Read(bookItem,"descriptionLoc")).ToArray();
         var manual=M("BraindanceMachineManual");
         Call(manual,"Register",itemDirectory);
-        check(new[]{"EditorId","CopierId","CutterId"}.All(key=>items.Contains(manual.GetField(key,F)!.GetRawConstantValue()!)),
+        check(new[]{"EditorId","CopierId","CutterId","PrinterId"}.All(key=>items.Contains(manual.GetField(key,F)!.GetRawConstantValue()!)),
             "native registry resolves all three dedicated machine manuals");
         var catalog=((IEnumerable)M("EditorCommerceRules").GetField("RegisteredChips",F)!.GetValue(null)!).Cast<object>().ToArray();
         var proof=new Dictionary<string,object>();

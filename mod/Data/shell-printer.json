@@ -1,0 +1,1274 @@
+[
+  {
+    "kind": "shapes",
+    "id": "classic",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 0,
+    "screenX": 9,
+    "screenY": 4
+  },
+  {
+    "kind": "shapes",
+    "id": "angular",
+    "route": "starter",
+    "amount": 30,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 0,
+    "screenX": 12,
+    "screenY": 4
+  },
+  {
+    "kind": "shapes",
+    "id": "rounded",
+    "route": "merchant",
+    "amount": 210,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 0,
+    "screenX": 10,
+    "screenY": 4
+  },
+  {
+    "kind": "shapes",
+    "id": "industrial",
+    "route": "sales",
+    "amount": 4000,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 0,
+    "screenX": 12,
+    "screenY": 4
+  },
+  {
+    "kind": "shapes",
+    "id": "compact",
+    "route": "market",
+    "amount": 1,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 0,
+    "screenX": 8,
+    "screenY": 4
+  },
+  {
+    "kind": "shapes",
+    "id": "deluxe",
+    "route": "reputation",
+    "amount": 50,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 0,
+    "screenX": 17,
+    "screenY": 4
+  },
+  {
+    "kind": "shapes",
+    "id": "overdrive",
+    "route": "sales",
+    "amount": 8000,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 0,
+    "screenX": 13,
+    "screenY": 4
+  },
+  {
+    "kind": "shapes",
+    "id": "luna",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 0,
+    "screenX": 12,
+    "screenY": 4,
+    "irregularScreen": true
+  },
+  {
+    "kind": "shapes",
+    "id": "air",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 0,
+    "screenX": 12,
+    "screenY": 4,
+    "irregularScreen": true
+  },
+  {
+    "kind": "shapes",
+    "id": "sprout",
+    "route": "merchant",
+    "amount": 210,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 0,
+    "screenX": 13,
+    "screenY": 4,
+    "irregularScreen": true
+  },
+  {
+    "kind": "shapes",
+    "id": "chord",
+    "route": "sales",
+    "amount": 6000,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 0,
+    "screenX": 13,
+    "screenY": 4,
+    "irregularScreen": true
+  },
+  {
+    "kind": "shapes",
+    "id": "tide",
+    "route": "market",
+    "amount": 2,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 0,
+    "screenX": 13,
+    "screenY": 4,
+    "irregularScreen": true
+  },
+  {
+    "kind": "shapes",
+    "id": "purr",
+    "route": "reputation",
+    "amount": 60,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 0,
+    "screenX": 13,
+    "screenY": 4,
+    "irregularScreen": true
+  },
+  {
+    "kind": "palettes",
+    "id": "native-standard",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 13416839,
+    "colors": [
+      7959662,
+      12292453,
+      13416839,
+      12895408
+    ]
+  },
+  {
+    "kind": "palettes",
+    "id": "native-action",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 11695955,
+    "colors": [
+      3612698,
+      7490101,
+      11695955,
+      13273182
+    ]
+  },
+  {
+    "kind": "palettes",
+    "id": "native-dream",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 9272492,
+    "colors": [
+      2498106,
+      5786481,
+      9272492,
+      10587842
+    ]
+  },
+  {
+    "kind": "palettes",
+    "id": "native-life",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 9478256,
+    "colors": [
+      2370589,
+      5792837,
+      9478256,
+      10860160
+    ]
+  },
+  {
+    "kind": "palettes",
+    "id": "native-social",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 11041682,
+    "colors": [
+      3218986,
+      6966108,
+      11041682,
+      12488103
+    ]
+  },
+  {
+    "kind": "palettes",
+    "id": "native-tech",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 7444141,
+    "colors": [
+      1714228,
+      4480366,
+      7444141,
+      8563652
+    ]
+  },
+  {
+    "kind": "palettes",
+    "id": "cinema-abyss",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 6126729,
+    "colors": [
+      2569302,
+      3494513,
+      6126729,
+      6858453
+    ]
+  },
+  {
+    "kind": "palettes",
+    "id": "cinema-afterhours",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 9986450,
+    "colors": [
+      6171461,
+      7617904,
+      9986450,
+      12895408
+    ]
+  },
+  {
+    "kind": "palettes",
+    "id": "cinema-angel",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 12895408,
+    "colors": [
+      5462107,
+      11054757,
+      12895408,
+      14733467
+    ]
+  },
+  {
+    "kind": "palettes",
+    "id": "cinema-bride",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 12895408,
+    "colors": [
+      7959662,
+      13416839,
+      12895408,
+      14733467
+    ]
+  },
+  {
+    "kind": "palettes",
+    "id": "cinema-double",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 9986450,
+    "colors": [
+      2569302,
+      7617904,
+      9986450,
+      14116745
+    ]
+  },
+  {
+    "kind": "palettes",
+    "id": "cinema-drift",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 15364703,
+    "colors": [
+      7614779,
+      10237752,
+      15364703,
+      12895408
+    ]
+  },
+  {
+    "kind": "palettes",
+    "id": "cinema-drop",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 14116745,
+    "colors": [
+      7617904,
+      9986450,
+      14116745,
+      14733467
+    ]
+  },
+  {
+    "kind": "palettes",
+    "id": "cinema-edge",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 8902597,
+    "colors": [
+      6126729,
+      6793893,
+      8902597,
+      12895408
+    ]
+  },
+  {
+    "kind": "palettes",
+    "id": "cinema-fight",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 13399893,
+    "colors": [
+      7614779,
+      11692878,
+      13399893,
+      15364703
+    ]
+  },
+  {
+    "kind": "palettes",
+    "id": "cinema-holiday",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 12292453,
+    "colors": [
+      7614779,
+      13399893,
+      12292453,
+      14733467
+    ]
+  },
+  {
+    "kind": "palettes",
+    "id": "cinema-lap",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 15120735,
+    "colors": [
+      11692878,
+      12292453,
+      15120735,
+      14733467
+    ]
+  },
+  {
+    "kind": "palettes",
+    "id": "cinema-lost",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 6126729,
+    "colors": [
+      3618113,
+      5462107,
+      6126729,
+      12895408
+    ]
+  },
+  {
+    "kind": "palettes",
+    "id": "cinema-party",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 13416839,
+    "colors": [
+      7959662,
+      12292453,
+      13416839,
+      14733467
+    ]
+  },
+  {
+    "kind": "palettes",
+    "id": "cinema-pilot",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 11054757,
+    "colors": [
+      3618113,
+      5462107,
+      11054757,
+      12895408
+    ]
+  },
+  {
+    "kind": "palettes",
+    "id": "cinema-restore",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 14116745,
+    "colors": [
+      6171461,
+      10767990,
+      14116745,
+      12895408
+    ]
+  },
+  {
+    "kind": "palettes",
+    "id": "cinema-snow",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 6858453,
+    "colors": [
+      3494513,
+      6126729,
+      6858453,
+      8902597
+    ]
+  },
+  {
+    "kind": "palettes",
+    "id": "cinema-star",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 6793893,
+    "colors": [
+      3494513,
+      4559243,
+      6793893,
+      8902597
+    ]
+  },
+  {
+    "kind": "palettes",
+    "id": "cinema-steak",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 12292453,
+    "colors": [
+      7614779,
+      11692878,
+      12292453,
+      12895408
+    ]
+  },
+  {
+    "kind": "palettes",
+    "id": "cinema-wolf",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 8636800,
+    "colors": [
+      3294776,
+      4031039,
+      8636800,
+      14733467
+    ]
+  },
+  {
+    "kind": "palettes",
+    "id": "cinema-gold",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 13613191,
+    "colors": [
+      10379849,
+      12227172,
+      13613191,
+      14013881
+    ]
+  },
+  {
+    "kind": "palettes",
+    "id": "case-luna",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 0,
+    "colors": [
+      3493737,
+      3957883,
+      5608613,
+      9098696
+    ]
+  },
+  {
+    "kind": "palettes",
+    "id": "case-air",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 0,
+    "colors": [
+      9059143,
+      10635078,
+      14052179,
+      15902062
+    ]
+  },
+  {
+    "kind": "palettes",
+    "id": "case-sprout",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 0,
+    "colors": [
+      3099720,
+      3695447,
+      6001513,
+      11261065
+    ]
+  },
+  {
+    "kind": "palettes",
+    "id": "case-chord",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 0,
+    "colors": [
+      5581902,
+      7945580,
+      10705810,
+      15505862
+    ]
+  },
+  {
+    "kind": "palettes",
+    "id": "case-tide",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 0,
+    "colors": [
+      2767193,
+      3952259,
+      5732005,
+      10013154
+    ]
+  },
+  {
+    "kind": "palettes",
+    "id": "case-purr",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 0,
+    "colors": [
+      8472639,
+      11036484,
+      14457169,
+      16305794
+    ]
+  },
+  {
+    "kind": "palettes",
+    "id": "slate",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 8886173,
+    "colors": [
+      4212820,
+      6320250,
+      8886173,
+      12240581
+    ]
+  },
+  {
+    "kind": "palettes",
+    "id": "ivory",
+    "route": "starter",
+    "amount": 30,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 13748912,
+    "colors": [
+      7364180,
+      10457468,
+      13748912,
+      15393993
+    ]
+  },
+  {
+    "kind": "palettes",
+    "id": "copper",
+    "route": "merchant",
+    "amount": 210,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 13203272,
+    "colors": [
+      6699833,
+      9916476,
+      13203272,
+      15183453
+    ]
+  },
+  {
+    "kind": "palettes",
+    "id": "jade",
+    "route": "sales",
+    "amount": 4000,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 8951384,
+    "colors": [
+      3752761,
+      5990216,
+      8951384,
+      11910787
+    ]
+  },
+  {
+    "kind": "palettes",
+    "id": "cyan",
+    "route": "market",
+    "amount": 1,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 4559753,
+    "colors": [
+      2704468,
+      3499626,
+      4559753,
+      8440501
+    ]
+  },
+  {
+    "kind": "palettes",
+    "id": "violet",
+    "route": "reputation",
+    "amount": 50,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 8804248,
+    "colors": [
+      4796756,
+      6636400,
+      8804248,
+      11895738
+    ]
+  },
+  {
+    "kind": "palettes",
+    "id": "rose",
+    "route": "merchant",
+    "amount": 330,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 5405104,
+    "colors": [
+      2963545,
+      3887745,
+      5405104,
+      9418190
+    ]
+  },
+  {
+    "kind": "palettes",
+    "id": "gold",
+    "route": "sales",
+    "amount": 8000,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 14203248,
+    "colors": [
+      8539965,
+      11303760,
+      14203248,
+      15391907
+    ]
+  },
+  {
+    "kind": "palettes",
+    "id": "crimson",
+    "route": "market",
+    "amount": 2,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 11223361,
+    "colors": [
+      5516352,
+      8074306,
+      11223361,
+      14250075
+    ]
+  },
+  {
+    "kind": "palettes",
+    "id": "obsidian",
+    "route": "reputation",
+    "amount": 70,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 5857138,
+    "colors": [
+      2897990,
+      4213081,
+      5857138,
+      9016736
+    ]
+  },
+  {
+    "kind": "screens",
+    "id": "wave",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_BLACK_MARKET",
+    "rgb": 0
+  },
+  {
+    "kind": "screens",
+    "id": "scan",
+    "route": "starter",
+    "amount": 30,
+    "faction": "FACTION_BLACK_MARKET",
+    "rgb": 0
+  },
+  {
+    "kind": "screens",
+    "id": "orbit",
+    "route": "merchant",
+    "amount": 210,
+    "faction": "FACTION_BLACK_MARKET",
+    "rgb": 0
+  },
+  {
+    "kind": "screens",
+    "id": "grid",
+    "route": "sales",
+    "amount": 4000,
+    "faction": "FACTION_BLACK_MARKET",
+    "rgb": 0
+  },
+  {
+    "kind": "screens",
+    "id": "pulse",
+    "route": "market",
+    "amount": 1,
+    "faction": "FACTION_BLACK_MARKET",
+    "rgb": 0
+  },
+  {
+    "kind": "screens",
+    "id": "star",
+    "route": "reputation",
+    "amount": 50,
+    "faction": "FACTION_BLACK_MARKET",
+    "rgb": 0
+  },
+  {
+    "kind": "screens",
+    "id": "bloom",
+    "route": "merchant",
+    "amount": 330,
+    "faction": "FACTION_BLACK_MARKET",
+    "rgb": 0
+  },
+  {
+    "kind": "screens",
+    "id": "circuit",
+    "route": "sales",
+    "amount": 8000,
+    "faction": "FACTION_BLACK_MARKET",
+    "rgb": 0
+  },
+  {
+    "kind": "screens",
+    "id": "ripple",
+    "route": "market",
+    "amount": 2,
+    "faction": "FACTION_BLACK_MARKET",
+    "rgb": 0
+  },
+  {
+    "kind": "screens",
+    "id": "cross",
+    "route": "reputation",
+    "amount": 70,
+    "faction": "FACTION_BLACK_MARKET",
+    "rgb": 0
+  },
+  {
+    "kind": "screens",
+    "id": "signal",
+    "route": "merchant",
+    "amount": 450,
+    "faction": "FACTION_BLACK_MARKET",
+    "rgb": 0
+  },
+  {
+    "kind": "screens",
+    "id": "void",
+    "route": "sales",
+    "amount": 12000,
+    "faction": "FACTION_BLACK_MARKET",
+    "rgb": 0
+  },
+  {
+    "kind": "shapes",
+    "id": "xbd-bastion",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_BLACK_MARKET",
+    "rgb": 0,
+    "screenX": 10,
+    "screenY": 4,
+    "irregularScreen": true,
+    "blackOnly": true
+  },
+  {
+    "kind": "shapes",
+    "id": "xbd-cryo",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_BLACK_MARKET",
+    "rgb": 0,
+    "screenX": 13,
+    "screenY": 4,
+    "irregularScreen": true,
+    "blackOnly": true
+  },
+  {
+    "kind": "shapes",
+    "id": "xbd-bypass",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_BLACK_MARKET",
+    "rgb": 0,
+    "screenX": 16,
+    "screenY": 4,
+    "irregularScreen": true,
+    "blackOnly": true
+  },
+  {
+    "kind": "shapes",
+    "id": "xbd-veil",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_BLACK_MARKET",
+    "rgb": 0,
+    "screenX": 12,
+    "screenY": 4,
+    "irregularScreen": true,
+    "blackOnly": true
+  },
+  {
+    "kind": "palettes",
+    "id": "xbd-cordon",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_BLACK_MARKET",
+    "rgb": 0,
+    "colors": [
+      1447969,
+      3354939,
+      9924641,
+      15711548
+    ],
+    "blackOnly": true
+  },
+  {
+    "kind": "palettes",
+    "id": "xbd-livewire",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_BLACK_MARKET",
+    "rgb": 0,
+    "colors": [
+      1841960,
+      7481400,
+      5856362,
+      16274246
+    ],
+    "blackOnly": true
+  },
+  {
+    "kind": "palettes",
+    "id": "xbd-toxin",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_BLACK_MARKET",
+    "rgb": 0,
+    "colors": [
+      2169392,
+      4336980,
+      7358592,
+      11065419
+    ],
+    "blackOnly": true
+  },
+  {
+    "kind": "palettes",
+    "id": "xbd-breach",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_BLACK_MARKET",
+    "rgb": 0,
+    "colors": [
+      1384497,
+      2506070,
+      3564420,
+      16677950
+    ],
+    "blackOnly": true
+  },
+  {
+    "kind": "palettes",
+    "id": "xbd-cryobank",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_BLACK_MARKET",
+    "rgb": 0,
+    "colors": [
+      2497577,
+      5515060,
+      9844289,
+      7916235
+    ],
+    "blackOnly": true
+  },
+  {
+    "kind": "palettes",
+    "id": "xbd-incinerate",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_BLACK_MARKET",
+    "rgb": 0,
+    "colors": [
+      1776421,
+      3682358,
+      11552550,
+      16291895
+    ],
+    "blackOnly": true
+  },
+  {
+    "kind": "palettes",
+    "id": "xbd-leak",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_BLACK_MARKET",
+    "rgb": 0,
+    "colors": [
+      1517097,
+      2179384,
+      2519898,
+      15382075
+    ],
+    "blackOnly": true
+  },
+  {
+    "kind": "palettes",
+    "id": "xbd-blackout",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_BLACK_MARKET",
+    "rgb": 0,
+    "colors": [
+      1645618,
+      4662861,
+      4804488,
+      16536447
+    ],
+    "blackOnly": true
+  },
+  {
+    "kind": "screens",
+    "id": "xbd-dropout",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_BLACK_MARKET",
+    "rgb": 0,
+    "blackOnly": true
+  },
+  {
+    "kind": "screens",
+    "id": "xbd-alias",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_BLACK_MARKET",
+    "rgb": 0,
+    "blackOnly": true
+  },
+  {
+    "kind": "screens",
+    "id": "xbd-caution",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_BLACK_MARKET",
+    "rgb": 0,
+    "blackOnly": true
+  },
+  {
+    "kind": "screens",
+    "id": "xbd-cipher",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_BLACK_MARKET",
+    "rgb": 0,
+    "blackOnly": true
+  },
+  {
+    "kind": "screens",
+    "id": "xbd-spike",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_BLACK_MARKET",
+    "rgb": 0,
+    "blackOnly": true
+  },
+  {
+    "kind": "screens",
+    "id": "xbd-sever",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_BLACK_MARKET",
+    "rgb": 0,
+    "blackOnly": true
+  },
+  {
+    "kind": "screens",
+    "id": "prompt",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 0
+  },
+  {
+    "kind": "screens",
+    "id": "rocket",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 0
+  },
+  {
+    "kind": "screens",
+    "id": "headset",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 0
+  },
+  {
+    "kind": "screens",
+    "id": "gem",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 0
+  },
+  {
+    "kind": "screens",
+    "id": "mask",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 0
+  },
+  {
+    "kind": "screens",
+    "id": "hourglass",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 0
+  },
+  {
+    "kind": "screens",
+    "id": "cherry",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 0
+  },
+  {
+    "kind": "screens",
+    "id": "ghost",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 0
+  },
+  {
+    "kind": "screens",
+    "id": "flame",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 0
+  },
+  {
+    "kind": "screens",
+    "id": "saucer",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 0
+  },
+  {
+    "kind": "screens",
+    "id": "key",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 0
+  },
+  {
+    "kind": "screens",
+    "id": "loop",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 0
+  },
+  {
+    "kind": "palettes",
+    "id": "dual-pearl-teal",
+    "route": "sales",
+    "amount": 6000,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 14803412,
+    "colors": [
+      7961981,
+      4750969,
+      14803412,
+      9422776
+    ]
+  },
+  {
+    "kind": "palettes",
+    "id": "dual-navy-brass",
+    "route": "reputation",
+    "amount": 55,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 5470874,
+    "colors": [
+      2372681,
+      8937789,
+      5470874,
+      14134889
+    ]
+  },
+  {
+    "kind": "palettes",
+    "id": "dual-sage-cream",
+    "route": "sales",
+    "amount": 10000,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 8756868,
+    "colors": [
+      3755330,
+      10261628,
+      8756868,
+      15195330
+    ]
+  },
+  {
+    "kind": "palettes",
+    "id": "dual-wine-silver",
+    "route": "reputation",
+    "amount": 75,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 10902896,
+    "colors": [
+      4597557,
+      7831179,
+      10902896,
+      13160666
+    ]
+  },
+  {
+    "kind": "palettes",
+    "id": "dual-graphite-gold",
+    "route": "reputation",
+    "amount": 55,
+    "faction": "FACTION_BLACK_MARKET",
+    "rgb": 5329245,
+    "colors": [
+      2434608,
+      7558193,
+      5329245,
+      13082727
+    ],
+    "blackOnly": true
+  },
+  {
+    "kind": "palettes",
+    "id": "dual-ink-cyan",
+    "route": "reputation",
+    "amount": 75,
+    "faction": "FACTION_BLACK_MARKET",
+    "rgb": 4016737,
+    "colors": [
+      1580842,
+      3566979,
+      4016737,
+      8772071
+    ],
+    "blackOnly": true
+  },
+  {
+    "kind": "screens",
+    "id": "case-crescent",
+    "route": "reputation",
+    "amount": 80,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 0
+  },
+  {
+    "kind": "screens",
+    "id": "case-comet",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 0
+  },
+  {
+    "kind": "screens",
+    "id": "case-sprig",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 0
+  },
+  {
+    "kind": "screens",
+    "id": "case-pulse",
+    "route": "sales",
+    "amount": 15000,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 0
+  },
+  {
+    "kind": "screens",
+    "id": "case-wave",
+    "route": "starter",
+    "amount": 0,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 0
+  },
+  {
+    "kind": "screens",
+    "id": "case-cat",
+    "route": "sales",
+    "amount": 25000,
+    "faction": "FACTION_UPPER_LEVEL",
+    "rgb": 0
+  }
+]

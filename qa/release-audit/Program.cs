@@ -587,4 +587,150 @@ Check(ReferenceEquals(fallbackDrop,choose.Invoke(null,new object[]{Drop(()=>refu
 Check(NativeCalls(nego.Assembly.GetType("ItemMouseDragHandler",true)!.GetMethod("EndDrag",flags)!,"TryFindOneValidInventorySlot"),
     "original drag release uses the exact body-slot resolver patched by the editor");
 ReviewChecks.Run(native,mod,dir,modOut,Check,args.Length==4 && args[2]=="--chips"?args[3]:null);
+var shellType=Get("ShellAppearance");
+var shellCtor=shellType.GetConstructor(flags,null,new[]{typeof(string),typeof(string),typeof(string)},null)!;
+var shellEncode=shellType.GetMethod("Encode",flags)!;
+var shellRead=shellType.GetMethod("TryRead",flags)!;
+var shellAxis=shellType.GetMethod("WithAxis",flags)!;
+var shellCatalog=Get("ShellCatalog");
+shellCatalog.GetMethod("Parse",flags)!.Invoke(null,new object[]{File.ReadAllText(Path.Combine(modOut,"Data","shell-printer.json"))});
+var shellKnown=shellCatalog.GetMethod("Known",flags)!;
+var shellCanPrint=shellCatalog.GetMethod("CanPrint",flags)!;
+string EncodeShell(object a)=>(string)shellEncode.Invoke(a,null)!;
+var chosenShell=shellCtor.Invoke(new object[]{"classic","slate","wave"});
+for(int axis=0;axis<3;axis++)
+{
+    var partial=shellAxis.Invoke(chosenShell,new object[]{axis,""})!;
+    var expectedShell=new[]{"classic","slate","wave"};expectedShell[axis]="";
+    var encoded=EncodeShell(partial);
+    Check(encoded==string.Join("/",expectedShell),"restoring shell axis "+axis+" preserves other two selectors");
+    object?[] readArgs={encoded,null};
+    Check((bool)shellRead.Invoke(null,readArgs)! && EncodeShell(readArgs[1]!)==encoded &&
+          (bool)shellKnown.Invoke(null,new[]{readArgs[1]})! && (bool)shellCanPrint.Invoke(null,new[]{readArgs[1]})!,
+          "partial shell axis "+axis+" survives save and accepts unlocked options");
+}
+var resetShell=shellCtor.Invoke(new object[]{"","",""});
+Check(EncodeShell(resetShell)=="" && (bool)shellCanPrint.Invoke(null,new[]{resetShell})!,"reset all uses native appearance");
+var optionCatalog=System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(modOut,"Data","shell-printer.json")));
+var optionItems=optionCatalog.RootElement.EnumerateArray().ToArray();
+var legacyColors=optionItems.Where(x=>x.GetProperty("kind").GetString()=="palettes" &&
+    (x.GetProperty("id").GetString()!.StartsWith("native-")||x.GetProperty("id").GetString()!.StartsWith("cinema-"))).ToArray();
+Check(legacyColors.Length==26 && legacyColors.All(x=>x.GetProperty("route").GetString()=="starter" && x.GetProperty("colors").GetArrayLength()==4),
+    "all 26 legacy palettes are free starter options");
+var legacyAllowed=legacyColors.Select(x=>shellCtor.Invoke(new object[]{"",x.GetProperty("id").GetString()!,""})).All(x=>(bool)shellCanPrint.Invoke(null,new[]{x})!);
+Check(legacyAllowed,"every native and cinema palette can print without any unlock");
+var caseColors=optionItems.Where(x=>x.GetProperty("kind").GetString()=="palettes" && x.GetProperty("id").GetString()!.StartsWith("case-")).ToArray();
+var expectedCaseColors=new Dictionary<string,int[]> {
+    ["case-luna"]=new[]{0x354F69,0x3C647B,0x5594A5,0x8AD5C8},
+    ["case-air"]=new[]{0x8A3B47,0xA24746,0xD66B53,0xF2A56E},
+    ["case-sprout"]=new[]{0x2F4C48,0x386357,0x5B9369,0xABD489},
+    ["case-chord"]=new[]{0x552C4E,0x793D6C,0xA35B92,0xEC99C6},
+    ["case-tide"]=new[]{0x2A3959,0x3C4E83,0x5776A5,0x98C9E2},
+    ["case-purr"]=new[]{0x81483F,0xA86744,0xDC9951,0xF8CE82}
+};
+Check(caseColors.Length==6 && caseColors.All(x=>expectedCaseColors.TryGetValue(x.GetProperty("id").GetString()!,out var colors)
+    && x.GetProperty("colors").EnumerateArray().Select(c=>c.GetInt32()).SequenceEqual(colors)
+    && x.GetProperty("route").GetString()=="starter" && x.GetProperty("amount").GetInt32()==0),
+    "all six authored case palettes retain exact four mask colors and require no unlock");
+Check(caseColors.All(x=>(bool)shellCanPrint.Invoke(null,new[]{shellCtor.Invoke(new object[]{"",x.GetProperty("id").GetString()!,""})})!),
+    "every authored case palette can print independently of shape unlock");
+Check(optionItems.Where(x=>x.GetProperty("kind").GetString()=="palettes").All(x=>File.Exists(Path.Combine(modOut,"Textures","Items","bd-shell-swatch-"+x.GetProperty("id").GetString()+".png"))),
+    "each available palette has a dedicated selection swatch");
+Check(optionItems.Where(x=>x.GetProperty("kind").GetString()=="screens").All(x=>File.Exists(Path.Combine(modOut,"Textures","Items","bd-shell-option-screen-"+x.GetProperty("id").GetString()+".png"))),
+    "all screen selectors use dedicated cropped screen sprites");
+var blackEntries=optionItems.Where(x=>x.TryGetProperty("blackOnly",out var b)&&b.GetBoolean()).ToArray();
+Check(blackEntries.Count(x=>x.GetProperty("kind").GetString()=="shapes")==4 &&
+    blackEntries.Count(x=>x.GetProperty("kind").GetString()=="palettes")==10 &&
+    blackEntries.Count(x=>x.GetProperty("kind").GetString()=="screens")==6 &&
+    !blackEntries.Any(x=>x.GetProperty("id").GetString() is "xbd-fault" or "xbd-trauma"),
+    "approved black case kit contains four shells, ten dual palettes and six permitted glyphs");
+Check(new[]{"xbd-caution","xbd-cipher","xbd-spike","xbd-sever"}.All(id=>File.Exists(Path.Combine(modOut,"Textures","Items","bd-shell-compact-"+id+".png"))),
+    "narrow aperture variants packaged without clipping original glyphs");
+var marketSelection=Get("BraindanceMarketSelection");
+Check(NativeCalls(marketSelection.GetMethod("Draw",flags)!,"FitLabel")&&
+    NativeCalls(marketSelection.GetMethod("FitLabel",flags)!,"set_overflowMode")&&
+    NativeCalls(marketSelection.GetMethod("FitLabel",flags)!,"SetPreferredSize"),
+    "market delivery reserves title and label heights and bounds text overflow");
+var secondWave=new[]{"prompt","rocket","headset","gem","mask","hourglass","cherry","ghost","flame","saucer","key","loop"};
+Check(secondWave.All(id=>optionItems.Any(x=>x.GetProperty("kind").GetString()=="screens"&&x.GetProperty("id").GetString()==id&&
+    x.GetProperty("route").GetString()=="starter"&&(!x.TryGetProperty("blackOnly",out var b)||!b.GetBoolean()))&&
+    File.Exists(Path.Combine(modOut,"Textures","Items","bd-shell-screen-"+id+".png"))),
+    "twelve second-wave ordinary motifs installed as starter options");
+var printerPanel=Get("ShellPrinterPanel");
+var fitOffset=printerPanel.GetMethod("FitOffset",flags)!;
+(float,float) FitOffset(float w,float h,float bw,float bh,float dx,float dy)=>
+    ((float,float))fitOffset.Invoke(null,new object[]{w,h,bw,bh,dx,dy})!;
+Check(FitOffset(32,16,80,48,0,0)==(0f,0f)&&FitOffset(12,9,80,48,0,0)==(0f,0f)&&
+    FitOffset(32,16,80,48,2,-1)==(5f,-2.5f)&&FitOffset(8,16,52,42,-2,2)==(-5.25f,5.25f),
+    "printer optical offsets scale with actual fitted bounds for wide, narrow and header artwork");
+Check(NativeCalls(printerPanel.GetMethod("CenterArt",flags)!,"set_pivot")&&
+    NativeCalls(printerPanel.GetMethod("Build",flags)!,"CenterArt")&&
+    NativeCalls(printerPanel.GetMethod("RefreshRow",flags)!,"CenterArt"),
+    "printer header and all three option rows use a center pivot before applying optical offset");
+int PageCount(int count)=>(int)printerPanel.GetMethod("PageCount",flags)!.Invoke(null,new object[]{count})!;
+int PageFor(int index)=>(int)printerPanel.GetMethod("PageFor",flags)!.Invoke(null,new object[]{index})!;
+int Step(int index,int direction,int count)=>(int)printerPanel.GetMethod("StepIndex",flags)!.Invoke(null,new object[]{index,direction,count})!;
+Check(Step(3,1,14)==4&&PageFor(Step(3,1,14))==0&&PageFor(Step(4,1,14))==1&&
+    Step(5,-1,14)==4&&Step(13,1,14)==0&&Step(0,-1,14)==13&&Step(0,1,0)==-1,
+    "printer arrows move one selection and page only when crossing the boundary");
+int PageIndex(int page,int slot,int count)=>(int)printerPanel.GetMethod("PageIndex",flags)!.Invoke(null,new object[]{page,slot,count})!;
+Check(new[]{1,5,6,14,47,31,18,11,7}.All(count=>Enumerable.Range(0,count).All(i=>PageIndex(PageFor(i),i%5,count)==i) &&
+    Enumerable.Range(0,PageCount(count)*5).Count(i=>PageIndex(i/5,i%5,count)>=0)==count),
+    "shell printer visible five-item pages cover all catalog options without phantom buttons");
+Check(PageIndex(-1,1,14)==-1 && PageIndex(0,5,14)==-1 && PageIndex(2,4,14)==-1,
+    "shell printer rejects invalid and trailing empty slots");
+Check(File.Exists(Path.Combine(modOut,"Textures","Items","bd-shell-ui-face.png")),
+    "shell printer packages dedicated point-filtered housing art");
+Check(new[]{"selected","locked","tile","key-start","key-reset","key-close"}.All(key=>File.Exists(Path.Combine(modOut,"Textures","Items","bd-shell-ui-"+key+".png"))),
+    "shell printer packages full selection frame, high-contrast lock badge and beveled control skins");
+var shellResolve=Get("ShellArt").GetMethod("CreateSprite",flags)!;
+Check(NativeCalls(shellResolve,"get_pixelsPerUnit")&&NativeCalls(shellResolve,"get_pivot")&&NativeCalls(shellResolve,"get_rect")&&NativeCalls(shellResolve,"Create"),
+    "generated shell sprite inherits native item pixels-per-unit and normalized pivot instead of grid cell size");
+Check(NativeCalls(printerPanel.GetMethod("Refresh",flags)!,"Preview")&&
+    NativeCalls(printerPanel.GetMethod("DisposePanel",flags)!,"ReleasePreview")&&
+    !NativeCalls(Get("ShellArt").GetMethod("Preview",flags)!,"Resolve"),
+    "browsing appearance options uses a single disposable preview instead of retaining every generated texture");
+Check((bool)Get("BraindanceRetiredSprites").GetMethod("IsRetired",flags)!.Invoke(null,new object[]{"braindance_master_tape","bd-shell-gen-example"})!,
+    "save decoder skips unavailable generated asset keys before reconstructing cosmetics from tags");
+var printerType=Get("ShellPrinter");
+var printerFactory=printerType.GetConstructor(flags,null,Type.EmptyTypes,null)!;
+var printerFactoryIL=((System.Collections.IEnumerable)getIL.Invoke(null,new object?[]{printerFactory,null})!).Cast<object>();
+Check(printerFactoryIL.Any(i=>Operand(i) is MethodInfo call&&call.Name=="SetupModuleBay")&&
+    NativeCalls(printerType.GetMethod("Cycle",flags)!,"OnMachineActioned")&&
+    NativeCalls(printerType.GetMethod("Loaded",flags)!,"Restore")&&
+    NativeCalls(printerType.GetMethod("Refresh",flags)!,"SyncEffectiveSpeed"),
+    "printer uses native module admission, durability, load recalculation and effective speed");
+var printerJob=printerType.GetNestedType("Job",BindingFlags.NonPublic)!;
+var printerCtor=printerJob.GetConstructor(flags,null,new[]{typeof(Guid),typeof(Guid),shellType,typeof(int)},null)!;
+var printerEncode=printerJob.GetMethod("Encode",flags)!;
+var printerRead=printerJob.GetMethod("Read",flags)!;
+var plannedLook=shellCtor.Invoke(new object[]{"overdrive","native-tech",""});
+var queued=printerCtor.Invoke(new object[]{Guid.NewGuid(),Guid.NewGuid(),plannedLook,12});
+var plan=(string)printerEncode.Invoke(queued,null)!;
+var restoredJob=printerRead.Invoke(null,new object[]{plan});
+Check(restoredJob!=null && (string)printerEncode.Invoke(restoredJob,null)! ==plan &&
+    EncodeShell(printerJob.GetField("Look",flags)!.GetValue(restoredJob)!)==EncodeShell(plannedLook),
+    "queued print job retains the selected appearance through serialization");
+Check(NativeCalls(printerType.GetMethod("Refresh",flags)!,"RefreshJobPreview") &&
+    NativeCalls(printerType.GetMethod("RefreshJobPreview",flags)!,"Resolve"),
+    "native machine refresh renders preview from the queued job");
+var previewPosition=printerType.GetMethod("PreviewPosition",flags)!;
+var centered=(ValueTuple<int,int>)previewPosition.Invoke(null,new object[]{84,20})!;
+Check(centered.Item1==22 && centered.Item2==0 && centered.Item1+40<=84,
+    "fixed preview is entirely centered inside the widened native control column");
+Check(NativeCalls(printerType.GetMethod("RefreshJobPreview",flags)!,"Validate") &&
+      NativeCalls(printerType.GetMethod("RefreshJobPreview",flags)!,"PreviewPosition"),
+    "preview refresh validates native layout before placing the image");
+var revise=printerType.GetMethod("CanRevise",flags)!;
+bool CanRevisePrint(bool handling,bool pending,int progress)=>(bool)revise.Invoke(null,new object[]{handling,pending,progress})!;
+Check(CanRevisePrint(false,false,0)&&CanRevisePrint(false,true,0),"unstarted and queued print plans remain editable");
+Check(!CanRevisePrint(true,true,0)&&!CanRevisePrint(false,true,1)&&!CanRevisePrint(false,true,12),"printing and completed-but-blocked plans cannot be changed");
+Check(NativeCalls(printerType.GetMethod("Refresh",flags)!,"SetHidden"),"active printing hides the appearance selection button");
+var irregularShapes=optionItems.Where(x=>x.GetProperty("kind").GetString()=="shapes"&&
+    x.TryGetProperty("irregularScreen",out var flag)&&flag.GetBoolean()).ToArray();
+Check(irregularShapes.Length==10 && optionItems.Count(x=>x.GetProperty("kind").GetString()=="shapes")==17,
+    "all ten irregular shells included without dropping previous seven");
+Check(irregularShapes.All(x=>new[]{"aperture","shape","mask","option-shape"}.All(part=>
+    File.Exists(Path.Combine(modOut,"Textures","Items","bd-shell-"+part+"-"+x.GetProperty("id").GetString()+".png")))),
+    "each irregular shell has its exact aperture, mask, base and authored thumbnail");
 Console.WriteLine($"PASS {count} release audit assertions");

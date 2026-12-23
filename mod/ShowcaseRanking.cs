@@ -20,12 +20,18 @@ namespace BraindanceExpansion
             return total >= Math.Max(upper, hobbyist + 1) ? UpperId : HobbyistId;
         }
 
-        internal static bool RollHedonist(int day, int displayValue, Func<int, bool> roll)
+        internal static int HedonistChance(int day, int displayValue)
         {
             int firstDay = Balance.Int("buyers.hedonist_first_day", 14, 1, 100000, "超梦寻欢客最早来访日，含当天。");
             int threshold = Balance.Int("buyers.hedonist_threshold", 600, 0, 100000000, "展示的成品超梦总价须高于此值。");
-            if (day < firstDay || displayValue <= threshold) return false;
+            if (day < firstDay || displayValue <= threshold) return 0;
             int chance = Balance.Int("buyers.hedonist_chance", 30, 0, 100, "超梦寻欢客符合条件时的来访概率（%）。");
+            return chance;
+        }
+
+        internal static bool RollHedonist(int day, int displayValue, Func<int, bool> roll)
+        {
+            int chance = HedonistChance(day, displayValue);
             return chance == 100 || (chance > 0 && roll(chance));
         }
 

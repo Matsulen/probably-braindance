@@ -128,7 +128,7 @@ namespace BraindanceExpansion
         {
             if (tape.Role != TapeRole.Finished || !item.IsTag(TapeMark)) return;
             item.name = ExpansionMod.L("bianca_tape_name");
-            if (InventoryArt.HasFullFootprint(item, SpriteKeys.TapeWidth, SpriteKeys.TapeHeight))
+            if (ShellArt.Read(item).Empty && InventoryArt.HasFullFootprint(item, SpriteKeys.TapeWidth, SpriteKeys.TapeHeight))
                 item.SetSpriteQuick(ExpansionMod.Id, TapeSprite);
         }
 

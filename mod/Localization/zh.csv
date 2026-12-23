@@ -195,7 +195,7 @@ betterfeel_supply_offer,请查收
 tape_catalog_theme,主类：{0}
 
 # 王尔德超梦服务详情：领取编辑器和降噪芯片，退休编辑师回访；保留 \n 分页／分段
-editor_service_cash_desc,"立即获取一套高级超梦编辑设备。一名退休超梦编辑师将在第二天到访，此后每周四到访一次，出售超梦编辑器和各类编辑芯片。（解锁进阶超梦编辑内容。）"
+editor_service_cash_desc,"立即获取一套高级超梦编辑设备。一名退休超梦编辑师将在第二天到访，此后每周四到访一次，出售超梦编辑器、超梦外壳打印机和各类编辑芯片。（解锁进阶超梦编辑内容。）"
 copy_license_service_name,"超梦复制执照"
 copy_license_service_desc,"王尔德将替你疏通关系，为你争取一张受到倍感超梦有限公司严格管控的超梦复制执照，允许你合法复制超梦。杰克逊博士和退休超梦编辑师也将开始出售超梦复制机。\n警告：未持有执照者严禁复制超梦，否则倍感超梦有限公司将依法追究其法律责任。"
 # 超梦服务付款限制；{0} 所需现金
@@ -208,9 +208,9 @@ actor_upper_service,上城区演员介绍信
 # 王尔德赠予的暗网超梦演员介绍服务名称
 actor_dark_service,暗网演员介绍信
 # 解锁上层区演员预约后的服务描述
-actor_upper_unlock,乔·王尔德为你引荐了几位专业的超梦演员，可以为你提供各种优质的主题供你制作独特的超梦。作为王尔德的礼物，演员首次到来的档期和片酬都已经安排妥当了，此后你可以通过夜间服务预约超梦演员的定制题材超梦录制。
+actor_upper_unlock,乔·王尔德为你引荐了几位专业的超梦演员，可以为你提供各种优质的主题供你制作独特的超梦。作为王尔德的礼物，演员首次到来的档期和片酬都已经安排妥当了，此后你可以通过夜间服务预约超梦演员的定制题材超梦录制。经营一段时间后，若你在上城区有了一定的名气，超梦灯牌也会吸引带着母带来委托你剪辑的演员。
 # 解锁暗网演员预约后的服务描述
-actor_dark_unlock,乔·王尔德为你引荐了几位来自暗网的特殊超梦演员，也许可以帮助你制作见不得光的特殊超梦。作为王尔德的礼物，演员首次到来的档期和片酬都已经安排妥当了，此后你可以通过夜间服务预约暗网超梦演员的定制题材特殊超梦录制。
+actor_dark_unlock,乔·王尔德为你引荐了几位来自暗网的特殊超梦演员，也许可以帮助你制作见不得光的特殊超梦。作为王尔德的礼物，演员首次到来的档期和片酬都已经安排妥当了，此后你可以通过夜间服务预约暗网超梦演员的定制题材特殊超梦录制。经营一段时间后，若你在黑市有了一定的名气，超梦灯牌也会吸引带着黑超梦母带来委托你剪辑的客人。
 # 上层区超梦演员来访时的名称
 actor_upper_visit,上层区超梦演员
 # 暗网超梦演员来访时的名称
@@ -1097,6 +1097,8 @@ reader_copy_group,复制品估值
 cut_client_name,超梦剪辑委托人
 cut_client_offer,我没有专业的剪辑设备，能帮我把这个母带剪成超梦吗？\n我会支付给你 {0} 信用点作为报酬。
 cut_client_accept,接受剪辑委托（耗电 {0} kJ）
+cut_client_manual,手动粗剪（耗电 {0} kJ）
+cut_client_auto,自动粗剪（耗电 {0} kJ）
 cut_client_start,当然没问题。很快就好
 cut_client_blocked,需要在空闲的超梦粗剪机中放入粗剪芯片，\n留空母带槽，并确保有电量充足的电源。
 cut_client_decline,这单我接不了。
@@ -1187,3 +1189,175 @@ market_request_black_title,"黑市私人委托"
 market_request_black_requester,"匿名买家"
 market_request_black_desc,"我们的买家指名要{1}张[{0}]分类的高级黑超梦。只要你能找到，报酬少不了你的。"
 market_request_black_item,"[{0}]黑超梦（违禁等级不低于{2}）"
+
+shell_default,"原始外观"
+shell_unknown,"未知款式"
+shell_blueprint,"外观蓝图：{0}"
+shell_blueprint_desc,"购入后永久解锁对应外观，可在超梦外壳打印机使用。"
+shell_printer,"超梦外壳打印机"
+shell_printer_desc,"通过3D打印技术，在不改变超梦内部数据的基础上，修改其外观。"
+shell_choose,"选择外观"
+shell_input,"超梦（非院线）"
+shell_controls,"目标外观"
+shell_cancel_job,"取消打印"
+shell_no_power,"电量不足"
+shell_output_full,"输出槽已满"
+shell_printing,"正在打印"
+shell_ready,"需要选择目标外观"
+shell_empty,"请放入需要重置外观的超梦"
+shell_axis_shapes,"外壳"
+shell_axis_palettes,"配色"
+shell_axis_screens,"屏幕"
+shell_locked,"（未解锁）"
+shell_work_cost,"所需工作量：{0}"
+shell_reset,"原始外观"
+shell_start,"开始打印"
+shell_shapes_classic,"凸轮锁扣"
+shell_shapes_angular,"阶梯卡榫"
+shell_shapes_rounded,"复古卡带"
+shell_shapes_industrial,"工业装甲"
+shell_shapes_compact,"折叠提环"
+shell_shapes_deluxe,"侧面散热"
+shell_palettes_slate,"钛灰"
+shell_palettes_ivory,"象牙白"
+shell_palettes_copper,"琥珀橙"
+shell_palettes_jade,"橄榄绿"
+shell_palettes_cyan,"松石青"
+shell_palettes_violet,"紫晶"
+shell_palettes_rose,"钴蓝"
+shell_palettes_gold,"香槟金"
+shell_palettes_crimson,"石榴红"
+shell_palettes_obsidian,"石墨黑"
+shell_screens_wave,"波形"
+shell_screens_scan,"扫描线"
+shell_screens_orbit,"轨道"
+shell_screens_grid,"网格"
+shell_screens_pulse,"脉冲"
+shell_screens_star,"星芒"
+shell_screens_bloom,"花簇"
+shell_screens_circuit,"电路"
+shell_screens_ripple,"涟漪"
+shell_screens_cross,"十字"
+shell_screens_signal,"信号"
+shell_screens_void,"虚空"
+market_request_shell_title,"超梦展销会采购"
+market_request_shell_requester,"超梦展销会负责人"
+market_request_shell_desc,"我们还缺{1}张带有[{2}]剪辑词条的[{0}]题材超梦。"
+market_request_shell_item,"[{0}]题材的普通超梦（含[{2}]）"
+
+shell_preview,"外观预览"
+shell_hint_merchant,"购买蓝图：{0} 信用点"
+shell_hint_sales,"超梦累计成交额：{0} 信用点"
+shell_hint_market,"完成展示委托：{0} 单"
+shell_hint_upper,"上层区声望：{0}"
+shell_hint_black,"黑市声望：{0}"
+shell_shapes_overdrive,"裸露电路"
+shell_palettes_native-standard,"经典米白"
+shell_palettes_native-action,"行动棕"
+shell_palettes_native-dream,"梦境紫"
+shell_palettes_native-life,"生活绿"
+shell_palettes_native-social,"社交粉"
+shell_palettes_native-tech,"科技蓝"
+shell_palettes_cinema-abyss,"深渊蓝"
+shell_palettes_cinema-afterhours,"夜色紫"
+shell_palettes_cinema-angel,"天使银"
+shell_palettes_cinema-bride,"新娘白"
+shell_palettes_cinema-double,"双重紫"
+shell_palettes_cinema-drift,"竞速红"
+shell_palettes_cinema-drop,"坠落粉"
+shell_palettes_cinema-edge,"高空青"
+shell_palettes_cinema-fight,"拳击橙"
+shell_palettes_cinema-holiday,"火星橙"
+shell_palettes_cinema-lap,"土星黄"
+shell_palettes_cinema-lost,"离线灰"
+shell_palettes_cinema-party,"宴会金"
+shell_palettes_cinema-pilot,"飞船灰"
+shell_palettes_cinema-restore,"初恋粉"
+shell_palettes_cinema-snow,"雪夜蓝"
+shell_palettes_cinema-star,"星光青"
+shell_palettes_cinema-steak,"暖铜棕"
+shell_palettes_cinema-wolf,"信用绿"
+shell_palettes_cinema-gold,"院线金白"
+shell_shapes_luna,"椭圆弧面"
+shell_shapes_air,"斜切轻量"
+shell_shapes_sprout,"双侧包覆"
+shell_shapes_chord,"凹槽一体式"
+shell_shapes_tide,"流线半包覆"
+shell_shapes_purr,"顶部双缺口"
+shell_palettes_case-luna,"青蓝双色"
+shell_palettes_case-air,"珊瑚红双色"
+shell_palettes_case-sprout,"草绿双色"
+shell_palettes_case-chord,"玫瑰紫双色"
+shell_palettes_case-tide,"深浅钴蓝"
+shell_palettes_case-purr,"琥珀黄双色"
+shell_shapes_xbd-bastion,"强化锁扣"
+shell_shapes_xbd-cryo,"环形缓冲"
+shell_shapes_xbd-bypass,"外露线路"
+shell_shapes_xbd-veil,"偏置护角"
+shell_palettes_xbd-cordon,"黑黄警示"
+shell_palettes_xbd-livewire,"深灰红色警示"
+shell_palettes_xbd-toxin,"暗紫荧光绿"
+shell_palettes_xbd-breach,"深蓝工业橙"
+shell_palettes_xbd-cryobank,"暗红冰青"
+shell_palettes_xbd-incinerate,"炭灰高温橙"
+shell_palettes_xbd-leak,"深绿警示黄"
+shell_palettes_xbd-blackout,"深紫荧光粉"
+shell_screens_xbd-dropout,"失联"
+shell_screens_xbd-alias,"无名"
+shell_screens_xbd-caution,"警戒"
+shell_screens_xbd-cipher,"加密"
+shell_screens_xbd-spike,"逆脉"
+shell_screens_xbd-sever,"断链"
+shell_unlock_purchase,"购买外观"
+shell_unlock_sales,"超梦累计销售额"
+shell_unlock_market,"专属委托"
+shell_unlock_upper,"上层区声望"
+shell_unlock_black,"黑市声望"
+shell_unlock_balance,"持有 / 价格：{0} / {1}"
+shell_unlock_progress,"当前 / 目标：{0} / {1}"
+shell_unlock_ready,"可解锁"
+shell_unlock_not_ready,"尚未达标"
+shell_unlock_cancel,"取消"
+shell_unlock_buy,"购买"
+shell_unlock_claim,"解锁"
+market_shell_compact_title,"竞速影片展"
+market_shell_compact_desc,"竞速展区缺几部能反复回味精彩瞬间的作品。我们需要{1}张[{0}]题材的超梦，必须带有[{2}]。我们会提供丰厚的奖励"
+market_shell_tide_title,"深海体验展"
+market_shell_tide_desc,"我们的客人指名想要体验水下世界。需要{1}张[{0}]题材且必须带有[{2}]的超梦。"
+market_shell_cyan_title,"雪地体验展"
+market_shell_cyan_desc,"展柜还缺少{1}张[{0}]题材的超梦。只不过这次老板要求这部超梦必须带有[{2}]。"
+market_shell_crimson_title,"情感作品展"
+market_shell_crimson_desc,"我们想找几部真正能让观众沉浸其中的作品。需要{1}张[{0}]题材且带有[{2}]的超梦。"
+market_shell_pulse_title,"舞台作品展"
+market_shell_pulse_desc,"请为我们准备{1}张[{0}]题材的超梦，片中一定要有[{2}]。"
+market_shell_ripple_title,"太空体验展"
+market_shell_ripple_desc,"技术展区需要{1}张带有[{2}]的，[{0}]题材的超梦。"
+market_shell_reward,"超梦外壳打印机解锁外观：{0}"
+market_shell_sample,"[{0}]题材的非院线超梦（含[{1}]）"
+shell_hint_market_unique,"完成专属委托：{0}"
+shell_screens_prompt,"终端"
+shell_screens_rocket,"火箭"
+shell_screens_headset,"耳机"
+shell_screens_gem,"蓝钻"
+shell_screens_mask,"面具"
+shell_screens_hourglass,"沙漏"
+shell_screens_cherry,"樱桃"
+shell_screens_ghost,"幽灵"
+shell_screens_flame,"烈焰"
+shell_screens_saucer,"飞碟"
+shell_screens_key,"密钥"
+shell_screens_loop,"无限"
+shell_palettes_dual-pearl-teal,珍珠白·青瓷绿
+shell_palettes_dual-navy-brass,深海蓝·黄铜
+shell_palettes_dual-sage-cream,鼠尾草绿·奶油白
+shell_palettes_dual-wine-silver,酒红·银灰
+shell_palettes_dual-graphite-gold,石墨灰·暗金
+shell_palettes_dual-ink-cyan,墨黑·冰蓝
+shell_screens_case-crescent,新月与星
+shell_screens_case-comet,彗星
+shell_screens_case-sprig,枝芽
+shell_screens_case-pulse,脉搏
+shell_screens_case-wave,浪潮
+shell_screens_case-cat,猫咪
+bd_machine_printer_manual_title,超梦外壳打印机说明
+bd_machine_printer_manual_body,"放入一张非院线成品超梦，并接通电源。\n选择外壳、配色及屏幕图案后开始打印。\n机器将在夜间加工，保留超梦原有内容。\n本机可安装模组。"

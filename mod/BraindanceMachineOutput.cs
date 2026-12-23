@@ -14,11 +14,11 @@ namespace BraindanceExpansion
         internal BraindanceMachineOutput(int rows = 2)
         {
             Grid = new GameGridInventory(2, rows);
-            // Match DNA editor: an owned finished disk is legal here, including on save restore.
-            // An unfinished disk is accepted only during a capacity probe, never during transfer.
-            Grid.mayInventoryAddItemFunc = (item, _) => item.unitCount == 1 &&
-                GeneralHelper.IsItemOwned(item) &&
-                (ReferenceEquals(item, planning) || ExpansionMod.ReadTape(item)?.Role == TapeRole.Finished);
+            // Match the hydroponic output: reject player inserts; briefly admit only the machine workpiece during its own placement probe.
+            // Native save restoration and SlotMarker.TryAcceptOnce use UncheckedAccept.
+            Grid.mayInventoryAddItemFunc = (item, _) => ReferenceEquals(item, planning) &&
+                item.unitCount == 1 && GeneralHelper.IsItemOwned(item);
+            Grid.EnableTag(HopperHelper.NO_HOPPER_INVENTORY_TAG);
         }
 
         internal MachineryPanel Panel() =>
@@ -35,13 +35,14 @@ namespace BraindanceExpansion
         internal void RefreshSpace(GameItem? workpiece) =>
             Blocked = workpiece != null && !HasSpace(workpiece);
 
-        internal bool HasSpace(GameItem item)
+        internal bool HasSpace(GameItem item) => FindForMachine(item) != null;
+
+        private SlotMarker? FindForMachine(GameItem item)
         {
-            // Native slot search checks MaxNumRemove, so a capacity probe does not
-            // need to lift the job's removal lock or overwrite another mod's rule.
+            // Scope admission to the exact object during native placement search only.
             var previous = planning;
             planning = item;
-            try { return Find(item) != null; }
+            try { return Find(item); }
             finally { planning = previous; }
         }
 
@@ -58,7 +59,7 @@ namespace BraindanceExpansion
             if (!ReferenceEquals(item.parentInventory, input) || !GeneralHelper.IsItemOwned(item) ||
                 GeneralHelper.IsItemLocked(item) || !item.MayRemove() || ExpansionMod.ReadTape(item)?.Role != TapeRole.Finished)
                 return false;
-            var slot = Find(item);
+            var slot = FindForMachine(item);
             if (slot == null) return false;
             // TryAcceptOnce expels before accepting. A failed destination must not
             // strand the already committed physical disc outside the saved graph.

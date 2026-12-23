@@ -45,10 +45,15 @@ namespace BraindanceExpansion
         internal const string BiancaChipId = "braindance_bianca_signature_edit";
         internal static readonly EditorStockProduct BiancaReward =
             new EditorStockProduct(BiancaChipId, "bianca_chip_name", () => Balance.Int("items.chip_bianca_price", 750, 0, 1000000, "剧情奖励比安卡剪辑芯片基础价值。"), EditKind.BiancaStyle);
+        internal const string ShellPrinterId = "braindance_shell_printer";
+        internal static int ShellPrinterPrice => Balance.Int("machines.shell_printer.price",300,1,1000000,"Shell printer base price.");
+        internal static readonly EditorStockProduct ShellPrinterStock =
+            new EditorStockProduct(ShellPrinterId, "shell_printer", () => ShellPrinterPrice);
         internal static readonly IReadOnlyList<EditorStockProduct> Machines = Array.AsReadOnly(new[]
         {
             new EditorStockProduct("braindance_duplicator", "machine", () => CopierPrice),
-            new EditorStockProduct("braindance_editor", "editor", () => EditorPrice)
+            new EditorStockProduct("braindance_editor", "editor", () => EditorPrice),
+            ShellPrinterStock
         });
         internal static readonly IReadOnlyList<EditorStockProduct> Chips = Array.AsReadOnly(new[]
         {

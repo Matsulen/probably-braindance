@@ -372,7 +372,7 @@ Check(maskedOvernight.Instance == stillBlack.Instance && maskedOvernight.Recordi
       maskedOvernight.Content.HasEdit(EditKind.Mosaic) && !maskedOvernight.Content.IsEffectivelyContraband,
       "a paid new edit on finished media keeps copyable recording identity and inherent Black");
 var approvedStock = EditorCommerceRules.Machines.Concat(EditorCommerceRules.Chips).ToDictionary(p => p.Id);
-Check(approvedStock.Count == 32 &&
+Check(approvedStock.Count == 33 &&
       approvedStock["braindance_duplicator"].Price == 1200 && approvedStock["braindance_editor"].Price == 500 &&
       approvedStock["braindance_edit_chip_test"].Price == 250 && approvedStock["braindance_mosaic_chip_test"].Price == 750 &&
       approvedStock["braindance_stabilization_chip"].Price == 250 && approvedStock["braindance_dolby_chip"].Price == 450 &&
@@ -384,14 +384,20 @@ Check(jacksonDraws.Count(b=>b.Length>0)==20 && jacksonDraws.Count(b=>b.Any(p=>!p
       jacksonDraws.Where(b=>b.Length>0).All(b=>b.Count(p=>p.IsChip)==2 && b.Distinct().Count()==b.Length && b.All(p=>!p.IsAdvertising)),
       "Jackson: 20% total, 2 distinct normal chips, devices only on 5%");
 var retiredStock = EditorCommerceRules.RetiredStock(n=>0);
-Check(retiredStock.Length==9 && retiredStock.Count(p=>p.IsChip)==7 && retiredStock.Distinct().Count()==9 &&
+Check(retiredStock.Length==10 && retiredStock.Count(p=>p.IsChip)==7 && retiredStock.Distinct().Count()==10 &&
       retiredStock.All(p=>!p.IsAdvertising) && EditorCommerceRules.AdvertisingChips.Count==2,
-      "retired editor: both machines plus at most 7 distinct chips; advertising isolated");
+      "retired editor: three machines plus at most 7 distinct chips; advertising isolated");
 var baseRetiredStock = EditorCommerceRules.RetiredStock(n=>n-1);
-Check(baseRetiredStock.Count(p=>p.IsChip)==5 && baseRetiredStock.Count(p=>!p.IsChip)==2 &&
+Check(baseRetiredStock.Count(p=>p.IsChip)==5 && baseRetiredStock.Count(p=>!p.IsChip)==3 &&
       baseRetiredStock.All(p=>!p.IsAdvertising), "retired editor always has five chips even if no extra rolls succeed");
 Check(Enumerable.Range(0,100).All(i=>EditorCommerceRules.JacksonBatch(i,_=>0,false).All(p=>p.Id!="braindance_duplicator")) && EditorCommerceRules.JacksonBatch(0,_=>0,true).Any(p=>p.Id=="braindance_duplicator"), "Jackson only offers copier to licensed saves");
 Check(EditorCommerceRules.RetiredStock(_=>0,false).All(p=>p.Id!="braindance_duplicator") && EditorCommerceRules.RetiredStock(_=>0,false).Any(p=>p.Id=="braindance_editor"), "retired stock gates only copier");
+Check(EditorCommerceRules.ShellPrinterStock.Price==300 &&
+      EditorCommerceRules.RetiredStock(_=>0,false).Count(p=>p.Id==EditorCommerceRules.ShellPrinterId)==1 &&
+      EditorCommerceRules.RetiredStock(_=>0,true).Count(p=>p.Id==EditorCommerceRules.ShellPrinterId)==1 &&
+      Enumerable.Range(0,100).Count(i=>EditorCommerceRules.JacksonBatch(i,n=>n-1,false).Any(p=>p.Id==EditorCommerceRules.ShellPrinterId))==5 &&
+      !EditorCommerceRules.JacksonBatch(99,n=>n-1,true).Any(p=>p.Id==EditorCommerceRules.ShellPrinterId),
+      "shell printer joins ordinary equipment lottery without copy licence and is always stocked by retired editor");
 int firstRetired = EditorCommerceRules.RetiredFirstDueOnUnlock(12, -1, -1);
 Check(firstRetired == 13 && !EditorCommerceRules.MayQueueRetired(true, 12, firstRetired, -1, false) &&
       EditorCommerceRules.MayQueueRetired(true, 13, firstRetired, -1, false) &&

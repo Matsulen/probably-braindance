@@ -38,12 +38,18 @@ namespace BraindanceExpansion
             return roll < cut.Item1 ? 0 : roll < cut.Item2 ? 1 : roll < cut.Item3 ? 2 : 3;
         }
 
-        internal static int FactionCutChance(double reputation, int day, int last)
+        internal static int FactionCutChance(double reputation, int day, int last, bool serviceUnlocked)
         {
-            if (day <= 0 || double.IsNaN(reputation) || (last > 0 && (long)day - last < 2)) return 0;
-            int threshold = Balance.Int("supply.cut_faction_min_reputation", 10, 0, 200, "势力代剪开始出现的声望门槛。");
+            int first = Balance.Int("supply.cut_faction_first_day", 15, 1, 1000000, "势力代剪最早来访日。");
+            if (!serviceUnlocked || day < first || double.IsNaN(reputation) || (last > 0 && (long)day - last < 2)) return 0;
+            int threshold = Balance.Int("supply.cut_faction_min_reputation", 20, 0, 200, "势力代剪开始出现的声望门槛。");
             if (reputation < threshold) return 0;
-            return (int)System.Math.Min(30, 5 + System.Math.Floor((reputation - threshold) / 2));
+            int middle = System.Math.Max(first, Balance.Int("supply.cut_faction_middle_day", 30, 1, 1000000, "势力代剪中期档起始日。"));
+            int late = System.Math.Max(middle, Balance.Int("supply.cut_faction_late_day", 60, 1, 1000000, "势力代剪后期档起始日。"));
+            int cap = day < middle ? Balance.Int("supply.cut_faction_early_cap", 10, 0, 50, "势力代剪前期单方概率上限。") :
+                day < late ? Balance.Int("supply.cut_faction_middle_cap", 20, 0, 50, "势力代剪中期单方概率上限。") :
+                Balance.Int("supply.cut_faction_late_cap", 30, 0, 50, "势力代剪后期单方概率上限。");
+            return (int)System.Math.Min(cap, 5 + System.Math.Floor((reputation - threshold) / 2));
         }
 
         internal static int PickFactionCut(int black, int upper, int roll) =>

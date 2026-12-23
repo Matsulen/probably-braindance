@@ -69,8 +69,7 @@ namespace BraindanceExpansion
             // The vanilla hopper bypasses grid filters unless the grid opts out.
             output.EnableTag(HopperHelper.NO_HOPPER_INVENTORY_TAG);
             output.mayInventoryAddItemFunc = (item, _) => item.unitCount == 1 && GeneralHelper.IsItemOwned(item) &&
-                (ReferenceEquals(item, pending) || (ReferenceEquals(item.parentInventory, output) &&
-                    ExpansionMod.ReadTape(item)?.Role == TapeRole.Finished));
+                ReferenceEquals(item, pending);
 
             MachineHelper.SetupBatterySlot(battery, machine);
             // This machine has no overnight draw, progress tick, module bay or turbo cycle.
@@ -179,7 +178,12 @@ namespace BraindanceExpansion
 
         // The customer's recording stays in their custody. Reuse the same machine,
         // power draw and puzzle without placing a temporary, sellable disc in a grid.
-        internal bool ReadyForClient(int cost) =>
+        internal bool HasAutoChip => machine.parentInventory != null && GeneralHelper.IsItemOwned(machine) &&
+            ExpansionMod.Single(chipSlot) is GameItem chip && StillInstalled(chipSlot, chip) &&
+            chip.identifier == EditorCommerceRules.AutoRoughCutChipId && IsChip(chip);
+
+        internal bool ReadyForClient(int cost, bool automatic = false) =>
+            (!automatic || HasAutoChip) &&
             session == null && !committing && machine.parentInventory != null &&
             GeneralHelper.IsItemOwned(machine) && !GeneralHelper.IsItemLocked(machine) &&
             workSlot.childItem == null &&
@@ -191,11 +195,11 @@ namespace BraindanceExpansion
             if (session is Guid key && key == id) Cancel();
         }
 
-        internal bool OpenForClient(Guid id, int grade, Func<bool> active, Action reward, Action closed)
+        internal bool OpenForClient(Guid id, int grade, Func<bool> active, Action reward, Action closed, bool automatic = false)
         {
             if (id == Guid.Empty || (uint)grade > 3) return false;
             int cost = Cost(grade);
-            if (!ReadyForClient(cost) || !active()) return false;
+            if (!ReadyForClient(cost, automatic) || !active()) return false;
             var parent = machine.parentInventory;
             var chip = ExpansionMod.Single(chipSlot)!;
             var cell = ExpansionMod.Single(battery)!;
@@ -205,7 +209,7 @@ namespace BraindanceExpansion
             bool Valid() => !delivered && !committing && ReferenceEquals(session, token) && active() &&
                 ReferenceEquals(machine.parentInventory, parent) && GeneralHelper.IsItemOwned(machine) &&
                 !GeneralHelper.IsItemLocked(machine) && workSlot.childItem == null &&
-                StillInstalled(chipSlot, chip) && IsChip(chip) && StillInstalled(battery, cell) &&
+                StillInstalled(chipSlot, chip) && IsChip(chip) && (!automatic || HasAutoChip) && StillInstalled(battery, cell) &&
                 Cost(grade) == cost && CanPower(cell, cost);
 
             bool Commit()
@@ -233,6 +237,7 @@ namespace BraindanceExpansion
 
             try
             {
+                if (automatic) return Commit();
                 opened = Valid() && RoughCutPanel.Open(machine, id, grade, cost, Valid, Commit, Closed);
                 if (opened) Refresh();
                 return opened;

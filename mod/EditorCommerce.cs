@@ -71,8 +71,10 @@ namespace BraindanceExpansion
                 int roll = UnityEngine.Random.Range(0, 100);
                 bool licensed = CashOnlyEditorService.CopyLicenseUnlocked;
                 bool needsCopier = licensed && !owned.Exists(IsOwnedCopier) && !HiddenStashHelper.GetParkedItems().Exists(IsOwnedCopier);
+                bool needsPrinter = !owned.Exists(IsOwnedPrinter) && !HiddenStashHelper.GetParkedItems().Exists(IsOwnedPrinter);
                 var batch = EditorCommerceRules.JacksonBatch(roll, n => UnityEngine.Random.Range(0, n), licensed);
                 bool copierListed = needsCopier && Offer(store, EditorCommerceRules.Machines[0]);
+                bool printerListed = needsPrinter && Offer(store, EditorCommerceRules.ShellPrinterStock);
                 int covered = CoveredBasics(owned);
                 foreach (var product in EditorCommerceRules.Essentials)
                     if ((covered & EditorCommerceRules.EssentialBit(product.Id)) == 0)
@@ -80,7 +82,8 @@ namespace BraindanceExpansion
                 // An essential already offered above still occupies its original random draw.
                 foreach (var listing in batch)
                 {
-                    if (copierListed && listing.Id == ExpansionMod.MachineId) continue;
+                    if ((copierListed && listing.Id == ExpansionMod.MachineId) ||
+                        (printerListed && listing.Id == EditorCommerceRules.ShellPrinterId)) continue;
                     int bit = EditorCommerceRules.EssentialBit(listing.Id);
                     if (bit == 0 || (covered & bit) != 0) Offer(store, listing);
                 }
@@ -92,6 +95,9 @@ namespace BraindanceExpansion
 
         private static bool IsOwnedCopier(GameItem? item) => item != null &&
             item.identifier == ExpansionMod.MachineId && GeneralHelper.IsItemEffectivelyOwned(item);
+
+        internal static bool IsOwnedPrinter(GameItem? item) => item != null &&
+            item.identifier == EditorCommerceRules.ShellPrinterId && GeneralHelper.IsItemEffectivelyOwned(item);
 
         private const string BoughtKey = "editor_basic_chips_bought_v1";
         private static int Bought => ModHelper.GetModDataInt(ExpansionMod.Id, BoughtKey, 0);
@@ -222,7 +228,8 @@ namespace BraindanceExpansion
                     offered = true;
                     ModHelper.SetModDataInt(ExpansionMod.Id, GreetedKey, 1);
                     bool fulfilled = false;
-                    foreach (var listing in EditorCommerceRules.RetiredStock(n => UnityEngine.Random.Range(0, n), CashOnlyEditorService.CopyLicenseUnlocked).Append(BraindanceStorage.Listing))
+                    // Prioritize the guaranteed content reader before the larger random chip assortment.
+                    foreach (var listing in new[] { RentalAppraiser.Listing }.Concat(EditorCommerceRules.RetiredStock(n => UnityEngine.Random.Range(0, n), CashOnlyEditorService.CopyLicenseUnlocked)).Append(BraindanceStorage.Listing))
                     {
                         if (Offer(store, listing) && !fulfilled)
                         {

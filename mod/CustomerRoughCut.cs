@@ -136,10 +136,10 @@ namespace BraindanceExpansion
                     foreach (var item in shop.GetAllOwnedItems(false, false))
                         if (item?.identifier == EditorServiceRules.RoughCutterId &&
                             RoughCutter.Find(item) is RoughCutter cutter) machines.Add(cutter);
-                RoughCutter? Ready()
+                RoughCutter? Ready(bool automatic = false)
                 {
                     foreach (var cutter in machines)
-                        if (cutter.ReadyForClient(cost)) return cutter;
+                        if (cutter.ReadyForClient(cost, automatic)) return cutter;
                     return null;
                 }
 
@@ -147,18 +147,24 @@ namespace BraindanceExpansion
                 var menu = first.Append(client.displayName, offer);
                 if (Ready() == null)
                     menu = menu.NextDialogue().Append("PLAYER", ExpansionMod.L("cut_client_blocked"));
-                string acceptLabel = ExpansionMod.L("cut_client_accept", cost);
-                var accept = new Dialogue().SetText("PLAYER", acceptLabel);
-                accept.NextDialogue().Append("PLAYER", ExpansionMod.L("cut_client_start")).SetEndAction(() =>
+                bool hasAutomatic = machines.Exists(cutter => cutter.HasAutoChip);
+                void AddCutChoice(bool automatic, string labelKey)
                 {
-                    if (!CanWork() || running != null) return;
-                    running = Ready();
-                    if (running == null || !running.OpenForClient(id, grade, CanWork, Reward, Resume))
-                        Resume();
-                });
-                menu.AddChoice(DirectoryMaster.Item("$", true), acceptLabel, ExpansionMod.L("cut_client_blocked"),
-                    accept, client.OnIntroduced, () => CanWork() && running == null && Ready() != null);
-
+                    string acceptLabel = ExpansionMod.L(labelKey, cost);
+                    var accept = new Dialogue().SetText("PLAYER", acceptLabel);
+                    accept.NextDialogue().Append("PLAYER", ExpansionMod.L("cut_client_start")).SetEndAction(() =>
+                    {
+                        if (!CanWork() || running != null) return;
+                        running = Ready(automatic);
+                        bool started = running != null && running.OpenForClient(id, grade, CanWork, Reward, Resume, automatic);
+                        // Automatic work completes synchronously; the manual panel invokes Resume on close.
+                        if (automatic || !started) Resume();
+                    });
+                    menu.AddChoice(DirectoryMaster.Item("$", true), acceptLabel, ExpansionMod.L("cut_client_blocked"),
+                        accept, client.OnIntroduced, () => CanWork() && running == null && Ready(automatic) != null);
+                }
+                AddCutChoice(false, hasAutomatic ? "cut_client_manual" : "cut_client_accept");
+                if (hasAutomatic) AddCutChoice(true, "cut_client_auto");
                 string declineLabel = ExpansionMod.L("cut_client_decline");
                 var decline = new Dialogue().SetText("PLAYER", declineLabel);
                 decline.NextDialogue().Append(client.displayName, ExpansionMod.L("cut_client_leave")).SetEndAction(Leave);

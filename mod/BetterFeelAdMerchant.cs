@@ -130,18 +130,22 @@ namespace BraindanceExpansion
             BetterFeelBatchTracking.Change(state, closed);
         }
 
-        private static bool Quote(Visit visit, BetterFeelChips choice, out int amount)
+        private static bool MayPurchase(Visit visit, BetterFeelChips choice) =>
+            BetterFeelBatchTracking.TryRead(out var state) &&
+            BetterFeelCheckout.ExpectedPrice(state, choice, visit.Intro, visit.Day, visit.PhoneDue, visit.Paid) > 0;
+
+        // Use the actual native quote, including perfume, health, events and other native
+        // features. The state machine only authorizes which physical chips may be bought.
+        private static int NativeQuote(StockLine line)
         {
-            amount = 0;
-            if (!BetterFeelBatchTracking.TryRead(out var state)) return false;
-            amount = BetterFeelCheckout.ExpectedPrice(state, choice, visit.Intro, visit.Day, visit.PhoneDue, visit.Paid);
-            return amount > 0;
+            long amount = line.Item.GetNegociatedValue();
+            return amount > 0 && amount <= int.MaxValue / 2 ? (int)amount : 0;
         }
 
         private static bool Bundle(Visit visit)
         {
             if (!visit.Intro || visit.Paid != BetterFeelChips.None || visit.Stock.Count != 2 ||
-                !Quote(visit, BetterFeelChips.Both, out int price) || price != BetterFeelCheckout.IntroPairPrice)
+                !MayPurchase(visit, BetterFeelChips.Both))
                 return false;
             var shop = EmporiumEntry.Instance;
             if (shop == null || shop.backInvinvElement == null) return false;
@@ -156,22 +160,6 @@ namespace BraindanceExpansion
                 else onScale |= line.Flag;
             }
             return BetterFeelCheckout.MayOfferNativeBundle(visit.Intro, visit.Paid, onScale, nonOwned.Count, other);
-        }
-
-        // Only unowned items from this literal sale are fixed-price. A bought chip goes back to
-        // every ordinary game rule, as do chips brought in by any other merchant or the player.
-        [HarmonyPatch(typeof(GameItem), nameof(GameItem.GetNegociatedValue))]
-        private static class FixedMerchantQuote
-        {
-            private static void Postfix(GameItem __instance, ref long __result)
-            {
-                if (!enabled || !PlayerStore.HasInstance || __instance.unitCount != 1 ||
-                    (__instance.identifier != "braindance_explicit_ad_chip" &&
-                     __instance.identifier != "braindance_hidden_ad_chip") ||
-                    !Current(PlayerStore.Instance, out var visit) || GeneralHelper.IsItemOwned(__instance)) return;
-                var line = visit.Find(__instance);
-                if (line != null) __result = BetterFeelCheckout.SinglePrice(line.Flag);
-            }
         }
 
         [HarmonyPatch(typeof(NegociationUIManager), "BuildSelling")]
@@ -209,11 +197,11 @@ namespace BraindanceExpansion
             {
                 __state = null;
                 if (!enabled || !PlayerStore.HasInstance || !Current(PlayerStore.Instance, out var visit)) return true;
-                if (payment != null || !Bundle(visit) || !visit.Client.isOfferWholesale ||
-                    visit.Store.GetWholesalePrice() != BetterFeelCheckout.IntroPairPrice ||
-                    !visit.Store.CanPay(BetterFeelCheckout.IntroPairPrice)) return false;
-                __state = payment = new Payment(visit, visit.Stock.ToArray(), BetterFeelChips.Both,
-                    BetterFeelCheckout.IntroPairPrice, true);
+                if (payment != null || !Bundle(visit) || !visit.Client.isOfferWholesale) return false;
+                var transaction = new Payment(visit, visit.Stock.ToArray(), BetterFeelChips.Both, true);
+                if (!transaction.Valid || visit.Store.GetWholesalePrice() != transaction.Amount ||
+                    !visit.Store.CanPay(transaction.Amount)) return false;
+                __state = payment = transaction;
                 return true;
             }
 
@@ -233,9 +221,10 @@ namespace BraindanceExpansion
                 var scale = EmporiumEntry.Instance?.backInvinvElement;
                 if (payment != null || scale == null || !ReferenceEquals(__0.parentInventory, scale) ||
                     __0.unitCount != 1 || GeneralHelper.IsItemOwned(__0) ||
-                    !Quote(visit, item.Flag, out int amount) ||
-                    __0.GetNegociatedValue() != amount || !__instance.CanPay(amount)) return false;
-                __state = payment = new Payment(visit, new[] { item }, item.Flag, amount, false);
+                    !MayPurchase(visit, item.Flag)) return false;
+                var transaction = new Payment(visit, new[] { item }, item.Flag, false);
+                if (!transaction.Valid || !__instance.CanPay(transaction.Amount)) return false;
+                __state = payment = transaction;
                 return true;
             }
 
@@ -268,13 +257,13 @@ namespace BraindanceExpansion
             // Vanilla may decline a newly locked trade before changing anything.
             if (pending.Observed.Count == 0 && pending.Before == store.GetCash()) return;
             var shop = EmporiumEntry.Instance;
-            if (shop == null || pending.Invalid || pending.Observed.Count != pending.Lines.Length ||
+            if (shop == null || !pending.Valid || pending.Invalid || pending.Observed.Count != pending.Lines.Length ||
                 !BetterFeelCheckout.ExactPayment(pending.Before, store.GetCash(), pending.Amount))
             { Warn(pending); return; }
             foreach (var line in pending.Lines)
             {
                 if (!pending.Observed.TryGetValue(line, out int price) ||
-                    price != BetterFeelCheckout.NativeLinePrice(line.Flag, pending.Wholesale) ||
+                    price != pending.Expected[line] ||
                     !HasReceipt(line.Item, price) || line.Item.parentInventory == null)
                 { Warn(pending); return; }
             }
@@ -288,8 +277,8 @@ namespace BraindanceExpansion
             foreach (var line in pending.Lines)
                 if (!GeneralHelper.IsItemOwned(line.Item)) { Warn(pending); return; }
             if (!BetterFeelBatchTracking.TryRead(out var state)) { Warn(pending); return; }
-            var next = state.RecordNativeChipSale(pending.Choice, pending.Visit.Intro, pending.Visit.Day,
-                pending.Visit.PhoneDue, pending.Visit.Paid, pending.Amount);
+            var next = state.RecordVerifiedNativeChipSale(pending.Choice, pending.Visit.Intro, pending.Visit.Day,
+                pending.Visit.PhoneDue, pending.Visit.Paid);
             if (ReferenceEquals(next, state)) { Warn(pending); return; }
             BetterFeelBatchTracking.Change(state, next);
             pending.Visit.Paid |= pending.Choice;
@@ -353,11 +342,26 @@ namespace BraindanceExpansion
             internal readonly BetterFeelChips Choice;
             internal readonly int Amount;
             internal readonly int Before;
-            internal readonly bool Wholesale;
+            internal readonly Dictionary<StockLine, int> Expected = new Dictionary<StockLine, int>();
             internal readonly Dictionary<StockLine, int> Observed = new Dictionary<StockLine, int>();
+            internal readonly bool Valid;
             internal bool Invalid;
-            internal Payment(Visit visit, StockLine[] lines, BetterFeelChips choice, int amount, bool wholesale)
-            { Visit = visit; Lines = lines; Choice = choice; Amount = amount; Wholesale = wholesale; Before = visit.Store.GetCash(); }
+            internal Payment(Visit visit, StockLine[] lines, BetterFeelChips choice, bool wholesale)
+            {
+                Visit = visit; Lines = lines; Choice = choice; Before = visit.Store.GetCash();
+                int total = 0;
+                foreach (var line in lines)
+                {
+                    int price = NativeQuote(line);
+                    if (price <= 0) return;
+                    total += price;
+                    int paid = wholesale ? RNG.CalculatePercentageOff(price, visit.Client.wholesaleDiscount) : price;
+                    if (paid <= 0) return;
+                    Expected.Add(line, paid);
+                }
+                Amount = wholesale ? RNG.CalculatePercentageOff(total, visit.Client.wholesaleDiscount) : total;
+                Valid = Amount > 0;
+            }
         }
     }
 }

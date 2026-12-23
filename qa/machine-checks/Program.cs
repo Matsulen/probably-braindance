@@ -382,22 +382,22 @@ var originalDisc=Disc(masterId,source,true);
 var copyDisc=Disc(blankId,complete,true);
 Check(!Accept("Duplicator",0,copyDisc) && Accept("Duplicator",0,copyDisc,copyDisc),
       "resident legacy copy remains removable but cannot enter as a new source");
-Check(ReferenceEquals(Destination(RoutedDrop(copyDisc,NativeDrop(copyDisc))),probeGrid),
-      "copy stays in output instead of becoming a new source");
+Check(NativeDrop(copyDisc)==null && RoutedDrop(copyDisc,NativeDrop(copyDisc))==null,
+      "finished copy cannot be manually inserted into source or output");
 {
     var medium=originalDisc;
     var nativeResult=NativeDrop(medium);
-    Check(ReferenceEquals(Destination(nativeResult),probeGrid),"native copier initially picks output before empty source");
+    Check(ReferenceEquals(Destination(nativeResult),originalSlot),"native copier picks source because output refuses manual insertion");
     var corrected=RoutedDrop(medium,nativeResult);
     Check(ReferenceEquals(Destination(corrected),originalSlot) &&
         ReferenceEquals(N("SlotMarker").GetField("item",flags)!.GetValue(corrected!),medium),
         "copier direct drop prefers empty source for "+Read(medium,"identifier"));
-    Check(ReferenceEquals(Destination(Apply(N("GameGridInventory"),"TryFindOneValidInventorySlot",probeGrid,medium)),probeGrid),
-        "explicit output placement still targets grid");
+    Check(Apply(N("GameGridInventory"),"TryFindOneValidInventorySlot",probeGrid,medium)==null,
+        "explicit output placement is refused");
     Set(originalSlot,"currentItem",Disc(masterId,source,true));
     var full=NativeDrop(medium);
-    Check(ReferenceEquals(Destination(full),probeGrid) && ReferenceEquals(RoutedDrop(medium,full),full),
-        "occupied copier source keeps output fallback");
+    Check(full==null && RoutedDrop(medium,full)==null,
+        "occupied copier source cannot spill into output");
     Set(originalSlot,"currentItem",null);
 }
 var blankDisc=Disc(blankId,blank,true);
@@ -513,8 +513,10 @@ for(int index=0; index<3; ++index) {
     Set(activeBlank,"parentInventory",null);
     Apply(M("BraindanceWorkLocks"),"SetCarrier",queueLocks,new object?[]{null});
     order.Remove(activeBlank);
-    var target=Apply(N("GameGridInventory"),"TryFindOneValidInventorySlot",probeGrid,activeBlank)!;
+    var target=Apply(M("BraindanceMachineOutput"),"FindForMachine",probeOutput,activeBlank)!;
     PlaceAtMarker(probeGrid,activeBlank,target);
+    Check(Apply(N("GameGridInventory"),"TryFindOneValidInventorySlot",probeGrid,activeBlank)==null,
+          "output admission closes after machine placement probe "+index);
     Check(done.Add((Guid)Read(copy,"Instance")) && Contents(probeGrid).Count==index+1 &&
         order.Count==2-index && Selected(restored)==null && (bool)Apply(N("GameItem"),"MayRemove",activeBlank)!,
         "one physical blank moved per completed job, no repeat or loss "+index);
@@ -628,5 +630,68 @@ foreach(bool editing in new[]{true,false}) {
     Put(grid,removed); Changed("onSlotAddItemEndFunc",removed);
     Check(Phase("Paused",1),kind+" reacts to direct output insertion while running");
 }
+var printer=Item("braindance_shell_printer");
+Check(!(bool)Apply(N("MachineTurboBoosterAdv"),"IsTurboBoostEligible",null,printer)!,"printer without native opt-in is rejected by turbo targeting");
+Static("ShellPrinter","EnableNativeTurbo",printer);
+Check((bool)Apply(N("MachineTurboBoosterAdv"),"IsTurboBoostEligible",null,printer)!,"native turbo targeting accepts printer after its dedicated opt-in");
+Static("ShellPrinter","EnableModuleBay",printer);
+Check((bool)N("TagSystem").GetMethod("IsTag",flags,null,new[]{typeof(string)},null)!.Invoke(Read(printer,"state"),new object[]{"STANDARD_MACHINE_TAG"})!,"printer opts into native module bay and upgrades");
+int PrinterSpeed(int basis,int perf,int quality)=>(int)Static("ShellPrinter","EffectiveSpeed",basis,perf,quality);
+Check(PrinterSpeed(8,0,0)==8&&PrinterSpeed(8,100,0)==12&&PrinterSpeed(8,0,100)==16&&PrinterSpeed(8,-200,0)==0&&PrinterSpeed(8,100,100)==20,
+    "printer uses performance 0.5 and quality 1.0 and clamps stalled operation");
+var oldPrinterNode=Un(N("SaveItemNode"));
+Set(oldPrinterNode,"identifier","braindance_shell_printer");
+Set(oldPrinterNode,"itemState",Activator.CreateInstance(N("TagSystem")));
+var oldIndices=new List<int>{0,1,2,2};
+Set(oldPrinterNode,"childItemInventoryNode",oldIndices);
+var remapped=(List<int>)Static("BraindanceStorageLoad","PrinterModuleIndices",oldPrinterNode);
+Check(remapped.SequenceEqual(new[]{0,2,3,3})&&oldIndices.SequenceEqual(new[]{0,1,2,2}),
+    "legacy printer battery, input and both output discs map to their new native storage indices");
+var listType=typeof(List<>).MakeGenericType(N("SaveItemNode"));
+var list=(IList)Activator.CreateInstance(listType)!;list.Add(oldPrinterNode);
+object?[] migrationArgs={list,null};Static("BraindanceStorageLoad","Prefix",migrationArgs);
+var printerIndexField=N("SaveItemNode").GetField("childItemInventoryNode",flags)!;
+Check(((List<int>)printerIndexField.GetValue(oldPrinterNode)!).SequenceEqual(new[]{0,2,3,3}),"decoder sees migrated inventory indices");
+Static("BraindanceStorageLoad","Finalizer",migrationArgs[1]);
+Check(ReferenceEquals(printerIndexField.GetValue(oldPrinterNode),oldIndices),"decoder restores source node list for repeated loads");
+Set(oldPrinterNode,"itemState",Read(printer,"state"));
+Check(Static("BraindanceStorageLoad","PrinterModuleIndices",oldPrinterNode)==null,"new printer saves do not shift module or tape indices again");
+Set(oldPrinterNode,"identifier","other_machine");
+Check(Static("BraindanceStorageLoad","PrinterModuleIndices",oldPrinterNode)==null,"unrelated machine storage is untouched");
+var printerGrid=DiscGrid(2);
+int outputRows=(int)M("ShellPrinter").GetField("OutputRows",flags)!.GetRawConstantValue()!;
+int RequiredPrinterRows(int minimum=1)=>(int)Static("ShellPrinter","RequiredRows",printerGrid,minimum);
+Check(RequiredPrinterRows()==1 && outputRows==5 && RequiredPrinterRows(outputRows)==5,"printer input remains 2x1 and output expands to 2x5");
+var formerOutput=Disc(masterId,source,true);
+var formerShape=Activator.CreateInstance(N("GridShapeBuilder"),2,1)!;
+Apply(N("GridShapeBuilder"),"SetDataFill",formerShape,(byte)1);
+Apply(N("GridShapeBuilder"),"SetTransform",formerShape,0,1,false,0);
+Set(formerOutput,"modifiedShape",Apply(N("GridShapeBuilder"),"Build",formerShape));
+Put(printerGrid,formerOutput);
+Check(RequiredPrinterRows()==2 && RequiredPrinterRows(outputRows)==5,"printer retains a previously saved second-row output without moving or deleting it");
+Contents(printerGrid).Remove(formerOutput);
+Check(RequiredPrinterRows()==1 && RequiredPrinterRows(outputRows)==5,"printer input may shrink to 2x1, output stays 2x5 after removal");
+Apply(N("GridShapeBuilder"),"SetTransform",formerShape,0,0,false,1);
+Set(formerOutput,"modifiedShape",Apply(N("GridShapeBuilder"),"Build",formerShape));
+Put(printerGrid,formerOutput);
+Check(RequiredPrinterRows()==2 && RequiredPrinterRows(outputRows)==5,"printer retains a restored vertical tape until it is removed");
+var fiveOutput=Un(M("BraindanceMachineOutput"));
+var fiveGrid=DiscGrid(outputRows);
+Set(fiveOutput,"Grid",fiveGrid);InstallRule(fiveOutput,fiveGrid);
+var printerDiscs=Enumerable.Range(0,6).Select(_=>Disc(masterId,source,true)).ToArray();
+foreach(var disc in printerDiscs.Take(5)) {
+    Check(Apply(N("GameGridInventory"),"TryFindOneValidInventorySlot",fiveGrid,disc)==null,
+        "printer output refuses manual insertion with free space");
+    var marker=Apply(M("BraindanceMachineOutput"),"FindForMachine",fiveOutput,disc);
+    Check(marker!=null,"native printer placement finds output row "+(Contents(fiveGrid).Count+1));
+    PlaceAtMarker(fiveGrid,disc,marker!);
+}
+Check(Contents(fiveGrid).Count==5 && !(bool)Apply(M("BraindanceMachineOutput"),"HasSpace",fiveOutput,printerDiscs[5])!,
+    "2x5 printer output holds five physical discs and blocks sixth");
+var take=printerDiscs[2];Contents(fiveGrid).Remove(take);Set(take,"parentInventory",null);
+var retry=Apply(M("BraindanceMachineOutput"),"FindForMachine",fiveOutput,printerDiscs[5]);
+Check(retry!=null,"removing one product reopens output for pending sixth");
+PlaceAtMarker(fiveGrid,printerDiscs[5],retry!);
+Check(Contents(fiveGrid).Count==5 && !Contents(fiveGrid).Contains(take),"retry fills exactly one free row without duplication");
 Console.WriteLine("TOTAL "+passed);
 

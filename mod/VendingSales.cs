@@ -134,6 +134,7 @@ namespace BraindanceExpansion
                 {
                     if (StoreStation.Instance != null && BetterFeelBatchTracking.TryRead(out var batch))
                         BetterFeelBatchTracking.Change(batch, batch.RecordCashSale(tape.Instance, StoreStation.GetDayCounter(), __0));
+                    ShellUnlocks.Vended(tape,__0);
                     // There is no named customer or faction for an automated sale.
                     if (tape.Content.HasAdvertising)
                         AdvertisingLedger.RecordSale(__0, "", ComplaintRoute.None);

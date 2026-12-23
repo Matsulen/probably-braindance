@@ -25,6 +25,8 @@ namespace BraindanceExpansion
         {
             if (loaded.Manifest.ID != Id) return;
             CinemaArt.Load(loaded, log);
+            ShellArt.Load(loaded);
+            ShellCatalog.Load(log);
             try { Balance.Load(ModHelper.ReadModFileText(Id, "Config/Balance.cfg"), message => log?.Warning(message)); }
             catch (Exception e) { Balance.Load(null); log?.Warning("Could not load Balance.cfg: " + e.GetType().Name); }
             BraindanceMarketNews.Enable(log);
@@ -47,6 +49,9 @@ namespace BraindanceExpansion
             CashOnlyEditorService.Enable(log);
             EditorCommerce.Enable(log);
             NativeSupplyStock.Enable(log);
+            ShellUnlocks.Enable();
+            ModHook.OnGameLoadedInit += ShellPrinter.CloseChoice;
+            ModHook.OnGoingSleepEarly += ShellPrinter.CloseChoice;
             BetterFeelSupply.Enable(log);
             BraindanceBuyers.Enable(log);
             BraindanceMarketRequests.Enable(log);
@@ -200,6 +205,11 @@ namespace BraindanceExpansion
             BraindanceMachineView.Disable();
             ModHook.OnModAssetsLoaded -= LoadBalance;
             CinemaArt.Release();
+            ShellArt.Release();
+            ShellUnlocks.Disable();
+            ModHook.OnGameLoadedInit -= ShellPrinter.CloseChoice;
+            ModHook.OnGoingSleepEarly -= ShellPrinter.CloseChoice;
+            ShellPrinter.CloseChoice();
             ModHook.OnGameLoadedEarly -= NativeSaveCompatibility.RestoreAfterLoad;
             BraindanceMarketNews.Disable();
             NativeCategory.Unsubscribe();
@@ -212,6 +222,8 @@ namespace BraindanceExpansion
             dir.Add(MasterId, () => CreateTape(MasterId, Tape.Raw(Guid.NewGuid(), TrialTuning.StarterComplexity)));
             dir.Add(CarrierId, () => CreateTape(CarrierId, Tape.Blank(Guid.NewGuid())));
             dir.Add(MachineId, Duplicator.Create);
+            dir.Add(ShellPrinter.Id,ShellPrinter.Create);
+            ShellCatalog.Register(dir);
             dir.Add(BuybackRules.SignId, BuybackSign.CreateItem);
             dir.Add(BetterFeelSupply.CardId, BetterFeelSupply.CreateCard);
             dir.Add(AdCommissionReceipt.ItemId, AdCommissionReceipt.Create);

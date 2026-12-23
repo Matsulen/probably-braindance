@@ -8,6 +8,7 @@ namespace BraindanceExpansion
         internal const string CopierId = "braindance_expansion_copier_manual";
         internal const string EditorId = "braindance_expansion_editor_manual";
         internal const string CutterId = "braindance_expansion_rough_cutter_manual";
+        internal const string PrinterId = "braindance_expansion_shell_printer_manual";
         private const string IssuedTag = "braindance_expansion.machine_manual_issued_v1";
         private const string CloseButton = "bd-machine-manual-close";
         private const int Width = 490;
@@ -33,6 +34,7 @@ namespace BraindanceExpansion
             dir.Add(CopierId, () => Create(CopierId, "bd_machine_copier_manual_title", "bd_machine_copier_manual_body"));
             dir.Add(EditorId, () => Create(EditorId, "bd_machine_editor_manual_title", "bd_machine_editor_manual_body"));
             dir.Add(CutterId, () => Create(CutterId, "bd_machine_cutter_manual_title", "bd_machine_cutter_manual_body"));
+            dir.Add(PrinterId, () => Create(PrinterId, "bd_machine_printer_manual_title", "bd_machine_printer_manual_body"));
         }
 
         internal static GameSlotInventory CreateSlot(string manualId)
@@ -83,7 +85,7 @@ namespace BraindanceExpansion
             {
                 item.name = ExpansionMod.L(titleKey);
                 item.shortDescription = ExpansionMod.L(hintKey);
-                item.flavorText = id == CutterId ? "" : ModuleImpact();
+                item.flavorText = id == CutterId ? "" : ModuleImpact(id);
             }
             Labels(manual);
             manual.onLoaded += Labels;
@@ -133,8 +135,8 @@ namespace BraindanceExpansion
                 {
                     AddText(page, "module-impact", ExpansionMod.L("bd_machine_manual_impact"), 25, 184, 440, 27, 20, "#304A40");
                     AddText(page, "efficiency", ExpansionMod.L("bd_machine_manual_efficiency"), 36, 216, 425, 25, 18, "#2A3032");
-                    AddText(page, "performance", ExpansionMod.L("bd_machine_manual_performance", Balance.PerformanceWeight / 100m), 36, 244, 425, 25, 18, "#2A3032");
-                    AddText(page, "quality", ExpansionMod.L("bd_machine_manual_quality", Balance.QualityWeight / 100m), 36, 272, 425, 25, 18, "#2A3032");
+                    AddText(page, "performance", ExpansionMod.L("bd_machine_manual_performance", (id == PrinterId ? ShellPrinter.PerformanceWeight : Balance.PerformanceWeight) / 100m), 36, 244, 425, 25, 18, "#2A3032");
+                    AddText(page, "quality", ExpansionMod.L("bd_machine_manual_quality", (id == PrinterId ? ShellPrinter.QualityWeight : Balance.QualityWeight) / 100m), 36, 272, 425, 25, 18, "#2A3032");
                 }
                 var paper = PaperUI.FromData(ExpansionMod.Id + ":" + id, data, ExpansionMod.Id);
                 void StyleClose(PaperUI screen)
@@ -164,9 +166,9 @@ namespace BraindanceExpansion
             }
         }
 
-        private static string ModuleImpact() =>
+        private static string ModuleImpact(string id) =>
             ExpansionMod.L("bd_machine_manual_impact") + "\n  " + ExpansionMod.L("bd_machine_manual_efficiency") +
-            "\n  " + ExpansionMod.L("bd_machine_manual_performance", Balance.PerformanceWeight / 100m) + "\n  " + ExpansionMod.L("bd_machine_manual_quality", Balance.QualityWeight / 100m);
+            "\n  " + ExpansionMod.L("bd_machine_manual_performance", (id == PrinterId ? ShellPrinter.PerformanceWeight : Balance.PerformanceWeight) / 100m) + "\n  " + ExpansionMod.L("bd_machine_manual_quality", (id == PrinterId ? ShellPrinter.QualityWeight : Balance.QualityWeight) / 100m);
 
         private static void AddText(PaperPageData page, string id, string text, int x, int y, int w, int h, int size, string color) =>
             page.elements.Add(new PaperElementData

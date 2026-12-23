@@ -66,7 +66,8 @@ namespace BraindanceExpansion
             try
             {
                 var store = PlayerStore.Instance;
-                Offer(store, EditorCommerceRules.AutoRoughCut);
+                if (CashOnlyEditorService.ApprenticeUnlocked)
+                    Offer(store, EditorCommerceRules.AutoRoughCut);
                 if (!CashOnlyEditorService.EditorUnlocked) return;
                 int roll = UnityEngine.Random.Range(0, 100);
                 bool licensed = CashOnlyEditorService.CopyLicenseUnlocked;
@@ -239,7 +240,7 @@ namespace BraindanceExpansion
                     }
                     // Early saves received denoise instead. Also allow replacing a lost reusable chip.
                     var shop = EmporiumEntry.Instance;
-                    if (shop != null &&
+                    if (CashOnlyEditorService.ApprenticeUnlocked && shop != null &&
                         !shop.GetAllOwnedItems(false, true).Exists(i => i?.identifier == EditorCommerceRules.RoughCutChipId) &&
                         !HiddenStashHelper.GetParkedItems().Exists(i => i?.identifier == EditorCommerceRules.RoughCutChipId))
                         Offer(store, EditorCommerceRules.RoughCutStarter);

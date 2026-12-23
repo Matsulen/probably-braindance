@@ -310,7 +310,8 @@ void Doctor(int roll,bool unlocked=true,bool shopStart=false,bool owned=false,bo
         ordinary(inStore);
         if(inStore) ordinary(true); // Same live customer cannot restock.
     }
-    var expected=new List<string>{EditorCommerceRules.AutoRoughCutChipId}; var draws=new List<int>();
+    var expected=new List<string>(); var draws=new List<int>();
+    if ((unlocked && !newEditor) || shopStart && CashOnlyEditorService.ApprenticeUnlocked) expected.Add(EditorCommerceRules.AutoRoughCutChipId);
     if(unlocked)
     {
         draws.Add(100);
@@ -365,6 +366,36 @@ PlayerStore.Instance.AcceptBook=true;
 ordinary(true);
 Check(ModHelper.PaperCalls==2 && PlayerStore.Instance.Stock.Last()==Book,"later Jackson visit can stock a fresh handbook");
 
+// Real service unlock transitions: the two rough-cut chip IDs must never enter Jackson's
+// stock before the apprentice service, including the underground inventory hook.
+{
+    Reset(false); Reload();
+    var store=PlayerStore.Instance;
+    void StockRoughChips()
+    {
+        store.Stock.Clear(); store.Attempts.Clear();
+        var snapshot=EmporiumEntry.Instance.GetAllOwnedItems(false,true);
+        ModHook.OnPlaceInventorInventoryItemLate!(snapshot);
+        ModHook.OnPlaceInventorInventoryItemLate!(snapshot);
+    }
+    StockRoughChips();
+    Check(!store.Attempts.Any(EditorCommerceRules.IsRoughCutChip),"locked apprentice: neither rough-cut chip offered");
+    ModHelper.Purchase(Service);
+    StockRoughChips();
+    Check(!store.Attempts.Any(EditorCommerceRules.IsRoughCutChip),"advanced editor alone does not bypass apprentice gate");
+    ModHelper.Purchase(Apprentice);
+    StockRoughChips();
+    Check(store.Stock.Count(id=>id==EditorCommerceRules.AutoRoughCutChipId)==1 &&
+          !store.Stock.Contains(EditorCommerceRules.RoughCutChipId),"paid apprentice: automatic chip available exactly once; starter remains a gift");
+    Reload(); StockRoughChips();
+    Check(store.Stock.Count(id=>id==EditorCommerceRules.AutoRoughCutChipId)==1,"paid apprentice entitlement survives reload");
+    Reset(false); Reload();
+    store=PlayerStore.Instance;
+    ModHelper.Purchase(Apprentice);
+    StockRoughChips();
+    Check(PlayerStore.Instance.Stock.Count(id=>id==EditorCommerceRules.AutoRoughCutChipId)==1,
+          "apprentice alone suffices without advanced editor");
+}
 // First printer guarantee shares the native stock hook; only one entry even when the
 // random machine draw also selects it. Rejected placements do not consume ownership.
 {
@@ -446,11 +477,11 @@ Check(ModHelper.PaperCalls==2 && PlayerStore.Instance.Stock.Last()==Book,"later 
     Reset(); Reload(); ModHelper.Data[Last]=3;
     Check(!NewRetired().mainDialogue.Spoken.Contains("retired_editor_greet"),"old save with completed visit omits introduction");
 }
-void Retired(bool products,bool book,bool lost=false,bool parked=false,bool cutter=true, bool licensed=false)
+void Retired(bool products,bool book,bool lost=false,bool parked=false,bool cutter=true, bool licensed=false, bool apprentice=true)
 {
     Reset(false,0); Reload();
     var store=PlayerStore.Instance;
-    ModHelper.Purchase(Apprentice);
+    if(apprentice) ModHelper.Purchase(Apprentice);
     ModHelper.Purchase(Service);
     if(licensed) ModHelper.Purchase(CashOnlyEditorService.CopyLicenseId);
     if(lost)
@@ -495,7 +526,7 @@ void Retired(bool products,bool book,bool lost=false,bool parked=false,bool cutt
               "retired Thursday always offers one reader even if already owned and random chips differ");
     }
 }
-Retired(true,true,licensed:true); Retired(true,true); Retired(false,true); Retired(true,false); Retired(false,false);
+Retired(true,true,licensed:true); Retired(true,true,apprentice:false); Retired(true,true); Retired(false,true); Retired(true,false); Retired(false,false);
 Retired(true,true,lost:true); Retired(true,true,lost:true,parked:true);
 Retired(true,true,cutter:false); Retired(false,false,cutter:false);
 Console.WriteLine($"TOTAL {count} PASS");

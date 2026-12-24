@@ -66,6 +66,7 @@ namespace BraindanceExpansion
             RentalNativeLabel.Changed += RentalCategory.OnChanged;
             RentalSupply.Enable();
             RentalLedger.Enable(log);
+            RentalManagement.Enable(log);
             NativeVisitTracker.Enable();
             RentalFalseLabelComplaints.Enable();
             BraindanceAdvertising.Enable();
@@ -180,6 +181,7 @@ namespace BraindanceExpansion
             BraindanceAdvertising.Disable();
             RentalFalseLabelComplaints.Disable();
             NativeVisitTracker.Disable();
+            RentalManagement.Disable();
             RentalLedger.Disable();
             RentalSupply.Disable();
             RentalNativeLabel.Changed -= RentalCategory.OnChanged;

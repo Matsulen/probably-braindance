@@ -215,6 +215,71 @@ N("PlayerStore").GetField("instance", flags)!.SetValue(null, player);
 Set(player, "startingPerks", Activator.CreateInstance(N("PlayerStore").GetField("startingPerks", flags)!.FieldType));
 N("OverlayHandler").GetField("current", flags)!.SetValue(null, Un(N("OverlayHandler")));
 Shims.audio = Un(N("AudioManager"));
+void CheckCollectorCounterPlacement()
+{
+    var shop=Un(N("EmporiumEntry"));
+    var instance=N("EmporiumEntry").GetField("<Instance>k__BackingField",flags)!;
+    var old=instance.GetValue(null);
+    var front=Grid();
+    var gs=Activator.CreateInstance(N("GridShapeBuilder"),18,4)!;
+    Apply(N("GridShapeBuilder"),"SetDataFill",gs,(byte)0);
+    Apply(N("GridShapeBuilder"),"SetDataOutside",gs,(byte)1);
+    Set(front,"inventoryShape",Apply(N("GridShapeBuilder"),"Build",gs));
+    Set(shop,"<frontInvinvElement>k__BackingField",front);
+    var field=N("GameItem").GetProperty("mayInventoryAddItemFunc",flags)!;
+    var caseItem=Item("braindance_cinema_case");
+    var shape=Activator.CreateInstance(N("GridShapeBuilder"),3,3)!;
+    Apply(N("GridShapeBuilder"),"SetDataFill",shape,(byte)1);
+    var built=Apply(N("GridShapeBuilder"),"Build",shape)!;
+    Set(caseItem,"shape",built); Set(caseItem,"modifiedShape",built);
+    var rule=typeof(Shims).GetMethod("Reject")!.CreateDelegate(field.PropertyType);
+    Set(caseItem,"mayInventoryAddItemFunc",rule);
+    try
+    {
+        instance.SetValue(null,shop);
+        Check((bool)Static("CinemaCollector","PlaceGiftOutside",shop,caseItem) &&
+            ReferenceEquals(Read(caseItem,"parentInventory"),front) && Contents(front).Count==1,
+            "collector case uses native centered outer-counter placement");
+        Check((int)Read(Read(caseItem,"modifiedShape"),"minX")==7,
+            "3x3 collector case is centered horizontally on the 18x4 counter");
+        Check(ReferenceEquals(field.GetValue(caseItem),rule),
+            "first delivery restores the original player-placement restriction");
+        // The same geometry can fall back to a nearby free region if the center is taken.
+        var second=Item("braindance_cinema_case");
+        var secondShape=Activator.CreateInstance(N("GridShapeBuilder"),3,3)!;
+        Apply(N("GridShapeBuilder"),"SetDataFill",secondShape,(byte)1);
+        var secondBuilt=Apply(N("GridShapeBuilder"),"Build",secondShape)!;
+        Set(second,"shape",secondBuilt); Set(second,"modifiedShape",secondBuilt);
+        Set(second,"mayInventoryAddItemFunc",rule);
+        Check((bool)Static("CinemaCollector","PlaceGiftOutside",shop,second) &&
+            ReferenceEquals(Read(second,"parentInventory"),front) && Contents(front).Count==2 &&
+            (int)Read(Read(second,"modifiedShape"),"minX")!=7,
+            "occupied center falls back to another valid outer-counter slot");
+
+        // Fill every possible 3x3 region with existing stock.
+        for(int x=0;x<18;x++)
+        {
+            var blocker=Item("blocker");
+            var footprint=Activator.CreateInstance(N("GridShapeBuilder"),1,1)!;
+            Apply(N("GridShapeBuilder"),"SetDataFill",footprint,(byte)1);
+            var blockShape=Apply(N("GridShapeBuilder"),"Build",footprint)!;
+            Apply(N("GridShapeBuilder"),"SetTransform",blockShape,x,2,false,0);
+            Set(blocker,"shape",blockShape); Set(blocker,"modifiedShape",blockShape); Put(front,blocker);
+        }
+        var full=Item("braindance_cinema_case");
+        var fullShape=Activator.CreateInstance(N("GridShapeBuilder"),3,3)!;
+        Apply(N("GridShapeBuilder"),"SetDataFill",fullShape,(byte)1);
+        var fullBuilt=Apply(N("GridShapeBuilder"),"Build",fullShape)!;
+        Set(full,"shape",fullBuilt); Set(full,"modifiedShape",fullBuilt);
+        Set(full,"mayInventoryAddItemFunc",rule);
+        Check(!(bool)Static("CinemaCollector","PlaceGiftOutside",shop,full) &&
+            Read(full,"parentInventory")==null && Contents(front).Count==20 &&
+            ReferenceEquals(field.GetValue(full),rule),
+            "blocked outer counter leaves a gift unplaced and restores admission policy");
+    }
+    finally { instance.SetValue(null,old); }
+}
+CheckCollectorCounterPlacement();
 
 // Use a real tracked rental whose removal takes three ordinary steps at stock
 // speed. The test-only balance is isolated from all player-edited files.
@@ -807,6 +872,7 @@ public static class Shims
     public static Action? before;
     public static object NewTool() => tool;
     public static object items = null!;
+    public static bool Reject(object item, object inventory) => false;
     public static object HopperItems() => items;
     public static void Destroy(object o)
     {

@@ -86,7 +86,12 @@ internal static class RentalEditorChecks
                 "reject unknown modes, contract fields and malformed saved rental payloads");
 
             var thirdParty = standard.AsThirdPartyRental()!;
-            var upgraded = Tape.Edit(thirdParty, EditKind.TrackedRental, Guid.NewGuid())!;
+            var upgraded = tracked.AsThirdPartyRental()!;
+            check(Tape.GetEditStatus(thirdParty, EditKind.TrackedRental) == EditStatus.ThirdPartyRental &&
+                Tape.Edit(thirdParty, EditKind.TrackedRental, Guid.NewGuid()) == null &&
+                Tape.Edit(upgraded, EditKind.Rental, Guid.NewGuid()) == null &&
+                EditorJob.Start(Guid.NewGuid(), thirdParty, 57, EditKind.TrackedRental) == null,
+                "third-party implants cannot be changed until explicitly removed");
             var denoised = Tape.Edit(upgraded, EditKind.Denoise, Guid.NewGuid())!;
             var copiedVendorTape = Tape.Finish(CopyJob.Start(Guid.NewGuid(), denoised, blank)!, denoised, blank)!;
             check(plainShopTape(standard) && plainShopTape(tracked) &&
@@ -97,7 +102,7 @@ internal static class RentalEditorChecks
                 "supplier provenance is explicit, idempotent, backwards-compatible and only allowed on rental tapes");
             check(upgraded.Content.RentalThirdParty && denoised.Content.RentalThirdParty &&
                 copiedVendorTape.Instance == blank.Instance && Tape.Read(copiedVendorTape.Encode())?.Content.RentalThirdParty == true,
-                "installing a tracker, editing any other content and copying all preserve supplier ownership");
+                "legacy tracked implants, editing any other content and copying all preserve supplier ownership");
             var cleaned = Tape.Edit(copiedVendorTape, EditKind.RemoveRental, Guid.NewGuid())!;
             var newlyOwnedRental = Tape.Edit(cleaned, EditKind.Rental, Guid.NewGuid())!;
             check(!cleaned.Content.IsRental && !cleaned.Content.RentalThirdParty && plainShopTape(newlyOwnedRental),

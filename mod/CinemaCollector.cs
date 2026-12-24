@@ -95,7 +95,7 @@ namespace BraindanceExpansion
                 bool hasCase = false, hasOriginal = false;
                 foreach (var item in owned.Concat(HiddenStashHelper.GetParkedItems()))
                 {
-                    if (IsCase(item))
+                    if (IsCase(item) && !CinemaCollectionCase.OnOutsideCounter(item))
                     {
                         hasCase = true;
                         if (CinemaCollectionCase.IsComplete(item))
@@ -171,23 +171,56 @@ namespace BraindanceExpansion
             }, last => last.SetEndAction(() => Leave(client)));
         }
 
+        // The outer counter is temporary and is cleared by vanilla on sleep/exit.
+        // Like BetterFeel's card, only a claimed case advances the collector's stage.
         private static bool Give()
         {
             var shop = EmporiumEntry.Instance;
-            if (shop.GetAllOwnedItems(false, true).Exists(IsCase) || HiddenStashHelper.GetParkedItems().Exists(IsCase))
+            var front = shop.frontInvinvElement;
+            if (shop.GetAllOwnedItems(false, true).Exists(i => IsCase(i) && !CinemaCollectionCase.OnOutsideCounter(i)) ||
+                HiddenStashHelper.GetParkedItems().Exists(IsCase))
                 return Write(Collecting);
+            if (front == null) return false;
+            if (front.childItems.Exists(IsCase)) return true;
 
-            if (!Write(Pending)) return false;
             var item = ModHelper.SpawnItem(CinemaCollectionCase.Id);
             if (item == null) return false;
             try
             {
-                // A case can be filled immediately. Never leave it on the temporary outer counter.
-                if (item.identifier != CinemaCollectionCase.Id || item.contentWindow == null ||
-                    !SafeOwnedPlacement.TryPlaceStarterGift(shop, item)) return false;
-                return Write(Collecting);
+                if (item.identifier != CinemaCollectionCase.Id || item.contentWindow == null) return false;
+                var store = PlayerStore.Instance;
+                string run = store.runID;
+                void Claimed(GameItem moved, GameInventory destination, SlotMarker slot)
+                {
+                    if (!ReferenceEquals(moved, item) || ReferenceEquals(destination, front) ||
+                        !Ready || !ReferenceEquals(store, PlayerStore.Instance) || run != store.runID ||
+                        !ReferenceEquals(shop, EmporiumEntry.Instance)) return;
+                    if (!IsCase(moved) || !SafeOwnedPlacement.InSavedCustody(shop, moved)) return;
+                    if (Read() == Gift && !Write(Collecting)) return;
+                    moved.onSlotAddItemFunc -= Claimed;
+                }
+                item.onSlotAddItemFunc += Claimed;
+
+                return PlaceGiftOutside(shop, item);
             }
             finally { if (item.parentInventory == null) item.Destroy(); }
+        }
+
+        // Bypass only this new case's normal outer-counter ban during native placement.
+        // Restore its original filter even if the counter rejects the gift.
+        private static bool PlaceGiftOutside(EmporiumEntry shop, GameItem item)
+        {
+            var front = shop.frontInvinvElement;
+            if (front == null || item.identifier != CinemaCollectionCase.Id || item.parentInventory != null) return false;
+            var filter = item.mayInventoryAddItemFunc;
+            try
+            {
+                item.mayInventoryAddItemFunc = (candidate, destination) =>
+                    (ReferenceEquals(candidate, item) && ReferenceEquals(destination, front)) ||
+                    (filter?.Invoke(candidate, destination) ?? true);
+                return SafeOwnedPlacement.TryPlaceOutside(shop, item);
+            }
+            finally { item.mayInventoryAddItemFunc = filter; }
         }
 
         private static bool Presented(GameItem item) => IsCase(item) && item.parentInventory != null &&

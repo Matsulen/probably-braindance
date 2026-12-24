@@ -1,6 +1,7 @@
 // Offline-only game boundary. No file I/O, real stores, or game startup.
 namespace HarmonyLib
 {
+    static class AccessTools { public static Type? TypeByName(string name) => Type.GetType(name); }
     sealed class HarmonyPatch(Type owner, string name, params Type[] args) : Attribute
     {
         public bool Targets(Type type, string method) =>
@@ -356,4 +357,19 @@ namespace BraindanceExpansion
         internal static void Enable() {}
         internal static void Disable() {}
     }
+}
+
+// Original game API shim: actual sign recognition and roster registration are also
+// verified against the installed game assembly in review-regression.
+static class OutOfStockSignHelper
+{
+    internal sealed class Merchant
+    {
+        public string id = "";
+        public int weekday;
+        public Func<string> name = () => "";
+        public Func<bool> isUnlocked = () => false;
+    }
+    public static readonly List<Merchant> Merchants = new();
+    public static bool IsTurnedAway(string id) => false;
 }

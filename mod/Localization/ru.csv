@@ -1094,3 +1094,24 @@ bd_handbook_p4_rental_label,"Только прокат"
 bd_handbook_p4_daily_label,"Клиент платит ежедневно"
 bd_handbook_p4_remove_label,"Редактор: снять чип"
 bd_handbook_p4_ordinary_label,"Обычный диск"
+rental_management_title,"Прокат брейндансов"
+rental_management_count,"Записей: {0}"
+rental_management_total,"Получено: {0} кредитов"
+rental_management_days,"{0} дн."
+rental_management_value,"Базовая цена"
+rental_management_daily,"{0}/день"
+rental_management_received,"Оплачено {0}"
+rental_management_tracked,"С трекером"
+rental_management_untracked,"Без трекера"
+rental_management_active,"В прокате"
+rental_management_pickup,"На прилавке"
+rental_management_review,"Проверка"
+rental_management_empty,"Нет активных записей."
+rental_management_unavailable,"Не удалось прочитать записи."
+rental_terminal_option_section,Расширение брейндансов
+rental_terminal_show,Показывать терминал управления брейндансами
+rental_edit_third_party,Сначала удалите установленный чип аренды.
+reader_rental_third_party,Обнаружен сторонний чип аренды. Ваш магазин не получит арендную плату. Сначала удалите установленный чип.
+rental_management_lost,Связь потеряна
+rental_management_tracking,Розыск
+rental_management_seized,Изъято службой безопасности

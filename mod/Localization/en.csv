@@ -1387,3 +1387,24 @@ bd_handbook_p4_rental_label,"Rental Only"
 bd_handbook_p4_daily_label,"Customer pays daily"
 bd_handbook_p4_remove_label,"Editor: remove rental chip"
 bd_handbook_p4_ordinary_label,"Standard disc"
+rental_management_title,"Braindance rentals"
+rental_management_count,"Current records {0}"
+rental_management_total,"Rent received {0} credits"
+rental_management_days,"{0}d rented"
+rental_management_value,"Base value"
+rental_management_daily,"{0}/day"
+rental_management_received,"Paid {0}"
+rental_management_tracked,"Tracked"
+rental_management_untracked,"Untracked"
+rental_management_active,"Rented"
+rental_management_pickup,"Awaiting pickup"
+rental_management_review,"Review"
+rental_management_empty,"No current rentals."
+rental_management_unavailable,"Rental records unavailable."
+rental_terminal_option_section,Braindance Expansion
+rental_terminal_show,Show Braindance management terminal
+rental_edit_third_party,Remove the existing rental chip first.
+reader_rental_third_party,Third-party rental chip detected. Your shop cannot collect rent. Remove the existing rental chip first.
+rental_management_lost,Connection lost
+rental_management_tracking,Tracking
+rental_management_seized,Seized by Security

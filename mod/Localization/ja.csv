@@ -1095,3 +1095,24 @@ bd_handbook_p4_rental_label,"レンタル専用"
 bd_handbook_p4_daily_label,"借り手が日払い"
 bd_handbook_p4_remove_label,"編集機：チップ除去"
 bd_handbook_p4_ordinary_label,"通常の作品"
+rental_management_title,"ブレインダンス貸出管理"
+rental_management_count,"貸出記録 {0}"
+rental_management_total,"受取賃料 {0} クレジット"
+rental_management_days,"貸出 {0} 日"
+rental_management_value,"基本価値"
+rental_management_daily,"{0}/日"
+rental_management_received,"受取 {0}"
+rental_management_tracked,"追跡あり"
+rental_management_untracked,"追跡なし"
+rental_management_active,"貸出中"
+rental_management_pickup,"受取待ち"
+rental_management_review,"要確認"
+rental_management_empty,"貸出記録がありません。"
+rental_management_unavailable,"貸出記録を読み込めません。"
+rental_terminal_option_section,ブレインダンス拡張
+rental_terminal_show,ブレインダンス管理端末を表示
+rental_edit_third_party,既存のレンタルチップを先に取り外してください。
+reader_rental_third_party,他店のレンタルチップを検出しました。当店ではレンタル料を受け取れません。既存のチップを先に取り外してください。
+rental_management_lost,接続喪失
+rental_management_tracking,追跡中
+rental_management_seized,治安部に押収済み

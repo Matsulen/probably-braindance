@@ -22,6 +22,8 @@ namespace BraindanceExpansion
             var content = tape.Content;
             var seen = new HashSet<string>(StringComparer.Ordinal);
             var lines = new List<string>();
+            if (content.RentalThirdParty)
+                lines.Add("<b><color=#E7A087>" + SafeLabel(localize("reader_rental_third_party")) + "</color></b>");
             string Valued(string label, int delta) =>
                 FormatTrait(label, delta) + " <color=#42A28B>(" + SafeLabel(creditLabel(label, delta)) + ")</color>";
             // Expose primary contribution only for a known theme (older anonymous stock has no title).

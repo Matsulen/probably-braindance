@@ -29,7 +29,7 @@ internal static class ReviewChecks
         string hard=Str(Read(scan,"HardFlags")), pending=Str(Read(scan,"Pending"));
         string undeclared=Str(Call(N("ModCapability"),"Undeclared",Read(scan,"Capabilities"),declared)!);
         check(string.IsNullOrEmpty((string?)Read(scan,"Error")) && hard=="" && pending=="" && undeclared=="",
-            $"ModScanner methods={Read(scan,"MethodsScanned")} hard=[{hard}] pending=[{pending}] undeclared=[{undeclared}]");
+            $"ModScanner methods={Read(scan,"MethodsScanned")} hard=[{hard}] pending=[{pending}] undeclared=[{undeclared}] error=[{Read(scan,"Error")}]");
         check(declared.Length==0 && Str(Read(scan,"Capabilities"))=="","no additional file or runtime capabilities");
 
         var gameVersions=manifest.Element("GameVersions")!.Elements().Select(x=>x.Value).ToList();

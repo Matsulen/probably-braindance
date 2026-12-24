@@ -13,6 +13,32 @@ namespace BraindanceExpansion
         private const string GreetedKey = "editor_vendor_greeted_v1";
         private const string FirstDueDay = "editor_vendor_first_due_day_v1";
         private static readonly Func<StoreClient> RetiredFactory = MakeRetired;
+        // New game builds expose the native sign. Older supported builds may not.
+        private static bool NativeRetirementSignAvailable =>
+            AccessTools.TypeByName("OutOfStockSignHelper")!=null &&
+            AccessTools.TypeByName("OutOfStockSignHelper+Merchant")!=null;
+        internal static void RegisterRetiredSign()
+        { if(NativeRetirementSignAvailable) RetirementSign.Register(); }
+        internal static void UnregisterRetiredSign()
+        { if(NativeRetirementSignAvailable) RetirementSign.Unregister(); }
+        internal static bool IsRetiredTurnedAway()=>NativeRetirementSignAvailable && RetirementSign.TurnedAway();
+        // Isolate the new API in non-inlined methods so older game assemblies can
+        // still load EditorCommerce and run its ordinary merchant scheduling.
+        private static class RetirementSign
+        {
+            private static readonly OutOfStockSignHelper.Merchant Entry=new OutOfStockSignHelper.Merchant
+            {
+                id=RetiredId, weekday=4, name=()=>ExpansionMod.L("retired_editor_name"),
+                isUnlocked=()=>CashOnlyEditorService.EditorUnlocked
+            };
+            [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+            internal static void Register()
+            { if(!OutOfStockSignHelper.Merchants.Any(m=>m.id==RetiredId)) OutOfStockSignHelper.Merchants.Add(Entry); }
+            [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+            internal static void Unregister()=>OutOfStockSignHelper.Merchants.Remove(Entry);
+            [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+            internal static bool TurnedAway()=>OutOfStockSignHelper.IsTurnedAway(RetiredId);
+        }
         private static ModLog? log;
         private static bool enabled;
         private static int queuedDay = -1;
@@ -24,6 +50,7 @@ namespace BraindanceExpansion
             enabled = true;
             log = modLog;
             ResetForRun();
+            RegisterRetiredSign();
             ModHook.OnPlaceInventorInventoryItemLate += OnJacksonStock;
             ModHook.OnGameLoadedInit += ResetForRun;
             ModHook.OnNewGameStarted += ResetNewGame;
@@ -34,6 +61,7 @@ namespace BraindanceExpansion
         internal static void Disable()
         {
             enabled = false;
+            UnregisterRetiredSign();
             ModHook.OnPlaceInventorInventoryItemLate -= OnJacksonStock;
             ModHook.OnGameLoadedInit -= ResetForRun;
             ModHook.OnNewGameStarted -= ResetNewGame;
@@ -170,7 +198,7 @@ namespace BraindanceExpansion
             bool currentOrQueued = queuedDay == day ||
                 store.currentClientInstance?.GetClientBlueprint()?.identifier == RetiredId ||
                 manager.GetClientStack().Exists(candidate => candidate != null && candidate.identifier == RetiredId);
-            if (!EditorCommerceRules.MayQueueRetired(true, day, due, lastOffer, currentOrQueued)) return;
+            if (!EditorCommerceRules.MayQueueRetired(true, day, due, lastOffer, currentOrQueued) || IsRetiredTurnedAway()) return;
             var directory = StoreClientListDict.storeClientDict;
             if (directory == null) return;
             if (directory.TryGetValue(RetiredId, out var found))

@@ -308,7 +308,8 @@ namespace BraindanceExpansion
             var job = Active();
             bool invalid = job == null || workLocks.HasUnpaidInput();
             var tape = ExpansionMod.ReadTape(workSlot.childItem);
-            if (!invalid && !job!.IsLegacyMaster && tape?.IsSurplusValueOriginal != true && tape?.Content.Release == null &&
+            bool blockedRental = job != null && Tape.GetEditStatus(tape, job.Operation) == EditStatus.ThirdPartyRental;
+            if (!invalid && !blockedRental && !job!.IsLegacyMaster && tape?.IsSurplusValueOriginal != true && tape?.Content.Release == null &&
                 !job.CommittedTo(tape) && !output.HasCommitted(job.CommittedTo)) return;
 
             // Interrupted master and story disc jobs cannot run here. Leave both inputs and any
@@ -316,7 +317,7 @@ namespace BraindanceExpansion
             // Capture any native removal blocker restored before the machine callback.
             if (editChipSlot.childItem is GameItem chip && GeneralHelper.IsItemLocked(chip)) BraindanceWorkLocks.Lock(chip);
             if (workSlot.childItem is GameItem held && GeneralHelper.IsItemLocked(held)) BraindanceWorkLocks.Lock(held);
-            End(invalid ? "edit_invalid_job" : null);
+            End(blockedRental ? "rental_edit_third_party" : invalid ? "edit_invalid_job" : null);
         }
 
         private void Refresh()
@@ -354,6 +355,8 @@ namespace BraindanceExpansion
                 return new MachineReadout(MachineUiPhase.Blocked,
                     ExpansionMod.L(tape?.Role == TapeRole.Raw ? "edit_requires_finished" : "rough_cut_edited"));
             // Hovering must never allocate a native item ID. An active job already identified this chip.
+            if (Tape.GetEditStatus(tape, edit) == EditStatus.ThirdPartyRental)
+                return new MachineReadout(MachineUiPhase.Blocked, ExpansionMod.L("rental_edit_third_party"), showLabelInPanel: true);
             if (job != null && !job.Matches(tape, chip?.uniqueId ?? 0, edit))
                 return new MachineReadout(MachineUiPhase.Blocked, ExpansionMod.L("edit_invalid_job"));
 

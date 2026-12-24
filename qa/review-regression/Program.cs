@@ -43,6 +43,17 @@ void Tag(object it,string key,object value) {
 }
 
 object Grid() { var grid=Un(N("GameGridInventory")); Set(grid,"items",Activator.CreateInstance(typeof(List<>).MakeGenericType(N("GameItem"))));return grid; }
+// The same game-supplied dossier filter remains intact; only the owned cinema case is added.
+{
+    var dossier=Grid();
+    Apply(N("ContainerHelper"),"AllowOnlyTaggedItemsOr",null,dossier,new[]{"DOCUMENT","LOTTERY_PAPER_TAG","MAGNIFYING_GLASS","LABELER","LABELER_BLUE","SHOWCASE_SPECIAL_ITEM_TAG","MARKING_PEN_TAG","SCAV_TOKEN_TAG","GAMBLERS_COIN_TAG"},true);
+    Static("CinemaCollectionCase","AllowInDossier",dossier);
+    var predicate=(Delegate)N("GameInventory").GetProperty("mayInventoryAddItemFunc",flags)!.GetValue(dossier)!;
+    bool Accept(object item)=>(bool)predicate.DynamicInvoke(item,dossier)!;
+    var doc=Item("test-document");Tag(doc,"DOCUMENT",true);
+    var collection=Item("braindance_cinema_case");
+    Check(Accept(collection)&&Accept(doc)&&!Accept(Item("braindance_cinema_case",false))&&!Accept(Item("braindance_storage_case")),"native dossier admits the owned cinema collection case without changing other container acceptance");
+}
 var store=Un(N("PlayerStore"));
 N("PlayerStore").GetField("instance",flags)!.SetValue(null,store);
 var shop=Un(N("EmporiumEntry"));
@@ -323,6 +334,18 @@ void CheckCinemaCollection()
         var gift=Disc(Encode(Static("Tape","GoldEdition",Guid.NewGuid(),Guid.NewGuid(),3)));
         Check(Original(gift)==null && ids.All(id=>!Fits(gift,id)) && (bool)Static("BraindanceStorage","Accepts",gift),
             "gold bonus fits standard storage, never any of the 22 album slots");
+        // An unclaimed empty case on the native temporary counter must not count as a saved handoff.
+        Set(album,"parentInventory",front);
+        Check((bool)Static(box,"OnOutsideCounter",album) &&
+            !(bool)Static("SafeOwnedPlacement","InSavedCustody",shop,album),
+            "first collector gift on the outside counter remains unclaimed");
+        Set(album,"parentInventory",back);
+        Check(!(bool)Static(box,"OnOutsideCounter",album) &&
+            (bool)Static("SafeOwnedPlacement","InSavedCustody",shop,album),
+            "moving the same case into the inner counter satisfies saved custody");
+        Set(album,"parentInventory",null);
+        Check(!(bool)Static(box,"OnOutsideCounter",album),"detached case has no exterior ancestry");
+        Set(album,"parentInventory",back);
         var tracking=M(collector).GetField("unclaimed",flags)!;
         var pendingGold=Activator.CreateInstance(tracking.FieldType,gift)!;
         tracking.SetValue(null,pendingGold);
@@ -630,6 +653,25 @@ var sample=Static("Tape","Edit",delivered,Enum.Parse(M("EditKind"),"RoughCut"),G
 // and the roll are supplied by the fixture.
 var showcase=Grid();
 Set(shop,"<showcaseElement>k__BackingField",showcase);
+{
+    var merch=(IList)N("OutOfStockSignHelper").GetField("Merchants",flags)!.GetValue(null)!;
+    int originalCount=merch.Count;
+    Static("EditorCommerce","RegisterRetiredSign");
+    Static("EditorCommerce","RegisterRetiredSign");
+    Check(merch.Count==originalCount+1,"retired editor added once to native sign roster");
+    var row=merch.Cast<object>().Last();
+    Check((string)row.GetType().GetField("id")!.GetValue(row)! == "braindance_expansion.retired_editor" &&
+        (int)row.GetType().GetField("weekday")!.GetValue(row)! == 4,"retired editor native sign identity and Thursday");
+    var sign=Item("sign_out_of_stock"); Set(sign,"parentInventory",showcase);
+    Tag(sign,"OUT_OF_STOCK_SIGN_OFF_STRING","braindance_expansion.retired_editor");
+    Bag(showcase).Add(sign);
+    Check((bool)Apply(N("OutOfStockSignHelper"),"IsOff",null,sign,"braindance_expansion.retired_editor")!,"native sign recognizes retired editor filter");
+    Tag(sign,"OUT_OF_STOCK_SIGN_OFF_STRING","retired_gunsmith");
+    Check(!(bool)Apply(N("OutOfStockSignHelper"),"IsOff",null,sign,"braindance_expansion.retired_editor")!,"other disabled merchant does not match retired editor");
+    Bag(showcase).Remove(sign);
+    Static("EditorCommerce","UnregisterRetiredSign");
+    Check(merch.Count==originalCount,"mod disable removes only its own native sign row");
+}
 // The panel sees the sign, but the native quota loop must never see it.
 {
     const string signId="braindance_buyback_sign", supplierId="braindance_expansion_ordinary_supplier";
@@ -1030,6 +1072,40 @@ object Lease(int charge, bool taken, int paidDays=1)=>new {
 };
 IList Leases()=>(IList)Static("RentalLedger","Read");
 Enable("RentalLedger");
+{
+    Set(station,"dayCounter",10);
+    var activeRows = new[]{new {Id=NewId(),TapeState=TapeState(),Sold=8,Term=5,Value=600,Risk=600,Roll=77,PaidDays=1,Placed=false,Collected=false,NotedDays=0,LockedDailyCharge=60},
+        new {Id=NewId(),TapeState=TapeState(),Sold=9,Term=5,Value=900,Risk=900,Roll=77,PaidDays=0,Placed=false,Collected=false,NotedDays=0,LockedDailyCharge=90},
+        new {Id=NewId(),TapeState=TapeState(),Sold=5,Term=1,Value=300,Risk=300,Roll=77,PaidDays=1,Placed=true,Collected=true,NotedDays=1,LockedDailyCharge=30}};
+    var snapshot=Json(activeRows);
+    Put(rentals,snapshot);int previousCash=Cash();
+    var cards=(IList)Static("RentalLedger","DisplayRows");
+    Check(cards.Count==2,"rental management excludes collected contracts");
+    Check((int)Read(cards[0]!,"Days")==2&&(int)Read(cards[0]!,"Value")==600&&(int)Read(cards[0]!,"Daily")==60&&(long)Read(cards[0]!,"Received")==60L,
+        "rental display uses elapsed days, pre-rental value and actual credited rent");
+    Check((int)Read(cards[1]!,"Days")==1&&(long)Read(cards[1]!,"Received")==0L,"unpaid day does not appear as income");
+    Check(Get(rentals)==snapshot&&Cash()==previousCash,"rental management projection never mutates balance or saved ledger");
+    var trackedRental=Static("Tape","Edit",sample,Enum.Parse(M("EditKind"),"TrackedRental"),Guid.NewGuid());
+    var trackedText=(string)Apply(M("Tape"),"Encode",trackedRental)!;
+    string TrackedState()=>trackedText.Replace(((Guid)Read(trackedRental,"Instance")).ToString("N"),NewId());
+    string lostId=NewId(), trackingId=NewId(), liveId=NewId();
+    Put(rentals,Json(new[]{
+      new {Id=lostId,TapeState=TapeState(),Tracked=false,Sold=5,Term=7,Value=600,Risk=600,Roll=0,PaidDays=3,NotedDays=2,LockedDefault=true},
+      new {Id=trackingId,TapeState=TrackedState(),Tracked=true,Sold=5,Term=7,Value=600,Risk=600,Roll=0,PaidDays=3,NotedDays=3,LockedDefault=true},
+      new {Id=liveId,TapeState=TapeState(),Tracked=false,Sold=8,Term=7,Value=600,Risk=600,Roll=0,PaidDays=2,NotedDays=2,LockedDefault=true}}));
+    string RowStatus(string wanted)=>(string)Read(((IList)Static("RentalLedger","DisplayRows")).Cast<object>().Single(r=>(string)Read(r,"Id")==wanted),"Status").ToString()!;
+    Check(RowStatus(lostId)=="Lost"&&RowStatus(trackingId)=="Tracking"&&RowStatus(liveId)=="Active","rental management reveals default only after it becomes effective");
+    Check(!(bool)Static("RentalLedger","Dismiss",trackingId)&&!(bool)Static("RentalLedger","Dismiss",liveId),"tracking and active rentals cannot be dismissed");
+    Check((bool)Static("RentalLedger","Dismiss",lostId)&&((IList)Static("RentalLedger","DisplayRows")).Count==2&&Leases().Count==3&&Cash()==previousCash,"dismissal hides lost card without removing outstanding receipt or changing credits");
+    var retained=Leases();var lost=retained.Cast<object>().Single(r=>(string)Read(r,"Id")==lostId);Set(lost,"NotedDays",3);Static("RentalLedger","Prune",retained,10);
+    Check(retained.Count==2,"dismissed lost row retires after final receipt bookkeeping");
+    Put(rentals,"broken-json");
+    Check(Static("RentalLedger","DisplayRows")==null&&Get(rentals)=="broken-json","invalid ledger is reported and preserved");
+    Put(rentals,"");
+    Check(((IList)Static("RentalLedger","DisplayRows")).Count==0,"empty ledger displays no rentals");
+    Check((int)Static("RentalManagementPanel","Pages",0)==1&&(int)Static("RentalManagementPanel","Pages",6)==1&&(int)Static("RentalManagementPanel","Pages",7)==2,
+        "rental cards paginate six per page");
+}
 Put(rentals,Json(new[]{Lease(0,true), Lease(0,false), Lease(60,true)}));
 Static("RentalLedger","Open");
 var open=Leases();

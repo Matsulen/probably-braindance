@@ -1388,3 +1388,24 @@ bd_handbook_p4_rental_label,"仅限出租"
 bd_handbook_p4_daily_label,"顾客按日付租"
 bd_handbook_p4_remove_label,"编辑器：移除出租芯片"
 bd_handbook_p4_ordinary_label,"普通超梦"
+rental_management_title,"超梦出租管理"
+rental_management_count,"当前记录 {0}"
+rental_management_total,"已收租金 {0} 信用点"
+rental_management_days,"已租 {0} 天"
+rental_management_value,"基础价值"
+rental_management_daily,"{0}/天"
+rental_management_received,"已收 {0}"
+rental_management_tracked,"带追踪"
+rental_management_untracked,"无追踪"
+rental_management_active,"出租中"
+rental_management_pickup,"柜台待取"
+rental_management_review,"待核对"
+rental_management_empty,"暂无出租记录。"
+rental_management_unavailable,"无法读取出租记录。"
+rental_terminal_option_section,超梦扩展
+rental_terminal_show,显示超梦管理终端
+rental_edit_third_party,须先移除原有出租芯片。
+reader_rental_third_party,检测到外来出租芯片，本店无法收取租金。须先移除原有出租芯片。
+rental_management_lost,失去连接
+rental_management_tracking,追踪中
+rental_management_seized,已被治安部扣押

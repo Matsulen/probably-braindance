@@ -69,6 +69,7 @@ namespace BraindanceExpansion
             public bool ReviewCredit { get; set; }
             public bool Placed { get; set; }       // Front counter is NOT part of a native save.
             public bool Collected { get; set; }    // Persisted once moved into player's custody.
+            [JsonProperty(DefaultValueHandling = DefaultValueHandling.Ignore)] public bool Dismissed { get; set; }
             public bool? LockedDefault { get; set; }
             public int? LockedGuaranteedDays { get; set; }
             public int? LockedDailyCharge { get; set; }
@@ -114,6 +115,87 @@ namespace BraindanceExpansion
             }
         }
 
+        internal enum DisplayStatus { Active, Tracking, Lost, Seized, Pickup, Review }
+
+        internal sealed class DisplayRow
+        {
+            internal string Id { get; }
+            internal Tape Tape { get; }
+            internal string? Shell { get; }
+            internal bool Tracked { get; }
+            internal int Days { get; }
+            internal int Value { get; }
+            internal int Daily { get; }
+            internal long Received { get; }
+            internal bool AwaitingPickup { get; }
+            internal bool Review { get; }
+            internal DisplayStatus Status { get; }
+            internal bool CanDismiss => Status == DisplayStatus.Lost || Status == DisplayStatus.Seized;
+            internal DisplayRow(string id, Tape tape, string? shell, bool tracked, int days, int value,
+                int daily, long received, bool awaitingPickup, bool review, DisplayStatus status)
+            {
+                Id=id; Tape=tape; Shell=shell; Tracked=tracked; Days=days; Value=value;
+                Daily=daily; Received=received; AwaitingPickup=awaitingPickup; Review=review; Status=status;
+            }
+        }
+
+        // Read-only projection. Never call settlement, prune, restore items or update the save.
+        // Placed means a previous delivery was made, not that the item survived an overnight load.
+        internal static List<DisplayRow>? DisplayRows()
+        {
+            if (!Ready) return null;
+            var rows=Read();
+            if (rows==null) return null;
+            int day=StoreStation.GetDayCounter();
+            var result=new List<DisplayRow>();
+            var shop=EmporiumEntry.Instance;
+            List<GameItem>? owned=null;
+            foreach (var r in rows)
+            {
+                if (r.Collected || r.Dismissed) continue;
+                var tape=Tape.Read(r.TapeState)!;
+                bool pickup=false;
+                if (r.Placed && shop!=null)
+                {
+                    owned ??= shop.GetAllOwnedItems(false,true);
+                    var item=Present(owned,tape.Instance);
+                    if(item!=null)
+                    {
+                        if(!OnFront(shop,item)) continue;
+                        pickup=true;
+                    }
+                }
+                // Do not expose the pre-rolled outcome or expected return date.
+                // Days elapsed and paid days are intentionally independent.
+                var plan=r.Plan;
+                bool defaulted=plan.Defaults && (long)day >= (long)r.Sold+plan.GuaranteedDays+1;
+                var status = r.SeizurePosted ? DisplayStatus.Seized : pickup ? DisplayStatus.Pickup :
+                    plan.IsLost(day) ? DisplayStatus.Lost : r.ReviewCredit ? DisplayStatus.Review :
+                    defaulted && r.Tracked ? DisplayStatus.Tracking : DisplayStatus.Active;
+                int elapsed=Math.Max(0,day-r.Sold);
+                if(defaulted && !pickup) elapsed=Math.Min(elapsed,plan.GuaranteedDays+1);
+                result.Add(new DisplayRow(r.Id,tape,r.Shell,r.Tracked,elapsed,r.Value,plan.DailyCharge,
+                    (long)r.PaidDays*plan.DailyCharge,pickup,r.ReviewCredit,status));
+            }
+            return result.OrderByDescending(r=>r.AwaitingPickup).ThenByDescending(r=>r.Days).ToList();
+        }
+        // Only terminal outcomes may be dismissed. Keep unsettled receipts, fines and cash
+        // journals in the ledger until the existing settlement path finishes them.
+        internal static bool Dismiss(string id)
+        {
+            if(!Ready || busy || string.IsNullOrEmpty(id)) return false;
+            var rows=Read(); if(rows==null)return false;
+            int day=StoreStation.GetDayCounter();
+            var row=rows.Find(r=>r.Id==id);
+            if(row==null || row.Dismissed || row.Collected || row.Placed ||
+                (!row.SeizurePosted && !row.Plan.IsLost(day))) return false;
+            row.Dismissed=true;
+            // No settlement journal is edited and no cash is posted by this UI operation.
+            if(string.IsNullOrEmpty(ModHelper.GetModData(ExpansionMod.Id,SettlementKey,"")) && !row.ReviewCredit &&
+                row.PaidDays==row.LastPaidDayCount && row.NotedDays==row.PaidDays &&
+                (row.Plan.IsLost(day) || row.SeizureNoted)) rows.Remove(row);
+            Write(rows); return true;
+        }
         internal static void Enable(ModLog? logger)
         {
             if (enabled) return;
@@ -180,7 +262,7 @@ namespace BraindanceExpansion
             foreach (var row in rows)
                 if (row.PaidDays > row.NotedDays && row.Plan.DailyCharge == 0) row.NotedDays = row.PaidDays;
             rows.RemoveAll(r => !r.ReviewCredit && r.PaidDays == r.LastPaidDayCount && r.NotedDays == r.PaidDays &&
-                (r.Collected || r.Plan.IsLost(day) || r.SeizureNoted));
+                (r.Collected || (r.Dismissed && (r.Plan.IsLost(day) || r.SeizureNoted))));
 
         }
 
@@ -190,7 +272,7 @@ namespace BraindanceExpansion
             if (rows == null) return null;
             foreach (var old in rows)
             {
-                if (old.Collected || old.Plan.IsLost(day) || Tape.Read(old.TapeState)?.Instance != id) continue;
+                if (old.Collected || old.SeizurePosted || old.Plan.IsLost(day) || Tape.Read(old.TapeState)?.Instance != id) continue;
                 if (!old.Placed) return null; // Duplicate checkout.
                 old.Collected = true;         // Resold directly from the outer counter.
             }
@@ -251,7 +333,7 @@ namespace BraindanceExpansion
             Prune(rows, day);
             string text = Write(rows);
             if (batch != null)
-                batch.RememberRentals(text, new HashSet<Guid>(rows.Where(r => !r.Collected && !r.Plan.IsLost(day))
+                batch.RememberRentals(text, new HashSet<Guid>(rows.Where(r => !r.Collected && !r.SeizurePosted && !r.Plan.IsLost(day))
                     .Select(r => Tape.Read(r.TapeState)!.Instance)));
         }
 

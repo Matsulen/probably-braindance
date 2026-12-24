@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
+using HarmonyLib;
 
 namespace BraindanceExpansion
 {
@@ -32,8 +33,38 @@ namespace BraindanceExpansion
                 tape.Content.Release != CinemaRelease.Gold ? tape.Content.Release?.Id : null;
         }
 
+        internal static bool OnOutsideCounter(GameItem? item)
+        {
+            var front = EmporiumEntry.Instance?.frontInvinvElement;
+            if (front == null) return false;
+            var inv = item?.parentInventory;
+            for (int depth = 0; inv != null && depth < 64; depth++, inv = inv.GetParentItem()?.parentInventory)
+                if (ReferenceEquals(inv, front)) return true;
+            return false;
+        }
+
         internal static bool Accepts(GameItem? item, string filmId) =>
             item != null && filmId != null && OriginalId(item) == filmId && GeneralHelper.IsItemOwned(item);
+
+        // Dossier is the native archive box. Extend only its acceptance callback rather
+        // than treating the collection case as a DOCUMENT everywhere else in the game.
+        internal static void AllowInDossier(GameInventory inventory)
+        {
+            var original=inventory.mayInventoryAddItemFunc;
+            inventory.mayInventoryAddItemFunc=(candidate,destination)=>
+                candidate!=null && candidate.identifier==Id ? GeneralHelper.IsItemOwned(candidate) :
+                original?.Invoke(candidate,destination)??true;
+        }
+
+        [HarmonyPatch(typeof(MiscItemDirectory),nameof(MiscItemDirectory.Dossier))]
+        private static class DossierAcceptance
+        {
+            private static void Postfix(GameItem __result)
+            {
+                if(__result?.contentWindow?.childElement is GameGridInventory inventory)
+                    AllowInDossier(inventory);
+            }
+        }
 
         internal static int IndexOf(string filmId)
         {
@@ -108,7 +139,8 @@ namespace BraindanceExpansion
                     slot.SetTooltipName(ExpansionMod.L(film.TitleKey));
                     BraindanceMachineOutput.SetPlaceholder(slot, CinemaArt.FilmSprite(film));
                     slot.mayInventoryAddItemFunc = (candidate, _) =>
-                        candidate != null && (ReferenceEquals(candidate, slot.childItem) || Accepts(candidate, filmId));
+                        candidate != null && (ReferenceEquals(candidate, slot.childItem) ||
+                            (!OnOutsideCounter(item) && Accepts(candidate, filmId)));
                     slot.onSlotAddItemEndFunc += (_, __, ___) => Refresh();
                     slot.onSlotRemoveItemEndFunc += (_, __, ___) => Refresh();
                     strip.Add(slot);

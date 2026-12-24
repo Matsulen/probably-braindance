@@ -69,6 +69,32 @@ Check(Call(tapeType,"Edit",raw,rentalChip,Guid.NewGuid()) == null, "rental chip 
 var finished = Call(tapeType,"Edit",raw,Enum.Parse(Mod("EditKind"),"RoughCut"),Guid.NewGuid())!;
 var standard = Call(tapeType,"Edit",finished,rentalChip,Guid.NewGuid())!;
 var vendor = tapeType.GetMethod("AsThirdPartyRental",f)!.Invoke(standard,null)!;
+// The same provenance flag is persisted in the recording, not inferred from its visible label.
+var trackedChip = Enum.Parse(Mod("EditKind"),"TrackedRental");
+var removeChip = Enum.Parse(Mod("EditKind"),"RemoveRental");
+var localTracked = Call(tapeType,"Edit",standard,trackedChip,Guid.NewGuid())!;
+var vendorTracked = tapeType.GetMethod("AsThirdPartyRental",f)!.Invoke(localTracked,null)!;
+string Status(object t,object operation)=>Call(tapeType,"GetEditStatus",t,operation)!.ToString()!;
+Check(Status(standard,trackedChip)=="Ready" && Status(localTracked,trackedChip)=="AlreadyApplied", "shop can still upgrade its own standard rental to tracked");
+foreach(var foreign in new[]{vendor,vendorTracked})
+{
+    var encoded=(string)tapeType.GetMethod("Encode",f)!.Invoke(foreign,null)!;
+    var loaded=Call(tapeType,"Read",encoded)!;
+    foreach(var operation in new[]{rentalChip,trackedChip})
+    {
+        Check(Status(loaded,operation)=="ThirdPartyRental" && Call(tapeType,"Edit",loaded,operation,Guid.NewGuid())==null &&
+            Call(Mod("EditorJob"),"Start",Guid.NewGuid(),loaded,123,operation)==null,"foreign implant blocks rental or tracker installation and overnight work");
+    }
+    var removed=Call(tapeType,"Edit",loaded,removeChip,Guid.NewGuid())!;
+    var content=tapeType.GetProperty("Content",f)!.GetValue(removed)!;
+    Check(Status(loaded,removeChip)=="Ready" && !(bool)content.GetType().GetProperty("RentalThirdParty",f)!.GetValue(content)! &&
+        Status(removed,rentalChip)=="Ready" && Status(removed,trackedChip)=="Ready","removal clears provenance and allows subsequent shop rental installation");
+    Func<string,string> loc=k=>k;
+    Func<string,int,string> credits=(_,d)=>d.ToString();
+    var report=(string[])Call(Mod("ReaderReport"),"DetailLines",loaded,loc,credits)!;
+    var cleared=(string[])Call(Mod("ReaderReport"),"DetailLines",removed,loc,credits)!;
+    Check(report[0].Contains("reader_rental_third_party") && !cleared.Any(x=>x.Contains("reader_rental_third_party")),"reader prominently warns only for a third-party implant");
+}
 Call(leases,"RecordSale",vendor,Empty("StoreClient"),100,100,null);
 Check(Read(leaseKey)=="","supplier sale cannot create a new contract");
 foreach (var t in new[] {standard,vendor})
@@ -206,7 +232,10 @@ Check(Settle() && Visit()=="Confiscation" && Cash()==1838 && Read(leaseKey)!.Con
 Set(leaseKey,Read(leaseKey)!.Replace("\"SeizureNoted\":false","\"SeizureNoted\":true"));
 var settled = (System.Collections.IList)Call(leases,"Read")!;
 Call(leases,"Prune",settled,15);
-Check(settled.Count==0 && Cash()==1838,"completed legacy seizure is pruned after its receipt");
+Check(settled.Count==1 && Cash()==1838,"completed seizure is retained until dismissed");
+Call(leases,"Enable",(object?)null);
+Check((bool)Call(leases,"Dismiss",id)! && Read(leaseKey)=="" && Cash()==1838,"dismissed completed seizure retires without another fine");
+Call(leases,"Disable");
 
 // Replay the two independently rolled visit outcomes after native SellItem.
 // The game draws Unity random numbers before these records are persisted.

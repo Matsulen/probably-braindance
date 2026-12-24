@@ -35,7 +35,7 @@ namespace BraindanceExpansion
     }
 
     internal enum RentalMode { None = 0, Standard = 1, Tracked = 2 }
-    internal enum EditStatus { Ready, MissingTape, NoNoise, AlreadyApplied, ConflictingAdvertising, RequiresRaw, NoRental, MissingSourceTrait, RequiresFinished, ReadOnly }
+    internal enum EditStatus { Ready, MissingTape, NoNoise, AlreadyApplied, ConflictingAdvertising, RequiresRaw, NoRental, MissingSourceTrait, RequiresFinished, ReadOnly, ThirdPartyRental }
 
     // Single source for supplemental recordings and chip effects. Enum bits are append-only.
     internal static class ExpandedTraits
@@ -253,6 +253,7 @@ namespace BraindanceExpansion
         internal EditStatus StatusFor(EditKind edit)
         {
             if (Release != null) return EditStatus.ReadOnly;
+            if (RentalThirdParty && (edit == EditKind.Rental || edit == EditKind.TrackedRental)) return EditStatus.ThirdPartyRental;
             if (edit == EditKind.Rental) return IsRental ? EditStatus.AlreadyApplied : EditStatus.Ready;
             if (edit == EditKind.TrackedRental) return Rental == RentalMode.Tracked ? EditStatus.AlreadyApplied : EditStatus.Ready;
             if (edit == EditKind.RemoveRental) return IsRental ? EditStatus.Ready : EditStatus.NoRental;

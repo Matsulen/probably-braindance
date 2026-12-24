@@ -822,7 +822,6 @@ black_braindance_trafficking_crime,Illegal Trafficking (Black Braindance)
 # Seller category in the clientele forecast for the neon Braindance sign
 buyback_sign_forecast_type,Braindance
 # Total shown when selling a batch to a black Braindance buyer
-buyer_black_wholesale_total,Wholesale total ({0}% off)
 
 # Content reader: actual rental implant scan and empty detail list
 reader_rental_none,No rental chip detected

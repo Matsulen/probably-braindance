@@ -65,18 +65,6 @@ internal static class BuyerRequestChecks
         check(BuyerRequest.CounterPrice(shelf, true, 0)==288 && BuyerRequest.CounterPrice(shelf, false, 0)==250 &&
             BuyerRequest.CounterPrice(shelf, true, 15)==325 && BuyerRequest.CounterPrice(shelf)==250,
             "a 270-credit buyer can request a 250-credit disc only without retail markup or added market costs");
-        int Premium(int delta, decimal price, int budget) => TapeMarketRules.AffordablePremium(delta, budget,
-            percent => (long)Math.Round(price * (100 + percent) / 100m, MidpointRounding.ToEven));
-        check(Premium(40,200,280)==40 && Premium(40,250,300)==20 && Premium(20,250,274)==9 &&
-            Premium(20,250,250)==0 && TapeMarketRules.AffordablePremium(20,200,_=>long.MaxValue)==0 &&
-            TapeMarketRules.AffordablePremium(-20,300,_=>throw new Exception("discount repriced"))==-20,
-            "a positive bonus cannot raise the quote over budget or reduce the base price");
-        check(Premium(20,200*1.55m,325)==4 && Premium(20,200*1.40m,325)==16 &&
-            Premium(40,200*1.55m,325)==4 && Premium(20,250*1.15m,270)==0,
-            "native retail markup and live events leave only the affordable portion of a premium");
-        check(Premium(20,270*1.15m,341)==9 && Premium(20,270*1.15m,342)==10 &&
-            Premium(400,250,1250)==400 && Premium(400,250,1249)==399,
-            "check the final rounded value rather than multiplying a rounded intermediate price");
         var variants = Enumerable.Range(0,4).Select(i=>BuyerRequest.GreetingSuffix(_=>i)).ToArray();
         var titles = new[]{"category","subject","extra"};
         check(variants.Distinct().Count()==4 && variants.All(k=>

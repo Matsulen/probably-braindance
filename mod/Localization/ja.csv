@@ -446,7 +446,6 @@ bd_copy_blank_slot,ブレインダンス用の空ディスク
 bd_machine_output_full,出力スロットに空きがありません
 black_braindance_trafficking_crime,密売（違法ブレインダンス）
 buyback_sign_forecast_type,ブレインダンス
-buyer_black_wholesale_total,まとめ買い合計（{0}%引き）
 reader_rental_none,レンタルチップは検出されませんでした
 reader_rental_standard,レンタルチップを検出しました
 reader_rental_tracked,追跡機能付きレンタルチップを検出しました

@@ -45,7 +45,6 @@ namespace BraindanceExpansion
         internal static void Enable(ModLog? logger = null)
         {
             enabled = true;
-            BlackBuyerWholesale.Enable(logger);
             ShowcaseCacheGuard.Enable(logger);
             ModHook.OnNewGameStarted += ReadyNew;
             ModHook.OnGameLoadedLate += Ready;
@@ -57,7 +56,6 @@ namespace BraindanceExpansion
         internal static void Disable()
         {
             enabled = false;
-            BlackBuyerWholesale.Disable();
             ShowcaseCacheGuard.Reset();
             ModHook.OnNewGameStarted -= ReadyNew;
             ModHook.OnGameLoadedLate -= Ready;
@@ -338,7 +336,6 @@ namespace BraindanceExpansion
 
         private static void ConfigureBlackTrade(StoreClient client)
         {
-            BlackBuyerWholesale.Configure(client);
             if (StoreStation.Instance != null)
             {
                 int costly = ConfirmedThemeCatalog.Black().Where(row => row.OriginalContrabandLevel == 3)
@@ -406,22 +403,12 @@ namespace BraindanceExpansion
             void Quote(GameItem item, bool placed = false)
             {
                 if (!IsTape(item)) return;
-                ClearQuote(item);
-                if (!client.willAcceptItem(item)) return;
+                if (!client.willAcceptItem(item)) { ClearQuote(item); return; }
                 var tape = ExpansionMod.ReadTape(item);
                 int delta = BuyerRequest.Delta(tape, black, classification, theme, extra);
-                if (delta != 0)
-                {
-                    var label = ExpansionMod.L(delta > 0 ? "buyer_quote_tip" : "buyer_quote_offtheme");
-                    var feature = new ItemFeature(ItemFeature.FeatureType.TemporarySelling)
-                        { identifier = QuoteCategory, category = QuoteCategory, isFeatureMatch = true, useCondition = false, isExposable = false };
-                    feature.SetValueStage(ItemFeature.ValueStage.Final).SetPublicDisplay(label).SetActualDisplay(label)
-                        .SetPreExposedValueMod(delta, true);
-                    item.AddItemFeature(feature);
-                    if (!black && delta > 0) CapPremium(item, feature, delta, client.GetBudget());
-                }
+                ApplyQuote(item, delta);
 
-                // Like the water shopper, react only to placement, even when the budget caps a tip.
+                // Like the water shopper, react only to placement.
                 if (!placed || !introduced || !enabled || black || (theme.Length == 0 && classification.Length == 0) || !GeneralHelper.IsItemOwned(item)) return;
                 bool match = BuyerRequest.Matches(tape, classification, theme);
                 if (!match && delta == 0) return;
@@ -570,33 +557,17 @@ namespace BraindanceExpansion
             }
         }
 
-        private static void CapPremium(GameItem item, ItemFeature feature, int requested, int budget) =>
-            CapPremiumWithMarketPrice(item, feature, requested, budget, extra => BuyerRequest.CounterPrice(item, extraMarketMod: extra));
-
-        internal static void CapPremiumWithMarketPrice(GameItem item, ItemFeature feature, int requested, int budget,
-            Func<long, long> marketPrice)
+        // The negotiated demand modifier is independent of budget. Vanilla alone handles
+        // over-budget checkout; perfume, events and other native modifiers remain separate.
+        internal static void ApplyQuote(GameItem item, int delta)
         {
-            // The weighted callback precedes AddFeatureRelatedToEvent. GetCurrentValue includes
-            // live events exactly once and rounds after the final multiplier, even on re-entry.
-            // Limit only the discretionary request tip against the original budget.
-            // Perfume must remain on the actual price; vanilla handles any shortfall.
-            var perfume = item.FindItemFeatureByID("neuroActivePerfumeSelling") ??
-                item.FindItemFeatureByID("pheromonePerfumeSelling");
-            long perfumeMod = perfume?.GetCurrentValueMod() ?? 0;
-            int premium = 0;
-            try
-            {
-                premium = TapeMarketRules.AffordablePremium(requested, budget, percent =>
-                {
-                    feature.SetPreExposedValueMod(percent, true);
-                    return marketPrice(-perfumeMod);
-                });
-            }
-            finally
-            {
-                if (premium == 0) ClearQuote(item);
-                else feature.SetPreExposedValueMod(premium, true);
-            }
+            ClearQuote(item);
+            if (delta == 0) return;
+            var label = ExpansionMod.L(delta > 0 ? "buyer_quote_tip" : "buyer_quote_offtheme");
+            var feature = new ItemFeature(ItemFeature.FeatureType.TemporarySelling)
+                { identifier = QuoteCategory, category = QuoteCategory, isFeatureMatch = true, useCondition = false, isExposable = false };
+            item.AddItemFeature(feature.SetValueStage(ItemFeature.ValueStage.Final).SetPublicDisplay(label).SetActualDisplay(label)
+                .SetPreExposedValueMod(delta, true).SetExposedValueMod(delta));
         }
 
         private static void ClearQuote(GameItem item)

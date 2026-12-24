@@ -823,7 +823,6 @@ black_braindance_trafficking_crime,非法走私（黑超梦）
 # 顾客群体列表里，超梦霓虹灯牌引来的卖家类别
 buyback_sign_forecast_type,超梦
 # 黑超梦买家批量出售时的总价行
-buyer_black_wholesale_total,批发总价（折扣 {0}%）
 
 # 超梦内容读取仪：实际出租芯片检测结果与空明细
 reader_rental_none,未检测到出租芯片

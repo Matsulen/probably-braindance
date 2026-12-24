@@ -165,7 +165,6 @@ namespace BraindanceExpansion
             ModHelper.SetClientSource(client, ExpansionMod.Id);
             client.noAcceptingContraband = false;
             client.willAcceptItem = Accepts;
-            BlackBuyerWholesale.Configure(client);
             int day = StoreStation.Instance == null ? 0 : Math.Max(0, StoreStation.GetDayCounter());
             // SetBudget applies the game's reputation and shop modifiers once.
             int budget = ShowcaseRanking.BlackVisitorBudget(ConfirmedThemeCatalog.Black(), day, RNG.GetRandomInt);

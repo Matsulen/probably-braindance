@@ -164,21 +164,6 @@ namespace BraindanceExpansion
             return (extra ? ThemeExtraPercent : ThemePercent) - 100;
         }
 
-        // A premium must not turn an affordable purchase into a refusal. Never cut
-        // the underlying price of a disc that already exceeds the client's budget.
-        internal static int AffordablePremium(int delta, int budget, Func<int, long> quote)
-        {
-            if (delta <= 0 || quote(delta) <= budget) return delta;
-            int low = 0, high = delta;
-            while (high - low > 1)
-            {
-                int mid = low + (high - low) / 2;
-                if (quote(mid) <= budget) low = mid;
-                else high = mid;
-            }
-            return low;
-        }
-
         internal static int Percent(int value, int rate) => checked((int)Math.Round((decimal)Math.Max(0L, value) * rate / 100m, MidpointRounding.ToEven));
         internal static int BlackBudget(int costliestHighTheme, int fullNativeHighMarkup) =>
             (int)Math.Min(int.MaxValue / 4, (((long)Math.Max(0, costliestHighTheme) + Math.Max(0, fullNativeHighMarkup)) *

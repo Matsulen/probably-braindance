@@ -202,6 +202,8 @@ namespace BraindanceExpansion
             };
             StoreClientFactionSetup.InitScav(client);
             client.clientIntent = StoreClient.ClientIntent.SELL;
+            // Vanilla retired merchants register this difficulty-controlled buying feature.
+            client.clientItemFeatureBuying.Add("premiumBuy15");
             ModHelper.SetClientSource(client, ExpansionMod.Id);
             var offered = false;
             client.mainDialogue = new Dialogue();

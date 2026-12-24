@@ -77,7 +77,8 @@ namespace BraindanceExpansion
                     var store = PlayerStore.Instance;
                     if (!ReferenceEquals(store.currentClientInstance?.GetClientBlueprint(), client)) return;
                     offerAttempted = true;
-                    PlaceStock(store);
+                    int listed = PlaceStock(store);
+                    ConfigureWholesale(client, listed, RNG.GetRandomInt);
                     client.OnIntroduced();
                 });
             client.AddBasicDialog();
@@ -115,6 +116,17 @@ namespace BraindanceExpansion
             return inclusiveRoll(min, Math.Max(min, max));
         }
 
+        // Wholesale belongs to the seller-to-player transaction only. Use the
+        // native offer and only enable it after at least two items were actually listed.
+        internal static void ConfigureWholesale(StoreClient client, int listed, Func<int, int, int> inclusiveRoll)
+        {
+            if (listed < 2 || client.clientIntent != StoreClient.ClientIntent.SELL) return;
+            int min = Balance.Int("supply.black_smuggler_wholesale_min", 10, 0, 99, "黑超梦走私贩向玩家提供的整批进货折扣下限（%）。");
+            int max = Balance.Int("supply.black_smuggler_wholesale_max", 20, 0, 99, "黑超梦走私贩向玩家提供的整批进货折扣上限（%）。");
+            int rate = inclusiveRoll(min, Math.Max(min, max));
+            if (rate > 0) client.SetWholesale(rate);
+        }
+
         private static long EstimatePriceBand(PlayerStore store, Tape tape)
         {
             int markup = tape.Content.EffectiveContrabandLevel == 1 ? store.contrabandMarkupLow :
@@ -123,10 +135,11 @@ namespace BraindanceExpansion
             return price + (long)Math.Round((decimal)price * markup / 100m, MidpointRounding.ToEven);
         }
 
-        private static void PlaceStock(PlayerStore store)
+        private static int PlaceStock(PlayerStore store)
         {
             int count = StockCount(RNG.GetRandomInt);
             var prices = new System.Collections.Generic.HashSet<long>();
+            int listed = 0;
             for (int i = 0; i < count; i++)
             {
                 var item = ModHelper.SpawnItem(ExpansionMod.MasterId);
@@ -153,6 +166,7 @@ namespace BraindanceExpansion
                         store.TryAddDirectSellingItemToTable(item, isOwend: false, isStolen: false))
                     {
                         prices.Add(valueBand);
+                        listed++;
                         continue;
                     }
                 }
@@ -160,6 +174,7 @@ namespace BraindanceExpansion
                 log?.Log("Black braindance supplier could not list the remaining tapes.");
                 break;
             }
+            return listed;
         }
     }
 }

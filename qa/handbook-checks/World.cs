@@ -324,6 +324,7 @@ namespace BraindanceExpansion
     {
         public enum ClientIntent { SELL }
         public ClientIntent clientIntent;
+        public List<string> clientItemFeatureBuying=new();
         public const string FACTION_LOWER="Lower";
         public string identifier="", displayName="", spriteName="", clientFaction="";
         public bool dismissable;

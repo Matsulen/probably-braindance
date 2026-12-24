@@ -498,6 +498,7 @@ void Retired(bool products,bool book,bool lost=false,bool parked=false,bool cutt
     ModHook.OnGenerateCustomerVeryLate!(manager); ModHook.OnGenerateCustomerVeryLate!(manager);
     var client=manager.GetClientStack().Single();
     Check(store.Attempts.Count==0 && client.clientIntent==StoreClient.ClientIntent.SELL,"one queued seller, no premature stock");
+    Check(client.clientItemFeatureBuying.SequenceEqual(new[]{"premiumBuy15"}),"retired editor registers the native difficulty markup exactly once before listing every product");
     store.currentClientInstance=client; store.AcceptProducts=products; store.AcceptBook=book; store.AcceptCutter=cutter;
     client.mainDialogue.Finish(); client.mainDialogue.Finish();
     var goods=new[] { RentalAppraiser.Id }.Concat(EditorCommerceRules.RetiredStock(_=>0,licensed).Append(BraindanceStorage.Listing).Select(p=>p.Id)).ToList();

@@ -445,7 +445,6 @@ bd_copy_blank_slot,Чистый диск брейнданса
 bd_machine_output_full,Выход занят
 black_braindance_trafficking_crime,Незаконный оборот чёрных брейндансов
 buyback_sign_forecast_type,Брейндансы
-buyer_black_wholesale_total,Цена за всё оптом (скидка {0}%)
 reader_rental_none,Чип проката не обнаружен
 reader_rental_standard,Обнаружен чип проката
 reader_rental_tracked,Обнаружен чип проката с трекером

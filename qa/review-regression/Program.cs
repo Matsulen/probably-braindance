@@ -1768,24 +1768,42 @@ void CheckPerfumeBuyerPremium()
             features.Add(f);
             return f;
         }
-        // Disable only live-event lookup (Unity frameCount is unavailable headlessly).
-        // The bound delegate executes the native staged price formula unchanged.
-        void Cap(object f)=>Static("BraindanceBuyers","CapPremiumWithMarketPrice",disc,f,30,1150,
-            (Func<long,long>)(extra=>(long)Apply(N("GameItem"),"GetCurrentValue",disc,false,true,false,false,extra)!));
+        var warned=(HashSet<string>)N("ModHelper").GetField("warnedLocalizationKeys",flags)!.GetValue(null)!;
+        warned.Add("braindance_expansion:buyer_quote_tip");
+        warned.Add("braindance_expansion:buyer_quote_offtheme");
+        const string quote="braindance_expansion.buyer_quote";
+        void ApplyQuote(int delta)=>Static("BraindanceBuyers","ApplyQuote",disc,delta);
         int Mod(object f)=>(int)Apply(N("ItemFeature"),"GetCurrentValueMod",f)!;
-        var tip=Feature("braindance_expansion.buyer_quote","Final",30);
-        Cap(tip);
-        Check(Mod(tip)==15 && QuoteValue(disc)==1150,"unperfumed buyer tip remains capped against original budget");
+        object? Current()=>Apply(N("GameItem"),"FindItemFeatureByCategory",disc,quote);
+        foreach(int delta in new[]{-10,15,30,15,30,0})
+        {
+            ApplyQuote(delta);
+            Check(QuoteValue(disc)==1000+delta*10 &&
+                (delta==0?Current()==null:Mod(Current()!)==delta),
+                $"fixed demand pricing, repeated quote replaces old feature: {delta}%");
+        }
         foreach(var (id,percent) in new[]{("neuroActivePerfumeSelling",15),("pheromonePerfumeSelling",25)})
         {
             var perfume=Feature(id,"Market",percent);
-            Apply(N("ItemFeature"),"SetPreExposedValueMod",tip,30,true);
-            Cap(tip);
-            Check(Mod(tip)==15 && QuoteValue(disc)>1150 && QuoteValue(disc)==
-                (int)Math.Round(1000*(1+percent/100d)*1.15,MidpointRounding.ToEven),
-                "perfume increases the native quoted price without replacing the request tip: "+percent);
+            foreach(int delta in new[]{15,30,-10})
+            {
+                ApplyQuote(delta);
+                Check(Mod(Current()!)==delta && QuoteValue(disc)==
+                    (int)Math.Round(1000*(1+percent/100d)*(1+delta/100d),MidpointRounding.ToEven),
+                    $"perfume retains fixed {delta}% request modifier: {percent}");
+            }
             features.Remove(perfume);
         }
+        ApplyQuote(0);
+        var other=NewDisc(back,2500);
+        var third=NewDisc(back,2500);
+        var nativeList=(IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(N("GameItem")))!;
+        nativeList.Add(other);
+        var sum=N("NegociationUIManager").GetMethod("SumNegociatedValue",flags)!;
+        Check((int)sum.Invoke(null,new object[]{nativeList})! ==2500,"native one-disc quote = 2500");
+        nativeList.Add(third);
+        Check((int)sum.Invoke(null,new object[]{nativeList})! ==5000,"native two-disc quote = 5000, no sale-side discount");
+        Bag(back).Remove(other); Bag(back).Remove(third);
         Bag(back).Remove(disc);
     }
     finally{managerField.SetValue(station,oldManager);}

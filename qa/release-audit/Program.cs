@@ -379,39 +379,29 @@ Check(File.ReadLines(Path.Combine(modOut,"Localization","zh.csv")).Contains(labe
     "new case name is present in both editable localization files");
 
 
-var wholesale = Get("BlackBuyerWholesale");
-var roll = wholesale.GetMethod("Roll",flags)!;
-int PickRate(Func<int,int,int> rng) => (int)roll.Invoke(null,new object[]{rng})!;
-Check(PickRate((min,max)=>min)==10 && PickRate((min,max)=>max)==20,
-    "black BD wholesale roll includes both approved endpoints");
-long Bulk(long value,int pct) => (long)wholesale.GetMethod("Discounted",flags)!.Invoke(null,new object[]{value,pct})!;
-var nativePercent = native.GetType("RNG",true)!.GetMethod("CalculatePercentageOff",flags)!;
-Check(Enumerable.Range(1,273).All(sum=>Enumerable.Range(10,11).All(percent=>Bulk(sum,percent) ==
-    (int)nativePercent.Invoke(null,new object[]{sum,-percent})!)),
-    "basket percent matches actual native whole-batch rounding");
-long[] parts = {103,217,931,1443};
-Check(Enumerable.Range(10,11).All(rate => {
-    long subtotal=0, paid=0;
-    foreach(long value in parts.Reverse()) { paid += Bulk(subtotal+value,rate)-Bulk(subtotal,rate); subtotal+=value; }
-    return paid==Bulk(parts.Sum(),rate);
-}), "checkout price allocation sums to the displayed one-time batch discount");
-var nego = native.GetType("NegociationUIManager",true)!;
-List<object> Rewritten(string patchClass,string target)
+var retiredFeature="premiumBuy15";
+var retiredFactory=Get("EditorCommerce").GetMethod("MakeRetired",flags)!;
+var nativeRetired=native.GetType("StoreClientListSpec",true)!.GetMethod("CreateRetiredGunsmith",flags)!;
+var nativeChemist=native.GetType("StoreClientListSpec",true)!.GetMethod("CreateRetiredChemist",flags)!;
+bool RegistersRetiredFeature(MethodInfo method)
 {
-    var src = getIL.Invoke(null,new object?[]{nego.GetMethod(target,flags),null})!;
-    return ((System.Collections.IEnumerable)wholesale.GetNestedType(patchClass,BindingFlags.NonPublic)!
-        .GetMethod("Transpiler",flags)!.Invoke(null,new[]{src})!).Cast<object>().ToList();
+    var code=((System.Collections.IEnumerable)getIL.Invoke(null,new object?[]{method,null})!).Cast<object>().ToList();
+    for(int i=1;i+1<code.Count;i++)
+        if(Equals(Operand(code[i]),retiredFeature) &&
+           Operand(code[i-1]) is FieldInfo field && field.Name=="clientItemFeatureBuying" &&
+           Operand(code[i+1]) is MethodInfo add && add.Name=="Add") return true;
+    return false;
 }
-bool CallsName(List<object> instructions,string name,Type owner) =>
-    instructions.Any(node=>Operand(node) is MethodInfo method && method.Name==name && method.DeclaringType==owner);
-var shown = Rewritten("TabletQuote","BuildBuying");
-var confirm = Rewritten("ConfirmQuote","GetMultiSellValue");
-var settled = Rewritten("NativeBatch","SellMultiple");
-Check(CallsName(shown,"SumNegociatedValue",nego) && CallsName(confirm,"SumNegociatedValue",nego) &&
-      CallsName(shown,"BatchTotal",wholesale) && CallsName(shown,"TotalLabel",wholesale) &&
-      CallsName(confirm,"BatchTotal",wholesale) && CallsName(settled,"CanSell",wholesale) &&
-      CallsName(settled,"Sell",wholesale),
-    "actual native negotiation total, budget check and bulk-only checkout all bind to the wholesale hooks");
+Check(RegistersRetiredFeature(retiredFactory) && RegistersRetiredFeature(nativeRetired) && RegistersRetiredFeature(nativeChemist),
+    "retired editor uses exactly the same native buyer-feature registration as retired gunsmith and chemist");
+var featureFactory=native.GetType("ItemFeatureList",true)!.GetMethod("PremiumBuy15",flags)!;
+var featureIL=((System.Collections.IEnumerable)getIL.Invoke(null,new object?[]{featureFactory,null})!).Cast<object>();
+Check(featureIL.Any(node=>Operand(node) is FieldInfo field && field.Name=="retiredSupplierMarkup"),
+    "native retired supplier feature uses current difficulty setting, not a hardcoded 15 percent");
+Check(mod.GetType("BraindanceExpansion.BlackBuyerWholesale")==null,
+    "no player-sell wholesale patches remain");
+var nego = native.GetType("NegociationUIManager",true)!;
+
 var forecast = Get("BuybackSign");
 var labelPrefix = forecast.GetNestedType("SupplierForecastLabel",BindingFlags.NonPublic)!.GetMethod("Prefix",flags)!;
 var signEnabled=forecast.GetField("enabled",flags)!;

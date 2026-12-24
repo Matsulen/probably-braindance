@@ -39,65 +39,20 @@ var processor = harmonyAssembly.GetType("HarmonyLib.PatchProcessor",true)!;
 var getIL = processor.GetMethods(flags).Single(m=>m.Name=="GetOriginalInstructions" && m.GetParameters().Length==2 && m.GetParameters()[1].ParameterType==typeof(System.Reflection.Emit.ILGenerator));
 var ci = harmonyAssembly.GetType("HarmonyLib.CodeInstruction",true)!;
 object? Operand(object node) => ci.GetField("operand")!.GetValue(node);
-var wholesale = Get("BlackBuyerWholesale");
-// The shipped Harmony has this extension, so native-only tests would miss a regression.
-using (var pe = new PEReader(File.OpenRead(mod.Location))) {
-    var metadata = pe.GetMetadataReader();
-    Check(!metadata.MemberReferences.Select(metadata.GetMemberReference).Any(member =>
-        metadata.GetString(member.Name) == "LocalIndex" && member.Parent.Kind == HandleKind.TypeReference &&
-        metadata.GetString(metadata.GetTypeReference((TypeReferenceHandle)member.Parent).Name) == "CodeInstructionExtensions"),
-        "release does not require Harmony CodeInstructionExtensions.LocalIndex");
-}
-var roll = wholesale.GetMethod("Roll",flags)!;
-int PickRate(Func<int,int,int> rng) => (int)roll.Invoke(null,new object[]{rng})!;
-Check(PickRate((min,max)=>min)==10 && PickRate((min,max)=>max)==20,
-    "black BD wholesale roll includes both approved endpoints");
-long Bulk(long value,int pct) => (long)wholesale.GetMethod("Discounted",flags)!.Invoke(null,new object[]{value,pct})!;
+Check(mod.GetType("BraindanceExpansion.BlackBuyerWholesale")==null,
+    "player-selling batch price override removed");
 var nativePercent = native.GetType("RNG",true)!.GetMethod("CalculatePercentageOff",flags)!;
-Check(Enumerable.Range(1,273).All(sum=>Enumerable.Range(10,11).All(percent=>Bulk(sum,percent) ==
-    (int)nativePercent.Invoke(null,new object[]{sum,-percent})!)),
-    "basket percent matches actual native whole-batch rounding");
-long[] parts = {103,217,931,1443};
-Check(Enumerable.Range(10,11).All(rate => {
-    long subtotal=0, paid=0;
-    foreach(long value in parts.Reverse()) { paid += Bulk(subtotal+value,rate)-Bulk(subtotal,rate); subtotal+=value; }
-    return paid==Bulk(parts.Sum(),rate);
-}), "checkout price allocation sums to the displayed one-time batch discount");
 var nego = native.GetType("NegociationUIManager",true)!;
-List<object> Rewritten(string patchClass,string target)
-{
-    var src = getIL.Invoke(null,new object?[]{nego.GetMethod(target,flags),null})!;
-    return ((System.Collections.IEnumerable)wholesale.GetNestedType(patchClass,BindingFlags.NonPublic)!
-        .GetMethod("Transpiler",flags)!.Invoke(null,new[]{src})!).Cast<object>().ToList();
-}
+IList Source(string target) => (IList)getIL.Invoke(null,new object?[]{nego.GetMethod(target,flags),null})!;
+bool Calls(object node,string name) => Operand(node) is MethodInfo method && method.Name==name;
 bool CallsName(List<object> instructions,string name,Type owner) =>
     instructions.Any(node=>Operand(node) is MethodInfo method && method.Name==name && method.DeclaringType==owner);
-var shown = Rewritten("TabletQuote","BuildBuying");
-var confirm = Rewritten("ConfirmQuote","GetMultiSellValue");
-var settled = Rewritten("NativeBatch","SellMultiple");
-Check(CallsName(shown,"BatchTotal",wholesale) && CallsName(shown,"TotalLabel",wholesale) &&
-      CallsName(confirm,"BatchTotal",wholesale) && CallsName(settled,"CanSell",wholesale) &&
-      CallsName(settled,"Sell",wholesale),
-    "actual native negotiation total, budget check and bulk-only checkout all bind to the wholesale hooks");
-OpCode Op(object node) => (OpCode)ci.GetField("opcode")!.GetValue(node)!;
-bool Calls(object node,string name) => Operand(node) is MethodInfo method && method.Name==name;
-IList Source(string target) => (IList)getIL.Invoke(null,new object?[]{nego.GetMethod(target,flags),null})!;
-List<object> Run(string patchClass,IList src) => ((IEnumerable)wholesale.GetNestedType(patchClass,BindingFlags.NonPublic)!
-        .GetMethod("Transpiler",flags)!.Invoke(null,new[]{src})!).Cast<object>().ToList();
-bool Ready() => (bool)wholesale.GetProperty("Ready",flags)!.GetValue(null)!;
-wholesale.GetMethod("Enable",flags)!.Invoke(null,new object?[]{null});
-Check(Ready(), "all three matching layouts enable wholesale together");
-foreach (var quote in new[]{shown,confirm}) {
-    int sum=quote.FindIndex(node => Calls(node,"SumNegociatedValue"));
-    Check(quote.Count(node=>Calls(node,"SumNegociatedValue"))==1 && sum>0 && Op(quote[sum-1])==OpCodes.Dup &&
-        Calls(quote[sum+1],"BatchTotal"),"one original SumNegociatedValue call is retained and receives the original list");
-}
-int Metadata(IEnumerable<object> nodes,string field)=>nodes.Sum(x=>((IList)ci.GetField(field)!.GetValue(x)!).Count);
-foreach(var (target,patch,mutated) in new[]{("BuildBuying","TabletQuote",shown),("GetMultiSellValue","ConfirmQuote",confirm),("SellMultiple","NativeBatch",settled)}) {
-    var original=Source(target).Cast<object>().ToList();
-    Check(Metadata(mutated,"blocks")==Metadata(original,"blocks") && Metadata(mutated,"labels")==Metadata(original,"labels"),
-        target+" label and exception block counts retained");
-}
+var shown=Source("BuildBuying").Cast<object>().ToList();
+Check(CallsName(shown,"SumNegociatedValue",nego) &&
+      CallsName(Source("GetMultiSellValue").Cast<object>().ToList(),"SumNegociatedValue",nego) &&
+      Source("SellMultiple").Cast<object>().Any(node=>Calls(node,"SellItem")),
+      "native single and batch sale calculations remain intact");
+
 var clientType=native.GetType("StoreClient")!;
 object Client(string id) {
     object c=RuntimeHelpers.GetUninitializedObject(clientType);
@@ -145,7 +100,7 @@ void CheckBuyerThemes()
     {
         enabled.SetValue(null,true);
         Check(CallsName(shown,"BuildInfoBlock",nego) && Source("Rebuild").Cast<object>().Any(node=>Calls(node,"LayoutSection")),
-            "native buyer layout still consumes the info block alongside wholesale pricing");
+            "native buyer layout still consumes the info block");
         Check(Tags(null)==default && Tags(household)==default && Tags(Guest("braindance_expansion.black_buyer"))==default,
             "a generic attraction, unrelated customer or absent buyer cannot invent a requested theme");
         warned.Add("braindance_expansion:tape_classification_life");
@@ -213,122 +168,31 @@ foreach(var queue in new[]{new[]{household,basic},new[]{basic,household}}) {
     Check(queue.All(client=>!(bool)checkGen.Invoke(ctx,new[]{client})!) && ids.Count==2,
         "native dedup predicate keeps both showcase categories in this ordering");
 }
-var storeType=native.GetType("PlayerStore")!;
-var store=RuntimeHelpers.GetUninitializedObject(storeType);
-var deskType=native.GetType("StoreClientInstance")!;
-var desk=RuntimeHelpers.GetUninitializedObject(deskType);
-storeType.GetField("instance",flags)!.SetValue(null,store);
-storeType.GetField("currentClientInstance",flags)!.SetValue(store,desk);
-void SelectClient(object c)=>deskType.GetField("storeClient",flags)!.SetValue(desk,c);
-var rateType=wholesale.GetNestedType("VisitRate",flags)!;
-var rates=wholesale.GetField("Rates",flags)!.GetValue(null)!;
-var black=Client("braindance_expansion.black_buyer");
-rates.GetType().GetMethod("Add",flags)!.Invoke(rates,new[] { black,rateType.GetConstructors(flags).Single().Invoke(new object[]{10}) });
-var items=(IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(native.GetType("GameItem")!))!;
-int Total(int raw)=>(int)wholesale.GetMethod("BatchTotal",flags)!.Invoke(null,new object[]{items,raw})!;
-SelectClient(black);
-items.Add(null);
-Check(Total(109)==109,"one item at the actual discounted customer preserves the native amount");
-items.Add(null);
-SelectClient(household);
-Check(Total(int.MinValue)==int.MinValue && Total(int.MaxValue)==int.MaxValue && Total(418)==418,
-    "unrelated client preserves native or externally patched int32 result without recalculating items");
-SelectClient(Client("braindance_expansion.black_buyer"));
-Check(Total(418)==418,"same ID without visit registration does not get wholesale");
-SelectClient(black);
-Check(Total(418)==377,"registered black buyer receives 10 percent basket discount once");
-foreach (var (target,patch,anchor) in new[]{("BuildBuying","TabletQuote","ui_nego_total"),("BuildBuying","TabletQuote","GetSellableBackInvItems"),
-    ("BuildBuying","TabletQuote","SumNegociatedValue"),("GetMultiSellValue","ConfirmQuote","SumNegociatedValue"),
-    ("GetMultiSellValue","ConfirmQuote","GetSellableBackInvItems"),("SellMultiple","NativeBatch","SellItem"),("SellMultiple","NativeBatch","CanSellThisItem")}) {
-    foreach(bool duplicate in new[]{true,false}) {
-        var src=Source(target);
-        object chosen=src.Cast<object>().Single(node=>Equals(Operand(node),anchor)||Calls(node,anchor));
-        if(duplicate) src.Add(chosen); else src.Remove(chosen);
-        var before=src.Cast<object>().ToList();
-        var result=Run(patch,src);
-        Check(!Ready() && Total(418)==418 && result.SequenceEqual(before) && !result.Any(node=>Operand(node) is MethodInfo method && method.DeclaringType==wholesale),
-            (duplicate?"duplicated ":"missing ")+target+" "+anchor+" leaves IL untouched and all bulk pricing disabled");
-        Rewritten(patch,target);
-        if(!Ready() || Total(418)!=377) throw new Exception("regeneration failed");
-    }
-}
-var tablet=Source("BuildBuying");
-var listLoad=tablet.Cast<object>().ToList().FindIndex(node=>Calls(node,"SumNegociatedValue"))-1;
-ci.GetField("opcode")!.SetValue(tablet[listLoad],OpCodes.Ldloc_0);
-Check(Run("TabletQuote",tablet).SequenceEqual(tablet.Cast<object>()) && !Ready(),"mismatched sum local rejected");
-tablet=Source("BuildBuying");
-foreach(var node in tablet.Cast<object>()) {
-    if(Op(node)==OpCodes.Ldloc_1 || Op(node)==OpCodes.Stloc_1) {
-        ci.GetField("opcode")!.SetValue(node,Op(node)==OpCodes.Ldloc_1?OpCodes.Ldloc_S:OpCodes.Stloc_S);
-        ci.GetField("operand")!.SetValue(node,(byte)41);
-    }
-}
-var moved=Run("TabletQuote",tablet);
-var customLoad=moved[moved.FindIndex(node=>Calls(node,"TotalLabel"))-1];
-Check(Ready() && Op(customLoad)==OpCodes.Ldloc_S && Equals(Operand(customLoad),(byte)41),"valid local renumbering uses the actual selling list argument");
-// Reuse the actual BuildBuying shape, varying only the local representation.
-void LocalPair(OpCode storeOp, object? dest, OpCode loadOp, object? source, bool accepted, string reason,
-    bool extraStore = false, object? extraDest = null)
+var smuggler=Get("BlackBraindanceSupplier").GetMethod("ConfigureWholesale",flags)!;
+var intent=clientType.GetField("clientIntent",flags)!;
+object Guest(string kind)
 {
-    var code = Source("BuildBuying");
-    var nodes = code.Cast<object>().ToList();
-    void Change(object node, OpCode op, object? operand) {
-        ci.GetField("opcode")!.SetValue(node,op);
-        ci.GetField("operand")!.SetValue(node,operand);
-    }
-    var write = nodes.FindIndex(node => Calls(node,"GetSellableBackInvItems")) + 1;
-    Change(nodes[write],storeOp,dest);
-    Change(nodes[listLoad],loadOp,source);
-    if (extraStore) code.Add(Activator.CreateInstance(ci,OpCodes.Stloc,extraDest));
-    var result = Run("TabletQuote",code);
-    Check(accepted ? Ready() && Total(418)==377 && CallsName(result,"TotalLabel",wholesale)
-                   : !Ready() && Total(418)==418 && result.SequenceEqual(code.Cast<object>()), reason);
+    var c=Client("fixture");
+    intent.SetValue(c,Enum.Parse(intent.FieldType,kind));
+    return c;
 }
-var generator = new DynamicMethod("QuoteLocals",typeof(void),Type.EmptyTypes).GetILGenerator();
-for (int i = 0; i < 300; i++) generator.DeclareLocal(typeof(object));
-var local = generator.DeclareLocal(typeof(object));
-Check(local.LocalIndex == 300,"fixture has a long-form local beyond byte range");
-LocalPair(OpCodes.Stloc,local,OpCodes.Ldloc,(ushort)300,true,"LocalBuilder and numeric long-form slot agree");
-LocalPair(OpCodes.Stloc,300,OpCodes.Ldloc,local,true,"LocalBuilder load preserves original operand");
-LocalPair(OpCodes.Stloc_S,(byte)255,OpCodes.Ldloc,255,true,"mixed short and long encodings");
-LocalPair(OpCodes.Stloc,300,OpCodes.Ldloc,301,false,"distinct long-form slots rejected");
-LocalPair(OpCodes.Stloc,null,OpCodes.Ldloc,null,false,"unknown slots do not compare equal");
-LocalPair(OpCodes.Stloc_S,256,OpCodes.Ldloc_S,256,false,"out-of-range short slots rejected");
-LocalPair(OpCodes.Stloc,-1,OpCodes.Ldloc,-1,false,"negative slots rejected");
-LocalPair(OpCodes.Stloc,300,OpCodes.Ldloc,local,false,"duplicate write through a different encoding rejected",true,local);
-LocalPair(OpCodes.Stloc,300,OpCodes.Ldloc,local,false,"unreadable second write cannot prove uniqueness",true,"300");
-Rewritten("TabletQuote","BuildBuying");
-Check(Ready() && Total(418)==377,"native wholesale is restored after a rejected layout");
-if (args.Length > 2) {
-    var cashier=AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.GetFullPath(args[2]));
-    var pricePass=cashier.GetType("BetterCashier.CashierPricePass",true)!;
-    var redirect=pricePass.GetMethod("Redirect",flags)!;
-    var displayTotal=pricePass.GetMethod("DisplayTotal",flags)!;
-    IList CashierIL(IList code) {
-        var changed=(IList)Activator.CreateInstance(code.GetType())!;
-        foreach (var node in (IEnumerable)redirect.Invoke(null,new[]{code})!) changed.Add(node);
-        return changed;
-    }
-    var compatible=CashierIL(Source("BuildBuying"));
-    Check(compatible.Cast<object>().Count(n=>Equals(Operand(n),displayTotal))==1 &&
-          !compatible.Cast<object>().Any(n=>Calls(n,"SumNegociatedValue")),
-          "actual Better Cashier redirects the native tablet sum");
-    var patched=Run("TabletQuote",compatible);
-    Check(Ready() && Total(418)==377 && CallsName(patched,"BatchTotal",wholesale) &&
-          CallsName(patched,"TotalLabel",wholesale) &&
-          patched.Count(n=>Equals(Operand(n),displayTotal))==1,
-          "both mods preserve the Cashier sum and apply the registered discount exactly once");
-    var reversed=CashierIL(Run("TabletQuote",Source("BuildBuying")).Aggregate(
-        (IList)Activator.CreateInstance(compatible.GetType())!, (list,node)=>{list.Add(node);return list;}));
-    Check(Ready() && reversed.Cast<object>().Count(n=>Equals(Operand(n),displayTotal))==1 &&
-          CallsName(reversed.Cast<object>().ToList(),"BatchTotal",wholesale),
-          "Cashier can also redirect the preserved original call after our patch");
-    var duplicate=CashierIL(Source("BuildBuying"));
-    duplicate.Add(duplicate.Cast<object>().Single(n=>Equals(Operand(n),displayTotal)));
-    Check(Run("TabletQuote",duplicate).SequenceEqual(duplicate.Cast<object>()) &&
-          !Ready() && Total(418)==418, "duplicate Cashier sum still triggers safe fallback");
-    Rewritten("TabletQuote","BuildBuying");
+bool Offered(object c)=>(bool)clientType.GetField("isOfferWholesale",flags)!.GetValue(c)!;
+int Rate(object c)=>(int)clientType.GetField("wholesaleDiscount",flags)!.GetValue(c)!;
+foreach(var kind in new[]{"BUY","SELL"})
+foreach(int listed in new[]{0,1,2,3})
+foreach(bool max in new[]{false,true})
+{
+    var c=Guest(kind);
+    int calls=0;
+    smuggler.Invoke(null,new object[]{c,listed,(Func<int,int,int>)((lo,hi)=>{calls++;return max?hi:lo;})});
+    bool expected=kind=="SELL" && listed>=2;
+    Check(Offered(c)==expected && calls==(expected?1:0) &&
+        (!expected || Rate(c)==(max?-20:-10)),
+        $"native wholesale only for player purchasing actual listed stock: {kind}/{listed}/{max}");
 }
+Check(Enumerable.Range(10,11).All(rate=>(int)nativePercent.Invoke(null,new object[]{5000,-rate})! ==5000-50*rate),
+    "native incoming basket discount 5000 => 4000–4500; outgoing quote is unchanged");
+
 var checkout=Get("BetterFeelCheckout");
 var chipType=Get("BetterFeelChips");
 var line=checkout.GetMethod("NativeLinePrice",flags)!;

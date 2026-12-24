@@ -23,7 +23,7 @@ namespace BraindanceExpansion
             var item = ModHelper.SpawnItem(ExpansionMod.MasterId);
             var raw = ExpansionMod.ReadTape(item);
             if (item == null || raw == null) return;
-            var finished = ConfirmedThemeCatalog.FreshSupply(raw, false);
+            var finished = ConfirmedThemeCatalog.FreshSupply(raw, false, StoreStation.GetDayCounter());
             if (finished == null) return;
             var claim = RentalSupplyClaim.Select(UnityEngine.Random.Range(0,100), UnityEngine.Random.Range(0,100));
             var physical = claim.Prepare(finished, Guid.NewGuid());

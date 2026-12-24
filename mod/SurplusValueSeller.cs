@@ -168,7 +168,7 @@ namespace BraindanceExpansion
             if (raw?.Role == TapeRole.Raw)
             {
                 var tape = theme.CreateFinished(raw.Instance, Guid.NewGuid(), raw.Complexity,
-                    theme.SampleBase(Roll(theme.SamplingCount)), SupplyBalance.RollTraits(FinishedSupplier.BlackLamp, Roll));
+                    theme.SampleBase(Roll(theme.SamplingCount)), SupplyBalance.RollTraits(FinishedSupplier.BlackLamp, Roll, StoreStation.GetDayCounter()));
                 if (tape != null && BlackLampRules.IsBlackOffer(tape))
                 {
                     ExpansionMod.WriteTape(item, tape);

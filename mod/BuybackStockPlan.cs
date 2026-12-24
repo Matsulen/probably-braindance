@@ -31,7 +31,7 @@ namespace BraindanceExpansion
         // Test real recording value before discounts or market features, never override it.
         // A bounded search allows unusual custom settings to produce no eligible supplement.
         internal static bool TrySupplement(IReadOnlyList<PrimaryDefinition> catalog, ISet<string> used,
-            Plan plan, Func<int, int> roll, out PrimaryDefinition? theme, out Sample sample)
+            Plan plan, Func<int, int> roll, out PrimaryDefinition? theme, out Sample sample, int day = 1)
         {
             var options = new List<PrimaryDefinition>();
             foreach (var candidate in catalog)
@@ -41,7 +41,7 @@ namespace BraindanceExpansion
             {
                 var candidate = options[roll(options.Count)];
                 int price = candidate.SampleBase(roll(candidate.SamplingCount));
-                var traits = SupplyBalance.RollTraits(FinishedSupplier.BuybackSign, roll);
+                var traits = SupplyBalance.RollTraits(FinishedSupplier.BuybackSign, roll, day);
                 var tape = candidate.CreateLegalFinished(Guid.NewGuid(), Guid.NewGuid(), 2, price, traits);
                 if (tape == null) continue;
                 int value = TapeMarketRules.Baseline(tape);

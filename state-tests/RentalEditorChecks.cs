@@ -61,7 +61,7 @@ internal static class RentalEditorChecks
             var remove = EditorJob.Start(Guid.NewGuid(), tracked, 57, EditKind.RemoveRental)!;
             var resumed = EditorJob.Read(remove.AdvanceNight().Encode())!;
             var output = resumed.Finish(tracked, 57, EditKind.RemoveRental, resumed.Workload, resumed.Workload)!;
-            check(standardRemoval.Workload == EditorTuning.Workload(standard.Complexity) &&
+            check(standardRemoval.Workload == EditorTuning.Workload(standard,EditKind.RemoveRental) &&
                 remove.Workload == standardRemoval.Workload * EditorTuning.TrackedRemovalWorkMultiplier &&
                 remove.Workload > standardRemoval.Workload && resumed.Workload == remove.Workload &&
                 !resumed.Matches(tracked, 58, EditKind.RemoveRental) && !resumed.Matches(standard, 57, EditKind.RemoveRental) &&

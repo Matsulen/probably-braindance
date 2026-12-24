@@ -927,27 +927,27 @@ bd_machine_unowned_input,Remove the unpaid inputs.
 
 # ========== 超梦编辑入门手册 ==========
 bd_handbook_title,Braindance Editing Handbook
-bd_handbook_desc,"A reference for editing, valuation, buyer requests, rentals and inspection."
+bd_handbook_desc,"A reference for editing, valuation, fault repair, buyer requests, rentals and inspection."
 bd_handbook_series,Braindance Editing Handbook
 bd_handbook_p1_heading,Equipment
 bd_handbook_p1_cutter_title,Rough cutter
-bd_handbook_p1_cutter_text,Converts a raw master to a finished disc.\nTrims gaps and adjusts track gain.
+bd_handbook_p1_cutter_text,"Trim gaps and adjust gain on a raw master.\nAn auto chip skips manual cutting."
 bd_handbook_p1_editor_title,Braindance editor
 bd_handbook_p1_editor_text,Edits finished discs with reusable chips.
 bd_handbook_p1_copier_title,Braindance duplicator
-bd_handbook_p1_copier_text,Keeps the original. Copies cannot be copied again.
+bd_handbook_p1_copier_text,"Uses a blank disc and keeps the original. Copies and protected discs cannot be copied."
 bd_handbook_p1_reader_title,Braindance Content Reader
 bd_handbook_p1_reader_text,"Shows the main theme, each tag’s effect on value and any rental chip."
 bd_handbook_p1_power,The rough cutter draws power only on output.\nThe editor and duplicator run overnight when powered.
 bd_handbook_p2_heading,Valuation and offers
 bd_handbook_p2_value,Disc value
 bd_handbook_p2_theme_label,Theme
-bd_handbook_p2_theme_text,The primary theme sets the base value.
+bd_handbook_p2_theme_text,"The primary theme determines base value and classification."
 bd_handbook_p2_tags_label,Tags
-bd_handbook_p2_tags_text,Extra tags and edits can both add value. Faults usually reduce it.
+bd_handbook_p2_tags_text,"Extra tags and edits can add value. Faults reduce value and complexity."
 bd_handbook_p2_demand,Offers from regular buyers
-bd_handbook_p2_request,Displayed discs attract requests. Any listed theme earns a premium.
-bd_handbook_p2_quotes_col0,Theme
+bd_handbook_p2_request,"Regular buyers request a classification, a theme and an extra tag. Matching either classification or theme earns a premium."
+bd_handbook_p2_quotes_col0,"Class or theme"
 bd_handbook_p2_quotes_col1,Requested extra tag
 bd_handbook_p2_quotes_col2,Offer
 bd_handbook_p2_quotes_r0c0,Mismatch
@@ -963,26 +963,24 @@ bd_handbook_p2_distinction,An edit cannot satisfy a request for an extra tag.
 bd_handbook_p3_heading,Supply and sales
 bd_handbook_p3_stock,Sourcing discs
 bd_handbook_p3_commission_label,Recording
-bd_handbook_p3_commission_text,A performer delivers a raw master in the agreed theme.
-bd_handbook_p3_supplier_label,Orders
-bd_handbook_p3_supplier_text,Order finished discs by calling the number on the BetterFeel business card.
+bd_handbook_p3_commission_text,"Choose a theme"
+bd_handbook_p3_supplier_text,"Call the number on the BetterFeel card"
 bd_handbook_p3_display,Display case
-bd_handbook_p3_buyers,Display finished discs or players to attract buyers.
-bd_handbook_p3_sellers,"Display the neon sign to buy discs, order recordings or take editing jobs."
+bd_handbook_p3_buyers,"Attract buyers"
+bd_handbook_p3_sellers,"Disc sellers and rough-cut clients"
 bd_handbook_p3_advertising,Advertising revenue
-bd_handbook_p3_commission_note,Ads earn a commission on sale. Some reduce the selling price or lead to complaints.
+bd_handbook_p3_commission_note,"Selling a braindance with an advertising chip earns <b>extra commission</b>, but <b>reduces the selling price</b>."
 bd_handbook_p4_heading,Rentals and returns
 bd_handbook_p4_lease,Starting a rental
-bd_handbook_p4_lease_terms,Fit a rental chip with the editor. Sell the disc as Rental Only at the counter. The customer pays daily rent and returns the disc when the term ends.
 bd_handbook_p4_proceeds,Income and returns
 bd_handbook_p4_income_label,Payment
-bd_handbook_p4_income_text,Rental discs sell for less up front. Rent is paid at opening from the next day.
-bd_handbook_p4_return_label,On return
-bd_handbook_p4_return_text,Rent the disc out again or remove its rental chip to sell it as a standard disc.
+bd_handbook_p4_income_text,"As customers return the braindance, only a small initial payment is collected at checkout. <b>Rent is settled at opening each day</b> from the next day."
+bd_handbook_p4_return_label,"Disc returned"
+bd_handbook_p4_return_text,"Rent it out again, or remove the rental chip to sell it as a standard disc."
 bd_handbook_p4_origin_label,Rights
-bd_handbook_p4_origin_text,A chip installed by a previous owner earns no rent for your shop.
+bd_handbook_p4_origin_text,"A purchased rental disc <b>earns no rent</b> for your shop while its original rental chip remains installed."
 bd_handbook_p4_default_title,Risk of default
-bd_handbook_p4_default_body,A renter may stop paying and keep the disc. Untracked discs cannot be recovered.
+bd_handbook_p4_default_body,"Renters may refuse to return a disc. A <b>tracked rental chip</b> helps Security recover it."
 bd_handbook_p5_heading,Inspecting purchases
 bd_handbook_p5_verify,Checking rental status
 bd_handbook_p5_fraud,A seller may falsify the label. Check the disc with the Braindance Content Reader before purchase.
@@ -994,11 +992,11 @@ bd_handbook_p5_states_r1c0,Rental or tracked rental chip
 bd_handbook_p5_states_r1c1,Rental Only
 bd_handbook_p5_correct,Incorrect labels
 bd_handbook_p5_before_label,Before sale
-bd_handbook_p5_before_text,Use Confront seller on the reader when available.
+bd_handbook_p5_before_text,"Reader → Confront seller"
 bd_handbook_p5_after_label,After sale
-bd_handbook_p5_after_text,Match Label corrects the label without changing the chip.
+bd_handbook_p5_after_text,"Reader → Match Label"
 bd_handbook_p5_resale_title,Resale risk
-bd_handbook_p5_resale_body,Selling a rental as a standard disc can lead to refund claims and fraud charges.
+bd_handbook_p5_resale_body,"Passing off a Rental Only braindance as a standard disc may constitute <b>fraud</b>!"
 
 # 旧存档兼容：以下名称仅供旧盘、已预约的题材和在途订单使用。
 primary_theme_food,Food
@@ -1359,3 +1357,33 @@ shell_screens_case-wave,Ocean Wave
 shell_screens_case-cat,Cat
 bd_machine_printer_manual_title,Braindance Shell Printer Instructions
 bd_machine_printer_manual_body,"Insert a non-theatrical finished braindance and connect power.\nSelect a shell, palette and screen design; then start printing.\nPrinting runs overnight and preserves the recording. Modules are supported."
+
+content_screen-tearing,"Screen tearing"
+content_audio-distortion,"Audio distortion"
+content_color-shift,"Color shift"
+content_motion-stutter,"Motion stutter"
+content_sensory-mismatch,"Sensory mismatch"
+content_screen-shake,"Screen shake"
+cheap_tape_seller_name,"Cheap Braindance Supplier"
+cheap_tape_seller_offer,"I've got a few braindances nobody wanted. The content is fine, but the editing is a mess. If you know your stuff, you could fix them up. Take the lot and I'll give you a better price."
+edit_chip_repair_desc,"Also removes the following flaws if present: {0}."
+
+# Handbook: faults and refurbishment / repair reference
+bd_handbook_p6_heading,"Faults and repair"
+bd_handbook_p6_source,"Faulty discs and repair"
+bd_handbook_p6_source_body,"Braindances from different sources have different faults. A disc may contain several faults."
+bd_handbook_p6_work_body,"<b>Faults reduce a braindance's estimated value</b>. They can be repaired using a Braindance Editor."
+bd_handbook_p6_use_body,"Insert the appropriate chip and disc into the editor. Once editing is complete, <b>the matching faults are removed and replaced with the corresponding edit tag</b>."
+bd_handbook_p7_heading,"Fault repair methods"
+bd_handbook_p7_col_chip,"Edit chip"
+bd_handbook_p7_col_fault,"Faults repaired"
+bd_handbook_p7_note,"<b>White housings</b> identify functional edit chips. <b>Except for Noise Reduction</b>, these chips can also be used directly on discs without faults. Identical edit tags <b>do not stack</b>."
+bd_handbook_p7_footage_faults,"Low picture quality\nScreen tearing"
+bd_handbook_p7_sensory_faults,"Poor quality\nSensory mismatch"
+bd_handbook_p3_master_label,"Raw master"
+bd_handbook_p3_product_label,"Finished disc"
+bd_handbook_p4_install_label,"Editor: fit rental chip"
+bd_handbook_p4_rental_label,"Rental Only"
+bd_handbook_p4_daily_label,"Customer pays daily"
+bd_handbook_p4_remove_label,"Editor: remove rental chip"
+bd_handbook_p4_ordinary_label,"Standard disc"

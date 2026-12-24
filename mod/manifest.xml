@@ -3,7 +3,7 @@
   <ID>braindance_expansion</ID>
   <Name>Braindance Expansion</Name>
   <Author>Stelaphix</Author>
-  <ModVersion>1.0.6-b</ModVersion>
+  <ModVersion>1.0.7</ModVersion>
   <Description>Braindance Expansion with market news and advance tips from the information broker.</Description>
   <GameVersions><Version>1.0.1.5</Version><Version>1.0.2.1</Version><Version>1.0.2.2</Version></GameVersions>
   <Prerequisites />

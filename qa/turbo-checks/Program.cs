@@ -91,6 +91,31 @@ foreach (var m in game.GetType("GameItem").Methods.Where(m => m.Name == "SetSpri
     play.Emit(OpCodes.Call, Mock("Play"));
     play.Emit(OpCodes.Ret);
 }
+// The scheduler, link lookup, ordering/filter logic and actual native transfer
+// remain intact. Headless fixture substitutes only scene discovery and colours.
+{
+    var swatch = Replace(G("HopperHelper","Swatch"));
+    // Avoid creating a managed reference to a Unity type in the test executable.
+    var colorType = G("HopperHelper","Swatch").ReturnType;
+    var local = new VariableDefinition(colorType);
+    G("HopperHelper","Swatch").Body.Variables.Add(local);
+    swatch.Emit(OpCodes.Ldloca_S,local);
+    swatch.Emit(OpCodes.Initobj,colorType);
+    swatch.Emit(OpCodes.Ldloc_0);
+    swatch.Emit(OpCodes.Ret);
+    var away=Replace(G("HopperHelper","IsAway"));
+    away.Emit(OpCodes.Ldc_I4_0);away.Emit(OpCodes.Ret);
+    var all=Replace(G("PlayerStore","FindAllItem",1));
+    all.Emit(OpCodes.Call,Mock("HopperItems"));
+    all.Emit(OpCodes.Castclass,G("PlayerStore","FindAllItem",1).ReturnType);
+    all.Emit(OpCodes.Ret);
+    foreach(var type in new[]{"MachineFeedDispenser","MachineBlender"})
+    {
+        // Scene-specific blend caches cannot exist in this machine fixture.
+        var flush=Replace(G(type,"FlushPendingAutoBlend"));
+        flush.Emit(OpCodes.Ldc_I4_0);flush.Emit(OpCodes.Ret);
+    }
+}
 using var bytes = new MemoryStream();
 game.Write(bytes);
 bytes.Position = 0;
@@ -142,7 +167,7 @@ void Tag(object it, string key, object value)
     }
 }
 object Slot(object? current = null) { var slot = Un(N("GameSlotInventory")); Set(slot, "currentItem", current); return slot; }
-object Grid() { var grid = Un(N("GameGridInventory")); Set(grid, "items", Activator.CreateInstance(typeof(List<>).MakeGenericType(N("GameItem")))); return grid; }
+object Grid() { var grid = Un(N("GameGridInventory")); Set(grid, "items", Activator.CreateInstance(typeof(List<>).MakeGenericType(N("GameItem")))); N("TagSystem").GetField("<dict>k__BackingField", flags)!.SetValue(grid, Activator.CreateInstance(N("TagSystem").GetProperty("dict",flags)!.PropertyType)); return grid; }
 IList Contents(object grid) => (IList)N("GameGridInventory").GetField("items", flags)!.GetValue(grid)!;
 object DiscGrid(int rows = 3)
 {
@@ -169,11 +194,13 @@ object Disc(string id, object tape, bool owned)
     return it;
 }
 var ui = Un(N("UISettings")); Set(ui, "gridSize", 16); N("UISettings").GetField("current", flags)!.SetValue(null, ui);
-void InstallRule(object owner, object destination)
+void InstallRule(object owner, object destination, bool allowIntake=false)
 {
     var pred = owner.GetType().GetMethods(flags).Single(x => x.Name.StartsWith("<.ctor>") && x.ReturnType == typeof(bool) && x.GetParameters().Length == 2);
     var prop = destination.GetType().GetProperty("mayInventoryAddItemFunc", flags)!;
     Set(destination, "mayInventoryAddItemFunc", pred.CreateDelegate(prop.PropertyType, owner));
+    N("TagSystem").GetMethod("EnableTag",flags,null,new[]{typeof(string)},null)!.Invoke(destination,new object[]{"NO_HOPPER_INVENTORY_TAG"});
+    if(owner.GetType()==M("BraindanceMachineOutput"))Set(owner,"allowIntake",allowIntake);
 }
 
 var baseline = args.Length > 2 && args[2] == "baseline";
@@ -191,7 +218,7 @@ Shims.audio = Un(N("AudioManager"));
 
 // Use a real tracked rental whose removal takes three ordinary steps at stock
 // speed. The test-only balance is isolated from all player-edited files.
-Static("Balance", "Load", "machines.editor.base_workload=6\nmachines.editor.energy=8\nmachines.editor.speed=16\nmachines.workload_percent=150\nmachines.editor.trackerRemovalMultiplier=2\ncomplexity.theme.animal-senses=13", null);
+Static("Balance", "Load", "machines.editor.base_workload=6\nmachines.editor.energy=8\nmachines.editor.speed=16\nmachines.workload_percent=150\nmachines.editor.trackerRemovalMultiplier=2\ncomplexity.theme.animal-senses=14", null);
 var details = Static("RecordingContent", "Read", "animal-senses", "", "noise", Enum.Parse(M("EditKind"), "None"), false, false, 750, 0, Enum.Parse(M("RentalMode"), "None"), false);
 object Edit(object it, string kind) => Static("Tape", "Edit", it, Enum.Parse(M("EditKind"), kind), Guid.NewGuid());
 var source = Edit(Edit(Static("Tape", "Raw", Guid.NewGuid(), 3, details), "RoughCut"), "TrackedRental");
@@ -289,9 +316,9 @@ void Editor(string mode)
     Set(op, "workSlot", work);
     Set(op, "workLocks", M("BraindanceWorkLocks").GetConstructors(flags).Single(c => !c.IsStatic).Invoke(new[] { host, first, work }));
     var output = Un(M("BraindanceMachineOutput"));
-    var grid = DiscGrid(2);
+    var grid = DiscGrid(mode == "automation" ? 5 : 2);
     Set(output, "Grid", grid);
-    InstallRule(output, grid);
+    InstallRule(output, grid, mode == "automation");
     Set(op, "output", output);
     Set(op, "modules", Grid());
     Set(op, "workloadLabel", Un(N("MachineryText")));
@@ -333,6 +360,29 @@ void Editor(string mode)
         Use(extra, host);
         Night();
         Check(Shims.count == count && Shims.sounds == count && Energy() == 75 && Contents(grid).Count == 1, mode + " stale action and idle night do nothing");
+    }
+    if (mode == "automation")
+    {
+        var intake=Hopper(true,2001,11);
+        var outlet=Hopper(false,2002);
+        var destination=DiscGrid(7);
+        Attach(grid,intake);
+        Attach(destination,outlet);
+        Apply(N("HopperHelper"),"Link",null,intake,outlet);
+        var list=(IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(N("GameItem")))!;
+        list.Add(intake);list.Add(outlet);Shims.items=list;
+        for (int d=12;d<=14;d++) { Set(station,"dayCounter",d);Night(); }
+        Check(Energy()==75 && !Has(host,jobTag) && ReferenceEquals(Read(tape,"parentInventory"),grid) &&
+            Contents(grid).Count==2 && ReferenceEquals(Read(chip,"parentInventory"),first) && !Has(chip,"LOCKED_TAG"),
+            "actual editor completes same physical disc and preserves chip with output intake installed");
+        var expected=(string)Apply(M("Tape"),"Encode",Static("ExpansionMod","ReadTape",tape))!;
+        Apply(N("HopperHelper"),"RunWindow",null,2);
+        Check(Contents(grid).Count==2,"native phase 2 respects phase 3 editing-output schedule");
+        Apply(N("HopperHelper"),"RunWindow",null,3);
+        Check(ReferenceEquals(Read(tape,"parentInventory"),destination) && Contents(grid).Count==1 &&
+            expected==(string)Apply(M("Tape"),"Encode",Static("ExpansionMod","ReadTape",tape))!,
+            "native phase 3 transfers the edited tape with complete unchanged committed content");
+        return;
     }
     if (mode == "external listeners")
     {
@@ -480,7 +530,7 @@ void RestoreCopier(string mode)
     var output = Un(M("BraindanceMachineOutput"));
     var grid = DiscGrid();
     Set(output, "Grid", grid);
-    InstallRule(output, grid);
+    InstallRule(output, grid, mode == "automation");
     Set(op, "output", output);
     Set(op, "machine", host);
     Set(op, "sourceSlot", first);
@@ -581,10 +631,155 @@ void RestoreCopier(string mode)
         Removable(tape) && Removable(carrier) && Number(power, energyTag) == 87 && Contents(grid).Count == 1 &&
         ReferenceEquals(Contents(grid)[0], carrier), mode + " commits to the scheduled blank and frees both discs");
 }
+object Hopper(bool intake,int id,int order=1) {
+    var h=Item(intake?"hopper_in":"hopper_out");
+    Set(h,"uniqueId",id);
+    Tag(h,intake?"HOPPER_INTAKE_TAG":"HOPPER_OUTLET_TAG",true);
+    Tag(h,"HOPPER_ORDER_INT",order);
+    Tag(h,"HOPPER_FILTER_MODE_INT",0);
+    Tag(h,"HOPPER_FILTER_STRING","");
+    Tag(h,"HOPPER_KEEP_INT",0);
+    Tag(h,"HOPPER_ON_ADD_BOOL",false);
+    // Native hopper is a 2x2 piece; not a fake one-cell marker.
+    var footprint=Activator.CreateInstance(N("GridShapeBuilder"),2,2)!;
+    Apply(N("GridShapeBuilder"),"SetDataFill",footprint,(byte)1);
+    var shape=Apply(N("GridShapeBuilder"),"Build",footprint)!;
+    Set(h,"shape",shape);Set(h,"modifiedShape",shape);
+    return h;
+}
+void Attach(object grid,object item) {
+    var chosen=Apply(N("GameGridInventory"),"TryFindOneValidInventorySlot",grid,item)!;
+    Check(chosen!=null,"native grid accepts "+Read(item,"identifier"));
+    Apply(N("SlotMarker"),"TryAcceptOnce",chosen,1);
+    Check(ReferenceEquals(Read(item,"parentInventory"),grid),"native transfer places "+Read(item,"identifier"));
+}
+void Automation()
+{
+    Shims.Reset();
+    int rows=(int)M("BraindanceMachineOutput").GetField("AutomationRows",flags)!.GetRawConstantValue()!;
+    // Build the usual headless machine graph, retaining production Cycle,
+    // native power accounting, committed tape revision and all locks.
+    var copier=Un(M("Duplicator"));
+    var host=Item("braindance_duplicator");
+    Set(copier,"machine",host);
+    Set(copier,"modules",Grid());
+    Set(copier,"workloadLabel",Un(N("MachineryText")));
+    Set(copier,"progressLayout",Un(N("MachineryStack")));
+    Set(copier,"bar",Un(N("MachineryProgressBar")));
+    var power=Item("energy_credit");
+    Tag(power,"power_source_item",true);Tag(power,energyTag,99);Tag(power,"power_source_item_max_energy",100);
+    var cell=Slot(power);
+    Set(copier,"battery",cell);Set(power,"parentInventory",cell);
+    Tag(host,"STANDARD_MACHINE_TAG",true);
+    Tag(host,"MACHINERY_DRAWN_POWER_BASE",12);Tag(host,"machinery_drawn_power",12);
+    Apply(N("MachineProgressHelper"),"InitProgressTypeMachine",null,host,12,false);
+    var sourceDisc=Disc(masterId,original,true);
+    var first=Slot(sourceDisc);
+    Set(sourceDisc,"parentInventory",first);Set(copier,"sourceSlot",first);
+    var blankGrid=DiscGrid(rows);
+    Set(copier,"carrierSlot",blankGrid);InstallRule(copier,blankGrid);
+    Set(copier,"workLocks",M("BraindanceWorkLocks").GetConstructors(flags).Single(c=>!c.IsStatic).Invoke(new[]{host,first,blankGrid}));
+    var supply=DiscGrid(7);
+    var destination=DiscGrid(rows);
+    var intake=Hopper(true,1001);
+    var outlet=Hopper(false,1002);
+    Attach(supply,intake);
+    Attach(blankGrid,outlet);
+    var result=Un(M("BraindanceMachineOutput"));
+    var resultGrid=DiscGrid(rows);
+    Set(result,"Grid",resultGrid);InstallRule(result,resultGrid,true);Set(copier,"output",result);
+    var outputIntake=Hopper(true,1003,6);
+    var deliveryOutlet=Hopper(false,1004);
+    Attach(resultGrid,outputIntake);
+    Attach(destination,deliveryOutlet);
+    Apply(N("HopperHelper"),"Link",null,intake,outlet);
+    Apply(N("HopperHelper"),"Link",null,outputIntake,deliveryOutlet);
+    Check(Number(intake,"HOPPER_LINK_INT")==1002 && Number(outputIntake,"HOPPER_LINK_INT")==1004,
+        "real hopper link stores the native outlet unique ID");
+    var inBlank=Disc("braindance_carrier",Static("Tape","Blank",Guid.NewGuid()),true);
+    var pinned=Disc("braindance_carrier",Static("Tape","Blank",Guid.NewGuid()),true);
+    Tag(pinned,"PINNED_TAG",true);
+    var finished=Disc(masterId,Static("Tape","FromOrdinarySupplier",Guid.NewGuid(),Guid.NewGuid(),3),true);
+    var raw=Disc(masterId,Static("Tape","Raw",Guid.NewGuid(),3,null),true);
+    var edited=Disc("braindance_carrier",completeCopy(),true);
+    object completeCopy() {
+        var b=Static("Tape","Blank",Guid.NewGuid());
+        var j=Static("CopyJob","Start",Guid.NewGuid(),original,b);
+        return Static("Tape","Finish",j,original,b);
+    }
+    foreach(var it in new[]{inBlank,pinned,finished,raw,edited})Attach(supply,it);
+    var list=(IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(N("GameItem")))!;
+    list.Add(intake);list.Add(outlet);list.Add(outputIntake);list.Add(deliveryOutlet);
+    Shims.items=list;
+    // Use native before-machines scheduler. Role filter belongs to the destination,
+    // independent of shared item identifier or intake whitelist.
+    Apply(N("HopperHelper"),"RunWindow",null,1);
+    Check(Contents(blankGrid).Count==2 && Contents(blankGrid).Contains(inBlank) &&
+        Contents(supply).Contains(pinned) && Contents(supply).Contains(finished) &&
+        Contents(supply).Contains(raw) && Contents(supply).Contains(edited),
+        "native phase 1 transfers only the unpinned blank, not finished carrier or raw master");
+    string before=(string)Apply(M("Tape"),"Encode",Static("ExpansionMod","ReadTape",inBlank))!;
+    // Force a one-night copy without altering production values or flow.
+    Static("Balance","Load","machines.duplicator.speed=1000",null);
+    Apply(copier.GetType(),"Cycle",copier);
+    var copied=Static("ExpansionMod","ReadTape",inBlank);
+    Check(ReferenceEquals(Read(inBlank,"parentInventory"),resultGrid) &&
+        Read(copied,"Role").ToString()=="Finished" && Number(power,energyTag)==87 &&
+        !Has(host,"braindance_expansion.copy_job_v1") && !Has(outlet,"LOCKED_TAG") &&
+        ReferenceEquals(Read(sourceDisc,"parentInventory"),first) &&
+        Equals(Apply(M("Tape"),"Encode",Static("ExpansionMod","ReadTape",sourceDisc)),Apply(M("Tape"),"Encode",original)),
+        "actual copy night consumes 12 power, preserves master, and ejects one physical output beside intake");
+    Apply(copier.GetType(),"Cycle",copier);
+    Check(Number(power,energyTag)==87,"hopper with no remaining blank never starts or pays for a job");
+    Apply(N("HopperHelper"),"RunWindow",null,1);
+    Check(ReferenceEquals(Read(inBlank,"parentInventory"),resultGrid),"phase 1 does not run phase 2 output hopper");
+    Apply(N("HopperHelper"),"RunWindow",null,2);
+    Check(ReferenceEquals(Read(inBlank,"parentInventory"),destination) &&
+        Contents(resultGrid).Count==1 && Contents(blankGrid).Count==1 &&
+        (string)Apply(M("Tape"),"Encode",Static("ExpansionMod","ReadTape",inBlank))! == (string)Apply(M("Tape"),"Encode",copied)! &&
+        before!=(string)Apply(M("Tape"),"Encode",copied)!,
+        "native phase 2 delivers the same physical committed copy and data once");
+    Apply(N("HopperHelper"),"RunWindow",null,2);
+    Check(Contents(destination).Count==2,"re-running hopper phase does not duplicate the output");
+    // Keep, filter and pin are vanilla rules, not a new transfer implementation.
+    Tag(pinned,"PINNED_TAG",false);Tag(intake,"HOPPER_FILTER_MODE_INT",1);Tag(intake,"HOPPER_FILTER_STRING",masterId);
+    Apply(N("HopperHelper"),"RunWindow",null,1);
+    Check(Contents(blankGrid).Count==1,"native inclusion filter can hold back the blank");
+    Tag(intake,"HOPPER_FILTER_MODE_INT",0);Tag(intake,"HOPPER_KEEP_INT",1);
+    // One blank and one finished carrier share the native ID. The native keep
+    // counter counts the identifier, not the contents; admission still rejects the copy.
+    Apply(N("HopperHelper"),"RunWindow",null,1);
+    Check(Contents(blankGrid).Count==2 && Contents(blankGrid).Contains(pinned) && Contents(supply).Contains(edited),
+        "native keep and shared carrier ID leave the unsuitable disc untouched");
+    // A full destination must leave the existing disc physically in machine output.
+    for(int i=0;i<rows-3;i++)Attach(destination,Disc(masterId,original,true));
+    // Cycle must pause before charging when the linked destination AND local
+    // output are full. Restore one output row through native delivery.
+    for(int i=0;i<rows-2;i++)
+    {
+        var disc=Disc(masterId,original,true);
+        var mark=Apply(result.GetType(),"FindForMachine",result,disc)!;
+        Apply(N("SlotMarker"),"TryAcceptOnce",mark,1);
+    }
+    Apply(N("HopperHelper"),"RunWindow",null,2);
+    Check(Contents(resultGrid).Count==rows-1,"full linked destination retains every product in machine output");
+    Apply(copier.GetType(),"Cycle",copier);
+    Check(Number(power,energyTag)==87 && ReferenceEquals(Read(pinned,"parentInventory"),blankGrid) &&
+        Read(Static("ExpansionMod","ReadTape",pinned),"Role").ToString()=="Blank",
+        "full local output with a hopper pauses copy without debiting or changing blank");
+    Apply(N("GameGridInventory"),"Expel",destination,Contents(destination)[1]);
+    Apply(N("HopperHelper"),"RunWindow",null,2);
+    Check(Contents(resultGrid).Count==rows-2 && Contents(destination).Count==rows-1,"freeing one destination row enables one native transfer");
+    Apply(copier.GetType(),"Cycle",copier);
+    Check(Number(power,energyTag)==75 && ReferenceEquals(Read(pinned,"parentInventory"),resultGrid) &&
+        Contents(resultGrid).Count==rows-1 && !Has(host,"braindance_expansion.copy_job_v1"),
+        "next cycle completes the held blank exactly once when a local slot opens");
+    Static("Balance","Load","machines.editor.base_workload=6\nmachines.editor.energy=8\nmachines.editor.speed=16\nmachines.workload_percent=150\nmachines.editor.trackerRemovalMultiplier=2\ncomplexity.theme.animal-senses=14",null);
+}
 if (baseline) Editor("baseline");
 else
 {
-    Programs(); Editor("program");
+    Programs(); Editor("program"); Automation(); Editor("automation");
     foreach (string mode in new[] { "external listeners", "duplicate callback", "two boosts then night", "finish on boost", "existing night", "same-day reload", "blocked then resume", "missing cell", "missing chip", "missing tape", "unowned chip", "unowned host", "unowned tool", "insufficient energy", "invalid old job", "zero speed", "missing cycle callback", "power lost in early callback", "blocked output" })
         Editor(mode);
     Shims.Reset();
@@ -611,6 +806,8 @@ public static class Shims
     public static bool AllowRemoval(object item, object inventory) => true;
     public static Action? before;
     public static object NewTool() => tool;
+    public static object items = null!;
+    public static object HopperItems() => items;
     public static void Destroy(object o)
     {
         if (!ReferenceEquals(o, tool)) throw new Exception("wrong item destroyed");

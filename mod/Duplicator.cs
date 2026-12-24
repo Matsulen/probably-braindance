@@ -7,18 +7,18 @@ namespace BraindanceExpansion
         private const string JobTag = "braindance_expansion.copy_job_v1";
         private const string LegacyStarterWornTag = "braindance_expansion.shop_worn_copier_v1";
         private const string PowerStarvedTag = "braindance_expansion.power_starved";
-        private const int QueueCapacity = 3;
+        internal const int QueueCapacity = BraindanceMachineOutput.AutomationRows;
         private readonly GameItem machine;
         private readonly GameSlotInventory battery = new GameSlotInventory();
         private readonly GameGridInventory modules = new GameGridInventory(MachineHelper.DEFAULT_MODULE_BAY_CONFIG, MachineHelper.DEFAULT_MODULE_BAY_WIDTH);
         private readonly GameSlotInventory sourceSlot = new GameSlotInventory(SpriteKeys.TapeWidth, SpriteKeys.TapeHeight);
         // SaveManager restores by storage node index. The former 2x1 slot and
-        // its (0,0) disc become the top row of this single 2x3 inventory.
+        // all previous grid coordinates stay valid in the larger 2x5 inventory.
         private readonly GameGridInventory carrierSlot = new GameGridInventory(SpriteKeys.TapeWidth, QueueCapacity);
         private readonly MachineryProgressBar bar = new MachineryProgressBar(0f);
         private readonly MachineryText workloadLabel = BraindanceMachineView.CreateWorkloadLabel();
         private readonly MachineryStack progressLayout;
-        private readonly BraindanceMachineOutput output = new BraindanceMachineOutput(QueueCapacity);
+        private readonly BraindanceMachineOutput output = new BraindanceMachineOutput(QueueCapacity, allowIntake: true);
         private readonly BraindanceWorkLocks workLocks;
         private string? issue;
         private string? displayedSprite;
@@ -58,11 +58,18 @@ namespace BraindanceExpansion
                 GeneralHelper.IsItemOwned(inserted) && ExpansionMod.ReadTape(inserted) is Tape tape &&
                 tape.Role == TapeRole.Finished && (tape.Source == Guid.Empty ||
                     (inventory is GameSlotInventory slot && ReferenceEquals(inserted, slot.childItem)));
+            // Opt out of the native unrestricted hopper bypass, then admit only an
+            // outlet. The normal grid API checks geometry and all other requirements.
+            // Native hopper transfers use the same admission rule as manual input.
+            carrierSlot.EnableTag(HopperHelper.NO_HOPPER_INVENTORY_TAG);
             carrierSlot.mayInventoryAddItemFunc = (inserted, inventory) =>
-                GeneralHelper.IsItemOwned(inserted) && ExpansionMod.ReadTape(inserted) is Tape tape &&
-                (ReferenceEquals(inserted.parentInventory, carrierSlot)
+                GeneralHelper.IsItemOwned(inserted) && inserted.unitCount == 1 &&
+                (HopperHelper.IsOutlet(inserted) ||
+                 (!HopperHelper.IsHopper(inserted) && ExpansionMod.ReadTape(inserted) is Tape tape &&
+                  (ReferenceEquals(inserted.parentInventory, carrierSlot)
                     ? tape.Role == TapeRole.Blank || tape.Role == TapeRole.Finished
-                    : tape.Role == TapeRole.Blank && carrierSlot.childItems.Count < QueueCapacity);
+                    : tape.Role == TapeRole.Blank &&
+                      CountMedia() < QueueCapacity)));
             MachineHelper.SetupBatterySlot(battery, machine);
             MachineryHelper.InitMachinery(machine, TrialTuning.BaseEnergy, isTogglable: false);
             MachineProgressHelper.InitProgressTypeMachine(machine, TrialTuning.BaseSpeed, useDefaultTooltip: false);
@@ -85,6 +92,14 @@ namespace BraindanceExpansion
             machine.ReadTagInt(ModuleHelper.TOTAL_PERCENTAGE_PERFORMANCE_BONUS_INT),
             machine.ReadTagInt(ModuleHelper.TOTAL_PERCENTAGE_QUALITY_BONUS_INT));
         private static void SetDescription(GameItem item) => item.shortDescription = ExpansionMod.L("bd_machine_copier_desc");
+
+        private int CountMedia()
+        {
+            int count = 0;
+            foreach (var item in carrierSlot.childItems)
+                if (!HopperHelper.IsHopper(item)) count++;
+            return count;
+        }
 
         private (GameItem? Item, Tape? Tape) Carrier(CopyJob? job)
         {

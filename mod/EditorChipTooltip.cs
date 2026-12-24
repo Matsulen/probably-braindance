@@ -48,9 +48,16 @@ namespace BraindanceExpansion
             var sourceLabel = source == null ? null : ExpansionMod.L("content_" + source);
             int delta = chip.Edit == EditKind.ExplicitAdvertising ? TapeMarketRules.ExplicitAdPercent - 100 :
                 TapeMarketRules.EditValue(chip.Edit);
+            var repaired = new Dictionary<string,int>(StringComparer.Ordinal);
+            foreach(var id in FaultCatalog.RepairedBy(chip.Edit)) repaired[ExpansionMod.L("content_"+id)]=TapeMarketRules.TraitValue(id);
             foreach (var slice in Slices(text, sourceLabel, source == null ? 0 : TapeMarketRules.TraitValue(source), delta))
-                builder.Add(slice.Text, slice.Color.HasValue ? (RenderHandler.ColorPalette)slice.Color.Value : color,
+            {
+                int? selected=slice.Color;
+                if(slice.Text.Length>2 && slice.Text[0]=='[' && slice.Text[slice.Text.Length-1]==']' &&
+                    repaired.TryGetValue(slice.Text.Substring(1,slice.Text.Length-2),out int faultValue)) selected=ReaderReport.TraitColor(faultValue);
+                builder.Add(slice.Text, selected.HasValue ? (RenderHandler.ColorPalette)selected.Value : color,
                     "", bold, italic, underline, strike, background, underlineColor, strikeColor);
+            }
             return builder.NextLine();
         }
 

@@ -30,10 +30,6 @@ namespace BraindanceExpansion
             ["clear-audio"] = () => Balance.Int("tape.traitValue.clear-audio", 150, -10000, 10000, "词条「清晰音频」的估值调整（信用点，负数表示减值）。"),
             ["well-known"] = () => Balance.Int("tape.traitValue.well-known", 100, -10000, 10000, "词条「知名」的估值调整（信用点，负数表示减值）。"),
             ["olfactory-data"] = () => Balance.Int("tape.traitValue.olfactory-data", 350, -10000, 10000, "词条「嗅觉信息」的估值调整（信用点，负数表示减值）。"),
-            ["low-picture-quality"] = () => Balance.Int("tape.traitValue.low-picture-quality", -100, -10000, 10000, "词条「低画质」的估值调整（信用点，负数表示减值）。"),
-            ["noise"] = () => Balance.Int("tape.traitValue.noise", -100, -10000, 10000, "词条「噪音」的估值调整（信用点，负数表示减值）。"),
-            ["rough-cut"] = () => Balance.Int("tape.traitValue.rough-cut", -150, -10000, 10000, "词条「粗糙剪辑」的估值调整（信用点，负数表示减值）。"),
-            ["poor-quality"] = () => Balance.Int("tape.traitValue.poor-quality", -200, -10000, 10000, "词条「劣质」的估值调整（信用点，负数表示减值）。"),
             ["luxury-item"] = () => Balance.Int("tape.traitValue.luxury-item", 0, -10000, 10000, "词条「奢侈品」的估值调整（信用点，负数表示减值）。"),
         };
 
@@ -45,7 +41,7 @@ namespace BraindanceExpansion
             return false;
         }
 
-        internal static bool IsKnownTrait(string id) => ExtraValues.ContainsKey(id) || ExpandedTraits.IsExtra(id);
+        internal static bool IsKnownTrait(string id) => ExtraValues.ContainsKey(id) || ExpandedTraits.IsExtra(id) || FaultCatalog.IsKnown(id);
 
         // The tooltip uses the same inputs and contribution functions as the price calculation.
         internal static bool IsCopy(Tape tape) => tape.Role == TapeRole.Finished && tape.Source != Guid.Empty;
@@ -74,7 +70,7 @@ namespace BraindanceExpansion
             Math.Max(MinimumPrice, RecordingValue(primary, extras, NewRecordingFaults, false));
 
         internal static int TraitValue(string id) =>
-            ExtraValues.TryGetValue(id, out var value) ? value() : ExpandedTraits.ExtraValue(id);
+            ExtraValues.TryGetValue(id, out var value) ? value() : FaultCatalog.IsKnown(id) ? FaultCatalog.Value(id) : ExpandedTraits.ExtraValue(id);
 
         internal static int EditContribution(RecordingContent content, EditKind edit)
         {

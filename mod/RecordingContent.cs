@@ -134,6 +134,39 @@ namespace BraindanceExpansion
             ? Balance.Int("complexity.edit." + kind, Tier(def.Value), 0, 1000, "剪辑词条复杂度，同时计入添加该剪辑的工作量。") : 0;
     }
 
+    // Existing fault-string save format, shared by valuation, supply and editing.
+    internal static class FaultCatalog
+    {
+        internal static readonly (string Id, int Value, int Complexity, EditKind Repair)[] All =
+        {
+            ("noise", -100, -2, EditKind.Denoise),
+            ("low-picture-quality", -100, -3, EditKind.FootageRepair),
+            ("rough-cut", -150, -4, EditKind.PremiumEdit),
+            ("poor-quality", -200, -6, EditKind.SensoryRemapping),
+            ("screen-tearing", -75, -3, EditKind.FootageRepair),
+            ("audio-distortion", -75, -3, EditKind.Dolby),
+            ("color-shift", -50, -2, EditKind.ColorCorrection),
+            ("motion-stutter", -100, -4, EditKind.FrameInterpolation),
+            ("sensory-mismatch", -150, -5, EditKind.SensoryRemapping),
+            ("screen-shake", -75, -3, EditKind.Stabilization),
+        };
+        internal static bool IsKnown(string id) => All.Any(f=>f.Id==id);
+        internal static int Value(string id)
+        {
+            foreach(var f in All) if(f.Id==id)
+                return Balance.Int("tape.traitValue."+id,f.Value,-10000,10000,"瑕疵估值调整（信用点）。");
+            return 0;
+        }
+        internal static int Complexity(string id)
+        {
+            foreach(var f in All) if(f.Id==id)
+                return Balance.Int("complexity.trait."+id,f.Complexity,-1000,1000,"瑕疵复杂度减值。");
+            return 0;
+        }
+        internal static bool Repairs(EditKind edit,string id) => All.Any(f=>f.Id==id && f.Repair==edit);
+        internal static string[] RepairedBy(EditKind edit) => All.Where(f=>f.Repair==edit).Select(f=>f.Id).ToArray();
+    }
+
     // Recording data is shared by suppliers, actors, machines and saves.
     internal sealed class RecordingContent
     {
@@ -224,7 +257,7 @@ namespace BraindanceExpansion
             if (edit == EditKind.TrackedRental) return Rental == RentalMode.Tracked ? EditStatus.AlreadyApplied : EditStatus.Ready;
             if (edit == EditKind.RemoveRental) return IsRental ? EditStatus.Ready : EditStatus.NoRental;
             if (!IsSingleEdit(edit)) return EditStatus.MissingTape;
-            if (HasEdit(edit)) return EditStatus.AlreadyApplied;
+            if (HasEdit(edit) && !Faults.Any(id => FaultCatalog.Repairs(edit, id))) return EditStatus.AlreadyApplied;
             if (HasAdvertising && (edit & AdvertisingModes) != 0) return EditStatus.ConflictingAdvertising;
             if (edit == EditKind.Denoise && !HasNoise) return EditStatus.NoNoise;
             var required = ExpandedTraits.RequiredExtra(edit);
@@ -237,7 +270,7 @@ namespace BraindanceExpansion
             if (StatusFor(edit) != EditStatus.Ready) return null;
             var replaced = ExpandedTraits.RequiredExtra(edit);
             return new RecordingContent(PrimaryTheme, ExtraContent.Where(id => id != replaced).ToArray(),
-                edit == EditKind.Denoise ? Faults.Where(f => f != Noise).ToArray() : Faults.ToArray(),
+                Faults.Where(f => !FaultCatalog.Repairs(edit, f)).ToArray(),
                 IsRentalOperation(edit) ? Edits : Edits | edit, IsBlack, HasSpecialTag, RecordedPrimaryBase, OriginalContrabandLevel,
                 edit == EditKind.Rental ? RentalMode.Standard : edit == EditKind.TrackedRental ? RentalMode.Tracked :
                 edit == EditKind.RemoveRental ? RentalMode.None : Rental,

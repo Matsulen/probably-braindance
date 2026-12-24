@@ -152,7 +152,7 @@ namespace BraindanceExpansion
                     // Prefer different price points. Bound rerolls for custom catalogs with only one band.
                     for (int attempt = 0; attempt < 12; attempt++)
                     {
-                        var candidate = ConfirmedThemeCatalog.FreshSupply(raw, black: true);
+                        var candidate = ConfirmedThemeCatalog.FreshSupply(raw, black: true, day: StoreStation.GetDayCounter());
                         if (!BlackLampRules.IsBlackOffer(candidate) || candidate == null) break;
                         selected = candidate;
                         valueBand = EstimatePriceBand(store, candidate);

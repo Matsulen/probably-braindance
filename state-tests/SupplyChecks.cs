@@ -43,6 +43,7 @@ internal static class SupplyChecks
             var random=new Random(700+(int)origin);
             int[] counts=new int[4];
             int faults=0, edits=0;
+            int[] faultCounts=new int[4];
             var seen=new HashSet<string>();
             bool valid=true;
             for(int i=0;i<20_000;i++)
@@ -54,6 +55,7 @@ internal static class SupplyChecks
                 counts[extras.Length]++;
                 seen.UnionWith(extras);
                 if(traits.Faults.Length!=0) faults++;
+                faultCounts[traits.Faults.Split(',',StringSplitOptions.RemoveEmptyEntries).Length]++;
                 if(traits.Edit!=EditKind.None) edits++;
             }
             check(valid && seen.Contains("single-pov") && seen.Contains("clear-audio") && seen.Contains("heavy-gore")==black,
@@ -61,10 +63,65 @@ internal static class SupplyChecks
             bool Within(int found,int percent)=>Math.Abs(found-percent*200)<=360;
             check(counts[0]==0 && (company ? counts[1]==0 && Within(counts[2],80) && Within(counts[3],20) :
                 black ? counts[1]==20_000 : counts[3]==0 && Within(counts[2],25)) &&
-                Within(faults,company?0:black?65:45) && Within(edits,company?25:15),
+                Within(faults,company?0:black?90:origin==FinishedSupplier.Cheap?100:80) && Within(edits,company?25:15),
                 "source trait count guarantees and fault/edit profile rates: "+origin);
         }
 
+        foreach(var (source, day, expected) in new[]{
+            (FinishedSupplier.BuybackSign,1,new[]{20,50,30,0}),
+            (FinishedSupplier.BuybackSign,15,new[]{40,45,15,0}),
+            (FinishedSupplier.BuybackSign,40,new[]{55,35,10,0}),
+            (FinishedSupplier.BlackLamp,1,new[]{10,35,40,15}),
+            (FinishedSupplier.BlackLamp,15,new[]{20,40,30,10}),
+            (FinishedSupplier.BlackLamp,40,new[]{35,45,15,5}),
+            (FinishedSupplier.Cheap,1,new[]{0,15,55,30})
+        }) check(Enumerable.Range(0,100).GroupBy(i=>SupplyBalance.FaultCount(source,day,_=>i))
+            .ToDictionary(g=>g.Key,g=>g.Count()).OrderBy(x=>x.Key).Select(x=>x.Value)
+            .SequenceEqual(expected.Where(x=>x>0)), $"exact defect distribution {source} day {day}");
+        foreach(var fault in FaultCatalog.All)
+        {
+            var clean=RecordingContent.Read("sex","single-pov","",EditKind.None,false,false,600,0)!;
+            var damaged=RecordingContent.Read("sex","single-pov",fault.Id,EditKind.None,false,false,600,0)!;
+            var t=Tape.Raw(Guid.NewGuid(),2,damaged);
+            var disc=Tape.Edit(t,EditKind.RoughCut,Guid.NewGuid())!;
+            var saved=Tape.Read(disc.Encode())!;
+            var repaired=Tape.Edit(saved,fault.Repair,Guid.NewGuid())!;
+            check(TapeMarketRules.TraitValue(fault.Id)==fault.Value && TapeComplexity.Trait(fault.Id)==fault.Complexity &&
+                saved.Content.Faults.SequenceEqual(new[]{fault.Id}) &&
+                repaired.Content.Faults.Count==0 && repaired.Content.HasEdit(fault.Repair) &&
+                repaired.Content.ExtraContent.SequenceEqual(clean.ExtraContent) &&
+                TapeMarketRules.Baseline(repaired)-TapeMarketRules.Baseline(saved)==-fault.Value+TapeMarketRules.EditValue(fault.Repair) &&
+                Tape.Edit(repaired,fault.Repair,Guid.NewGuid())==null,
+                "repair, valuation, complexity, save roundtrip and non-stacking: "+fault.Id);
+        }
+        var multi=RecordingContent.Read("sex","single-pov","low-picture-quality,screen-tearing,poor-quality",EditKind.None,false,false,600,0)!;
+        var damagedDisc=Tape.Edit(Tape.Raw(Guid.NewGuid(),2,multi),EditKind.RoughCut,Guid.NewGuid())!;
+        var editedDisc=Tape.Edit(damagedDisc,EditKind.FootageRepair,Guid.NewGuid())!;
+        check(editedDisc.Content.Faults.SequenceEqual(new[]{"poor-quality"}) &&
+            editedDisc.Content.HasEdit(EditKind.FootageRepair) &&
+            TapeMarketRules.Baseline(editedDisc)-TapeMarketRules.Baseline(damagedDisc)==350 &&
+            TapeComplexity.Score(damagedDisc)==1 && TapeComplexity.Score(editedDisc)>1,
+            "one repair clears only its two mapped faults without losing other traits");
+        var legacyClean=Tape.Edit(Tape.Edit(Tape.Raw(Guid.NewGuid(),2,RecordingContent.Read("sex","single-pov","",EditKind.None,false,false,600,0)!),EditKind.RoughCut,Guid.NewGuid()),EditKind.FootageRepair,Guid.NewGuid())!;
+        var legacyFields=legacyClean.Encode().Split('|');
+        legacyFields[10]="low-picture-quality";
+        var legacyDisc=Tape.Read(string.Join("|",legacyFields))!;
+        var fixedLegacy=Tape.Edit(legacyDisc,EditKind.FootageRepair,Guid.NewGuid())!;
+        check(fixedLegacy.Content.Edits==legacyDisc.Content.Edits && fixedLegacy.Content.Faults.Count==0 &&
+            TapeMarketRules.Baseline(fixedLegacy)-TapeMarketRules.Baseline(legacyDisc)==100,
+            "old discs with a preexisting repair edit can clear a conflicting fault once without doubling the edit");
+        var race=Tape.Edit(Tape.Raw(Guid.NewGuid(),2,RecordingContent.Read("racing","dual-pov,celebrity-recording","noise,low-picture-quality",EditKind.None,false,false,250,0)!),EditKind.RoughCut,Guid.NewGuid())!;
+        var repairJob=EditorJob.Start(Guid.NewGuid(),race,10,EditKind.Denoise)!;
+        var repairedRace=Tape.Edit(race,EditKind.Denoise,Guid.NewGuid())!;
+        check(TapeComplexity.Score(race)==6 && repairJob.Workload==15 && EditorTuning.Remaining(0,repairJob.Workload,EditorTuning.BaseSpeed)==1 &&
+            TapeComplexity.Score(repairedRace)==9 && repairedRace.Content.Faults.SequenceEqual(new[]{"low-picture-quality"}),
+            "damaged race recording repairs in one night and retains unrelated fault");
+        var oldTarget=repairJob.AdvanceNight().Encode().Split('|');oldTarget[8]="20";
+        var oldJob=EditorJob.Read(string.Join("|",oldTarget))!;
+        check(oldJob.Workload==20 && oldJob.Matches(race,10,EditKind.Denoise),"in-flight old job retains prior workload");
+        var floorDisc=Tape.Edit(Tape.Raw(Guid.NewGuid(),2,RecordingContent.Read("racing","","screen-shake",EditKind.None,false,false,150,0)!),EditKind.RoughCut,Guid.NewGuid())!;
+        check(TapeMarketRules.Baseline(floorDisc)==100 && TapeMarketRules.Baseline(Tape.Edit(floorDisc,EditKind.Stabilization,Guid.NewGuid())!)==250,
+            "fault discount respects the 100-credit value floor and repair restores true value");
         var actorRandom=new Random(1219);
         foreach(bool dark in bools)
         {

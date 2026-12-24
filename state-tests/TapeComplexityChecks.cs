@@ -29,9 +29,9 @@ internal static class TapeComplexityChecks
         var regular = Finish(Raw("sex", "olfactory-data,dual-pov,celebrity-recording,clear-audio", "noise", value: 600),
             EditKind.RoughCut, EditKind.Denoise, EditKind.Stabilization, EditKind.Dolby, EditKind.PremiumEdit, EditKind.BiancaStyle);
         check(TapeComplexity.Score(regular) == 35, "top ordinary actor tape plus all positive edits reaches 35");
-        var bianca = Finish(Raw("sex", "single-pov,celebrity-recording,high-picture-quality,clear-audio,well-known", "noise", value: 600),
+        var bianca = Finish(Raw("sex", "single-pov,celebrity-recording,high-picture-quality,clear-audio,well-known", "", value: 600),
             EditKind.RoughCut, EditKind.Stabilization, EditKind.Dolby, EditKind.PremiumEdit);
-        check(TapeComplexity.Score(bianca) == 25, "top Bianca delivery starts at 25");
+        check(TapeComplexity.Score(bianca) == 26, "clean Bianca delivery starts at 26");
         check(TapeComplexity.Score(Finish(finished, EditKind.Mosaic, EditKind.HiddenAdvertising, EditKind.TrackedRental)) == 47,
             "mosaic, ads and rental are neutral defaults, keeping their own tuning");
         var saved = Tape.Read(finished.Encode())!;
@@ -58,8 +58,8 @@ internal static class TapeComplexityChecks
               "value minimum rounds up and never reduces existing complexity work");
         var source = Finish(Raw("performance", "dual-pov", "noise", value: 300), EditKind.RoughCut);
         var editing = EditorJob.Start(Guid.NewGuid(), source, 10, EditKind.BiancaStyle)!;
-        check(TapeComplexity.Score(source) == 8 && editing.Workload == 18 &&
-              TapeComplexity.Score(Finish(source, EditKind.BiancaStyle)) == 12, "editing counts input, not its resulting edit");
+        check(TapeComplexity.Score(source) == 7 && editing.Workload == 17 &&
+              TapeComplexity.Score(Finish(source, EditKind.BiancaStyle)) == 11, "editing counts input, not its resulting edit");
         var tracked = Finish(finished, EditKind.TrackedRental);
         check(EditorJob.Start(Guid.NewGuid(), tracked, 10, EditKind.RemoveRental)!.Workload == 154,
             "tracker removal doubles the base and rounded complexity subtotal");

@@ -153,12 +153,8 @@ namespace BraindanceExpansion
                 case "clear-audio": return Balance.Int("complexity.trait.clear-audio", 2, -1000, 1000, "词条「清晰音频」给物品显示的复杂度点数，可填负数。");
                 case "well-known": return Balance.Int("complexity.trait.well-known", 1, -1000, 1000, "词条「知名」给物品显示的复杂度点数，可填负数。");
                 case "olfactory-data": return Balance.Int("complexity.trait.olfactory-data", 5, -1000, 1000, "词条「嗅觉信息」给物品显示的复杂度点数，可填负数。");
-                case "low-picture-quality": return Balance.Int("complexity.trait.low-picture-quality", -1, -1000, 1000, "词条「低画质」给物品显示的复杂度点数，可填负数。");
-                case "noise": return Balance.Int("complexity.trait.noise", -1, -1000, 1000, "词条「噪音」给物品显示的复杂度点数，可填负数。");
-                case "rough-cut": return Balance.Int("complexity.trait.rough-cut", -2, -1000, 1000, "词条「粗糙剪辑」给物品显示的复杂度点数，可填负数。");
-                case "poor-quality": return Balance.Int("complexity.trait.poor-quality", -3, -1000, 1000, "词条「劣质」给物品显示的复杂度点数，可填负数。");
                 case "luxury-item": return Balance.Int("complexity.trait.luxury-item", 0, -1000, 1000, "词条「奢侈品」给物品显示的复杂度点数，可填负数。");
-                default: return ExpandedTraits.ExtraComplexity(id);
+                default: return FaultCatalog.IsKnown(id) ? FaultCatalog.Complexity(id) : ExpandedTraits.ExtraComplexity(id);
             }
         }
 

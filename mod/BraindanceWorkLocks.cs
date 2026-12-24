@@ -55,7 +55,7 @@ namespace BraindanceExpansion
         internal void SetActive(bool active) => SetLocks(active, null);
 
         // The source and the selected blank belong to the live job. The player
-        // can still remove or replace the two reserve blanks during processing.
+        // can still remove or replace reserve blanks and the outlet during processing.
         internal void SetCarrier(GameItem? selected) => SetLocks(selected != null, selected);
 
         private void SetLocks(bool active, GameItem? selected)

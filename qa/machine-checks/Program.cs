@@ -42,7 +42,7 @@ void Tag(object it,string key,object value) {
     }
 }
 object Slot(object? current=null) { var slot=Un(N("GameSlotInventory")); Set(slot,"currentItem",current); return slot; }
-object Grid() { var grid=Un(N("GameGridInventory")); Set(grid,"items",Activator.CreateInstance(typeof(List<>).MakeGenericType(N("GameItem"))));return grid; }
+object Grid() { var grid=Un(N("GameGridInventory")); Set(grid,"items",Activator.CreateInstance(typeof(List<>).MakeGenericType(N("GameItem")))); N("TagSystem").GetField("<dict>k__BackingField",flags)!.SetValue(grid,Activator.CreateInstance(N("TagSystem").GetProperty("dict",flags)!.PropertyType));return grid; }
 IList Contents(object grid)=>(IList)N("GameGridInventory").GetField("items",flags)!.GetValue(grid)!;
 object DiscGrid(int rows=3) {
     var grid=Grid();
@@ -271,10 +271,12 @@ Set(input,"currentItem",Item(chipId));
 Check(ReferenceEquals(Route(markerOut,true),markerOut),"editor full input keeps output fallback");
 var duplicator=Un(M("Duplicator"));
 var carrier=DiscGrid(); Set(duplicator,"carrierSlot",carrier);
-void InstallRule(object owner,object destination) {
+void InstallRule(object owner,object destination, bool allowIntake=false) {
     var pred=owner.GetType().GetMethods(flags).Single(x=>x.Name.StartsWith("<.ctor>") && x.ReturnType==typeof(bool) && x.GetParameters().Length==2);
     var prop=destination.GetType().GetProperty("mayInventoryAddItemFunc",flags)!;
     Set(destination,"mayInventoryAddItemFunc",pred.CreateDelegate(prop.PropertyType,owner));
+    N("TagSystem").GetMethod("EnableTag",flags,null,new[]{typeof(string)},null)!.Invoke(destination,new object[]{"NO_HOPPER_INVENTORY_TAG"});
+    if(owner.GetType()==M("BraindanceMachineOutput"))Set(owner,"allowIntake",allowIntake);
 }
 InstallRule(duplicator,carrier);
 bool May(object it)=> (bool)Apply(N("GameGridInventory"),"MayHaveValidInventorySlot",carrier,it)!;
@@ -693,5 +695,95 @@ var retry=Apply(M("BraindanceMachineOutput"),"FindForMachine",fiveOutput,printer
 Check(retry!=null,"removing one product reopens output for pending sixth");
 PlaceAtMarker(fiveGrid,printerDiscs[5],retry!);
 Check(Contents(fiveGrid).Count==5 && !Contents(fiveGrid).Contains(take),"retry fills exactly one free row without duplication");
+
+// Actual native grid checks for the three deliberately hopper-compatible
+// inventories: retain strict direction, ownership and single-item media rules.
+int autoRows=(int)M("BraindanceMachineOutput").GetField("AutomationRows",flags)!.GetRawConstantValue()!;
+Check(autoRows==5 && (int)M("Duplicator").GetField("QueueCapacity",flags)!.GetRawConstantValue()! == autoRows,
+      "automation grids hold three horizontal discs alongside a 2x2 hopper");
+object Hopper(bool intake,bool owned=true) {
+    var hopper=Item(intake?"hopper_in":"hopper_out",owned);
+    Tag(hopper,intake?"HOPPER_INTAKE_TAG":"HOPPER_OUTLET_TAG",true);
+    var builder=Activator.CreateInstance(N("GridShapeBuilder"),2,2)!;
+    Apply(N("GridShapeBuilder"),"SetDataFill",builder,(byte)1);
+    var shape=Apply(N("GridShapeBuilder"),"Build",builder);
+    foreach(var member in new[]{"shape","modifiedShape"})Set(hopper,member,shape);
+    return hopper;
+}
+var upgradedCopier=Un(M("Duplicator"));
+var upgradedBlank=DiscGrid(autoRows);
+Set(upgradedCopier,"carrierSlot",upgradedBlank);InstallRule(upgradedCopier,upgradedBlank);
+var outHopper=Hopper(false);
+var inHopper=Hopper(true);
+object? FindSlot(object gr,object it)=>Apply(N("GameGridInventory"),"TryFindOneValidInventorySlot",gr,it);
+Check(FindSlot(upgradedBlank,inHopper)==null && FindSlot(upgradedBlank,Hopper(false,false))==null &&
+    FindSlot(upgradedBlank,outHopper)!=null,"copier blank inventory admits only owned outlet hopper");
+PlaceAtMarker(upgradedBlank,outHopper,FindSlot(upgradedBlank,outHopper)!);
+var upgradedMedia=Enumerable.Range(0,6).Select(_=>Disc(blankId,Static("Tape","Blank",Guid.NewGuid()),true)).ToArray();
+foreach (var disc in upgradedMedia.Take(3))PlaceAtMarker(upgradedBlank,disc,FindSlot(upgradedBlank,disc)!);
+Check(Contents(upgradedBlank).Count==4 && FindSlot(upgradedBlank,upgradedMedia[3])==null &&
+    FindSlot(upgradedBlank,Disc(blankId,complete,true))==null &&
+    FindSlot(upgradedBlank,residentMaster)==null && FindSlot(upgradedBlank,Disc(masterId,source,true))==null,
+    "three blank media fit beside the hopper; raw, original and finished-carrier contents are refused");
+var pair=Apply(M("Duplicator"),"Carrier",upgradedCopier,new object?[]{null})!;
+Check(ReferenceEquals(pair.GetType().GetField("Item1")!.GetValue(pair),upgradedMedia[0]),
+    "native hopper not selected as the copier workpiece");
+var retained=upgradedMedia[2];
+var active=Static("CopyJob","Start",Guid.NewGuid(),source,Static("ExpansionMod","ReadTape",retained));
+var order2=Contents(upgradedBlank);
+order2.Remove(retained);order2.Add(retained);
+var activePair=Apply(M("Duplicator"),"Carrier",upgradedCopier,active)!;
+Check(ReferenceEquals(activePair.GetType().GetField("Item1")!.GetValue(activePair),retained),
+    "active saved job still tracks the chosen blank after hopper and queue reorder");
+foreach(string type in new[]{"copier","editor","printer"}) {
+    bool automated=type!="printer";
+    var o=Un(M("BraindanceMachineOutput"));
+    var gr=DiscGrid(automated?autoRows:5);
+    Set(o,"Grid",gr);InstallRule(o,gr,automated);
+    var candidate=Hopper(true);
+    Check((FindSlot(gr,candidate)!=null)==automated &&
+        FindSlot(gr,Hopper(false))==null && FindSlot(gr,Hopper(true,false))==null,
+        type+" output accepts only an owned intake when explicitly enabled");
+    Check(FindSlot(gr,Disc(masterId,source,true))==null &&
+        FindSlot(gr,Disc(blankId,blank,true))==null &&
+        FindSlot(gr,Item(chipId))==null,
+        type+" output remains extraction-only for media and other objects");
+    if(automated)PlaceAtMarker(gr,candidate,FindSlot(gr,candidate)!);
+    var discs=Enumerable.Range(0,6).Select(_=>Disc(masterId,source,true)).ToArray();
+    int capacity=automated?autoRows-2:5; foreach(var disc in discs.Take(capacity))PlaceAtMarker(gr,disc,Apply(o.GetType(),"FindForMachine",o,disc)!);
+    Check(!(bool)Apply(o.GetType(),"HasSpace",o,discs[capacity])!,type+" full output waits for physical space");
+    Contents(gr).Remove(discs[2]);Set(discs[2],"parentInventory",null);
+    var free=Apply(o.GetType(),"FindForMachine",o,discs[capacity]);
+    Check(free!=null,type+" native geometry resumes once a disc leaves");
+    PlaceAtMarker(gr,discs[capacity],free!);
+    Check(Contents(gr).Count==(automated?4:5) && !Contents(gr).Contains(discs[2]),
+        type+" resumption fills one physical slot only");
+}
+// Preserve the old node order even though the real grids are larger and
+// now contain native hopper items. Native encoder records those same indices.
+var enlargedOutput=Un(M("BraindanceMachineOutput"));
+var installedOutput=DiscGrid(autoRows);
+Set(enlargedOutput,"Grid",installedOutput);InstallRule(enlargedOutput,installedOutput,true);
+Set(panels[3]!,"<content>k__BackingField",upgradedBlank);
+Set(panels[5]!,"<content>k__BackingField",installedOutput);
+Check(ReferenceEquals(Destination(NativeDrop(Hopper(false))),upgradedBlank)==false,
+    "full blank inventory does not spill a second outlet into finished output");
+Check(ReferenceEquals(Destination(NativeDrop(inHopper)),installedOutput),
+    "drop intake onto copier body routes to the only eligible finished-output grid");
+PlaceAtMarker(installedOutput,inHopper,FindSlot(installedOutput,inHopper)!);
+var oldRowDisc=Disc(masterId,source,true);
+var oldRowShape=Activator.CreateInstance(N("GridShapeBuilder"),2,1)!;
+Apply(N("GridShapeBuilder"),"SetDataFill",oldRowShape,(byte)1);
+Apply(N("GridShapeBuilder"),"SetTransform",oldRowShape,0,2,false,0);
+Set(oldRowDisc,"modifiedShape",Apply(N("GridShapeBuilder"),"Build",oldRowShape));
+Put(installedOutput,oldRowDisc);
+Apply(N("SaveManager"),"InitHeap",null);
+foreach(var it in new[]{copier,originalDisc,paper,outHopper,inHopper,oldRowDisc}.Concat(upgradedMedia.Take(3)))
+    Apply(N("SaveManager"),"AddHeap",null,it);
+var upgradedSaved=Apply(N("SaveManager"),"EncodeNode",null,copier)!;
+var upgradedLinks=(List<int>)N("SaveItemNode").GetField("childItemInventoryNode",flags)!.GetValue(upgradedSaved)!;
+Check(upgradedLinks.SequenceEqual(new[]{legacyLinks[0],legacyLinks[1],legacyLinks[1],legacyLinks[1],legacyLinks[1],
+            legacyLinks[2],legacyLinks[2]+1,legacyLinks[2]+1}),
+    "native save encoder preserves source/blank/manual/output node numbers including both hoppers");
 Console.WriteLine("TOTAL "+passed);
 

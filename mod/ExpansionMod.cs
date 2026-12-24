@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace BraindanceExpansion
 {
@@ -290,9 +291,12 @@ namespace BraindanceExpansion
             }
 
             var effect = Label(chip.TraitLabel);
-            return ExpandedTraits.RequiredExtra(chip.Edit) is string replaced
-                ? string.Format(localize("edit_chip_replace_desc"), effect, Label("content_" + replaced))
-                : string.Format(localize("edit_chip_desc"), effect);
+            if (ExpandedTraits.RequiredExtra(chip.Edit) is string replaced)
+                return string.Format(localize("edit_chip_replace_desc"), effect, Label("content_" + replaced));
+            string normal = string.Format(localize("edit_chip_desc"), effect);
+            var repairs=FaultCatalog.RepairedBy(chip.Edit);
+            return repairs.Length==0 ? normal : normal + " " + string.Format(localize("edit_chip_repair_desc"),
+                string.Join(" ",repairs.Select(id=>Label("content_"+id))));
         }
 
         private static string ResolveEditChipSprite(EditorStockProduct chip, bool fullNativeFootprint)

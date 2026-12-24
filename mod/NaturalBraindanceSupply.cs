@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using HarmonyLib;
 
@@ -10,6 +11,8 @@ namespace BraindanceExpansion
     {
         internal const string SellerId = "braindance_expansion.lower_level_tape_seller";
         private static readonly Func<StoreClient> Factory = Create;
+        internal const string CheapSellerId = "braindance_expansion.cheap_tape_seller";
+        private static readonly Func<StoreClient> CheapFactory = CreateCheap;
         private sealed class AddOnMarker { }
         private static ConditionalWeakTable<StoreClient, AddOnMarker> addOns = new ConditionalWeakTable<StoreClient, AddOnMarker>();
         private static bool enabled;
@@ -29,10 +32,11 @@ namespace BraindanceExpansion
             ResetAddOns();
             ModHook.OnGameLoadedLate -= Register;
             ModHook.OnNewGameStarted -= RegisterNew;
-            StoreClientList.generalPool?.entries.RemoveAll(e => ReferenceEquals(e.create, Factory));
+            StoreClientList.generalPool?.entries.RemoveAll(e => ReferenceEquals(e.create, Factory) || ReferenceEquals(e.create, CheapFactory));
             var directory = StoreClientListDict.storeClientDict;
             if (directory != null && directory.TryGetValue(SellerId, out var existing) &&
                 ReferenceEquals(existing, Factory)) directory.Remove(SellerId);
+            if (directory != null && directory.TryGetValue(CheapSellerId, out var cheap) && ReferenceEquals(cheap, CheapFactory)) directory.Remove(CheapSellerId);
         }
 
         private static void RegisterNew(string _) => Register();
@@ -42,6 +46,7 @@ namespace BraindanceExpansion
             var pool = StoreClientList.generalPool;
             var directory = StoreClientListDict.storeClientDict;
             if (directory == null || pool == null) return;
+            RegisterCheap(pool, directory);
             if (directory.TryGetValue(SellerId, out var existing) && !ReferenceEquals(existing, Factory)) return;
             var entry = pool.entries.Find(e => ReferenceEquals(e.create, Factory));
             var weights = Weights();
@@ -55,6 +60,18 @@ namespace BraindanceExpansion
             }
             directory[SellerId] = Factory;
             pool.Add(Factory, weights.Low, weights.Mid, weights.High);
+        }
+
+        private static void RegisterCheap(RandomClientPool pool, Dictionary<string,Func<StoreClient>> directory)
+        {
+            if (directory.TryGetValue(CheapSellerId,out var foreign) && !ReferenceEquals(foreign,CheapFactory)) return;
+            int weight=Balance.Int("supply.cheap_seller_weight",70,0,1000,"廉价超梦供应商在原版一般顾客池的权重。");
+            var existing=pool.entries.Find(e=>ReferenceEquals(e.create,CheapFactory));
+            if(existing!=null && existing.tierWeights.All(w=>w==weight)) return;
+            if(existing!=null) pool.entries.Remove(existing);
+            if(weight==0){if(ReferenceEquals(foreign,CheapFactory))directory.Remove(CheapSellerId);return;}
+            directory[CheapSellerId]=CheapFactory;
+            pool.Add(CheapFactory,weight,weight,weight);
         }
 
         internal static (int Low, int Mid, int High) Weights() =>
@@ -88,7 +105,16 @@ namespace BraindanceExpansion
         {
             private static void Postfix(StoreClient __0, ref bool __result)
             {
-                if (!__result || !IsSeller(__0) || !PlayerStore.HasInstance) return;
+                if (!enabled || !__result || __0==null || !PlayerStore.HasInstance) return;
+                if (__0.identifier == CheapSellerId && __0.sourceModId == ExpansionMod.Id)
+                {
+                    var cheapStore = PlayerStore.Instance;
+                    __result = StoreStation.Instance != null && StoreStation.GetDayCounter() >= CheapFirstDay &&
+                        cheapStore.currentClientInstance?.GetClientBlueprint()?.identifier != CheapSellerId &&
+                        cheapStore.storeClientManager?.GetClientStack()?.Exists(c=>c.identifier==CheapSellerId)!=true;
+                    return;
+                }
+                if (!IsSeller(__0)) return;
                 var store = PlayerStore.Instance;
                 if (IsSeller(store.currentClientInstance?.GetClientBlueprint()) ||
                     store.storeClientManager?.GetClientStack()?.Exists(IsSeller) == true) __result = false;
@@ -173,8 +199,56 @@ namespace BraindanceExpansion
             return client;
         }
 
+        private static int CheapFirstDay => Balance.Int("supply.cheap_seller_first_day",5,1,1000000,"廉价超梦供应商最早营业日。");
+        internal static (int Min,int Max) CheapRange(int day)
+        {
+            int tier=day<15?1:day<40?2:3;
+            int min=Balance.Int("supply.cheap_value_min_t"+tier,tier==3?150:100,0,1000000,"廉价超梦未计临时报价折扣的最低估值。");
+            int max=Balance.Int("supply.cheap_value_max_t"+tier,tier==1?250:tier==2?500:800,0,1000000,"廉价超梦未计临时报价折扣的最高估值。");
+            return (min,Math.Max(min,max));
+        }
+        private static StoreClient CreateCheap()
+        {
+            var client=new StoreClient
+            {
+                identifier=CheapSellerId,displayName=ExpansionMod.L("cheap_tape_seller_name"),
+                spriteName=SpriteDict.GetRandomLowerLevelSpriteName(),dismissable=true,
+                clientIntent=StoreClient.ClientIntent.SELL,
+                cooldown=Balance.Int("supply.cheap_seller_cooldown",3,3,365,"廉价超梦供应商来访冷却天数。"),
+                cooldownStartsOnArrival=true
+            };
+            StoreClientFactionSetup.InitLowerLevelCitizen(client);
+            ModHelper.SetClientSource(client,ExpansionMod.Id);
+            bool offered=false;
+            client.mainDialogue=DialoguePages.Append(new Dialogue(),client.displayName,ExpansionMod.L("cheap_tape_seller_offer"))
+                .SetEndAction(()=>
+                {
+                    if(offered || !enabled || !PlayerStore.HasInstance || StoreStation.Instance==null ||
+                        !ReferenceEquals(PlayerStore.Instance.currentClientInstance?.GetClientBlueprint(),client))return;
+                    offered=true;
+                    var store=PlayerStore.Instance;
+                    var used=new HashSet<string>(StringComparer.Ordinal);
+                    int day=StoreStation.GetDayCounter(), count=2+Roll(2), listed=0;
+                    var (min,max)=CheapRange(day);
+                    for(int i=0;i<count;i++)
+                    {
+                        if(!PlaceCore(store,used,true,false,FinishedSupplier.Cheap,day,min,max))break;
+                        listed++;
+                    }
+                    if(listed>=2)client.SetWholesale(BuybackRules.WholesaleDiscount);
+                    client.OnIntroduced();
+                });
+            client.AddBasicDialog();
+            client.CompleteClientCreation(false);
+            return client;
+        }
+
         internal static Tape? Sample(IReadOnlyList<PrimaryDefinition> themes, ISet<string> used, Guid instance,
-            int complexity, int min, int max, Func<int, int> roll)
+            int complexity, int min, int max, Func<int, int> roll) =>
+            SampleFor(themes,used,instance,complexity,min,max,roll,FinishedSupplier.BuybackSign,1);
+
+        internal static Tape? SampleFor(IReadOnlyList<PrimaryDefinition> themes, ISet<string> used, Guid instance,
+            int complexity, int min, int max, Func<int,int> roll, FinishedSupplier source, int day)
         {
             if (max < min) return null;
             var options = new List<PrimaryDefinition>(themes.Count);
@@ -183,19 +257,26 @@ namespace BraindanceExpansion
             for (int i = 0; options.Count > 0 && i < 128; i++)
             {
                 var theme = options[roll(options.Count)];
-                var traits = SupplyBalance.RollTraits(FinishedSupplier.BuybackSign, roll);
+                var traits = SupplyBalance.RollTraits(source, roll, day);
                 var tape = theme.CreateLegalFinished(instance, Guid.NewGuid(), complexity,
                     theme.SampleBase(roll(theme.SamplingCount)), traits);
                 if (BuybackRules.IsOrdinaryFinished(tape) && tape != null && !tape.Content.IsRental)
                 {
                     int value = TapeMarketRules.Baseline(tape);
-                    if (value >= min && value <= max && tape.Content.ExtraContent.Count > 0) return tape;
+                    if (value >= min && value <= max && tape.Content.ExtraContent.Count > 0 &&
+                        (source != FinishedSupplier.Cheap || tape.Content.Faults.Count>0)) return tape;
                 }
             }
             return null;
         }
 
-        internal static bool Place(PlayerStore store, ISet<string> used, bool discounted, bool stolen)
+        internal static bool Place(PlayerStore store, ISet<string> used, bool discounted, bool stolen) =>
+            PlaceCore(store,used,discounted,stolen,FinishedSupplier.BuybackSign,StoreStation.GetDayCounter(),
+                Balance.Int("supply.natural_tape_min_value",100,0,1000000,"自然卖家超梦最低估值。"),
+                Balance.Int("supply.natural_tape_max_value",350,0,1000000,"自然卖家超梦最高估值。"));
+
+        private static bool PlaceCore(PlayerStore store,ISet<string> used,bool discounted,bool stolen,
+            FinishedSupplier source,int day,int minimum,int maximum)
         {
             var item = ModHelper.SpawnItem(ExpansionMod.MasterId);
             if (item == null) return false;
@@ -204,9 +285,7 @@ namespace BraindanceExpansion
             {
                 var raw = ExpansionMod.ReadTape(item);
                 if (raw?.Role != TapeRole.Raw) return false;
-                int minimum = Balance.Int("supply.natural_tape_min_value", 100, 0, 1000000, "自然卖家普通超梦的折扣前最低价值（信用点）。");
-                int maximum = Balance.Int("supply.natural_tape_max_value", 350, 0, 1000000, "自然卖家普通超梦的折扣前最高价值（信用点）。");
-                var tape = Sample(ConfirmedThemeCatalog.Ordinary(), used, raw.Instance, raw.Complexity, minimum, maximum, Roll);
+                var tape = SampleFor(ConfirmedThemeCatalog.Ordinary(), used, raw.Instance, raw.Complexity, minimum, maximum, Roll,source,day);
                 if (tape == null) return false;
                 ExpansionMod.WriteTape(item, tape);
                 if (ContrabandHelper.IsContraband(item)) return false;

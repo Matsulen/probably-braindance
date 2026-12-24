@@ -351,7 +351,7 @@ namespace BraindanceExpansion
                             for (int i = 0; i < plan.Count; i++)
                             {
                                 if (!BuybackStockPlan.TrySupplement(ConfirmedThemeCatalog.Ordinary(), used, plan, Roll,
-                                    out var theme, out var sample)) break;
+                                    out var theme, out var sample, StoreStation.GetDayCounter())) break;
                                 if (!PlaceFinishedTape(store, theme!, true, sample)) break;
                                 listed++;
                                 used.Add(theme!.Id);
@@ -388,7 +388,7 @@ namespace BraindanceExpansion
             var raw = ExpansionMod.ReadTape(item);
             var finished = raw?.Role != TapeRole.Raw ? null : supplement
                 ? theme.CreateLegalFinished(raw.Instance, Guid.NewGuid(), raw.Complexity, sample.Base, sample.Traits)
-                : ConfirmedThemeCatalog.SignDisc(raw, theme, Roll, forceOrdinary);
+                : ConfirmedThemeCatalog.SignDisc(raw, theme, Roll, forceOrdinary, StoreStation.GetDayCounter());
             if (finished != null && BuybackRules.IsOrdinaryFinished(finished))
             {
                 ExpansionMod.WriteTape(item, finished);

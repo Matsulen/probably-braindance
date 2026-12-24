@@ -584,7 +584,7 @@ CheckBuybackTier(75,50,1,200,450);
     for(int i=0;i<600;i++)
     {
         var plan=Static("BuybackStockPlan","ForDay",new[]{15,40,75}[i%3],(Func<int,int>)(_=>0));
-        object?[] sampleArgs={pool,used,plan,(Func<int,int>)rnd.Next,null,null};
+        object?[] sampleArgs={pool,used,plan,(Func<int,int>)rnd.Next,null,null,40};
         if(!(bool)Static("BuybackStockPlan","TrySupplement",sampleArgs)){valid=false;continue;}
         var candidate=sampleArgs[4]!;
         var stockSample=sampleArgs[5]!;
@@ -599,7 +599,7 @@ CheckBuybackTier(75,50,1,200,450);
     }
     Check(valid,"600 supplemental samples have distinct eligible themes, real bounded valuation, and no cinema edition");
     var impossiblePlan=Activator.CreateInstance(M("BuybackStockPlan+Plan"),flags,null,new object[]{1,1000000,1000000},null)!;
-    object?[] none={pool,used,impossiblePlan,(Func<int,int>)rnd.Next,null,null};
+    object?[] none={pool,used,impossiblePlan,(Func<int,int>)rnd.Next,null,null,40};
     Check(!(bool)Static("BuybackStockPlan","TrySupplement",none),"impossible customized value range returns no filler");
 }
 
@@ -1216,7 +1216,11 @@ Check(poolEntries.Count==nativeEntries.Length+1 && Weights(bmDealer).SequenceEqu
     Enable(supply);
     Register(); Register(); Register();
     var added = entries.Cast<object>().Single(e=>ReferenceEquals(FieldOf(e,"create"),factory));
-    Check(entries.Count==original.Length+1 && original.SequenceEqual(entries.Cast<object>().Take(original.Length)) &&
+    var cheapId=(string)M(supply).GetField("CheapSellerId",flags)!.GetRawConstantValue()!;
+    var cheapFactory=(Delegate)M(supply).GetField("CheapFactory",flags)!.GetValue(null)!;
+    var cheapEntry=entries.Cast<object>().Single(e=>ReferenceEquals(FieldOf(e,"create"),cheapFactory));
+    Check(ReferenceEquals(directory[cheapId],cheapFactory) && Weights(cheapEntry).SequenceEqual(new[]{70,70,70}),"cheap supplier registers exactly once in native general pool");
+    Check(entries.Count==original.Length+2 && original.SequenceEqual(entries.Cast<object>().Take(original.Length)) &&
         ReferenceEquals(directory[id],factory) && Weights(added).SequenceEqual(new[]{80,100,120}),
         "organic seller registers once with native lower-sector 80/100/120 weights");
     Check((int)Static(supply,"OfferChance",false)==30 && (int)Static(supply,"OfferChance",true)==15,
@@ -1227,7 +1231,7 @@ Check(poolEntries.Count==nativeEntries.Length+1 && Weights(bmDealer).SequenceEqu
     var foreign = (Delegate)FieldOf(original[0],"create");
     directory.Add(id, foreign);
     Enable(supply); Register();
-    Check(ReferenceEquals(directory[id],foreign) && entries.Cast<object>().SequenceEqual(original),
+    Check(ReferenceEquals(directory[id],foreign) && entries.Count==original.Length+1 && entries.Cast<object>().Take(original.Length).SequenceEqual(original),
         "foreign identifier ownership prevents duplicate pool registration");
     Static(supply,"Disable"); directory.Remove(id);
 
@@ -1251,6 +1255,7 @@ Check(poolEntries.Count==nativeEntries.Length+1 && Weights(bmDealer).SequenceEqu
     Check(!TryStock(miss,false,30,Place) && !TryStock(miss,false,0,Place) &&
         !TryStock(Guest(),true,15,Place) && !TryStock(full,false,0,_=>false) && !TryStock(full,false,0,Place),
         "unsuccessful rolls and full counters do not reroll within a visit");
+    Enable(supply);
     var unique=M(supply).GetNestedType("UniqueFiller",BindingFlags.NonPublic)!;
     bool Allowed(object client,bool prior=true) {
         object?[] args={client,prior};
@@ -1262,9 +1267,24 @@ Check(poolEntries.Count==nativeEntries.Length+1 && Weights(bmDealer).SequenceEqu
     Set(manager2,"clientStack",q);
     Set(store,"storeClientManager",manager2);
     Check(Allowed(visitor) && !Allowed(visitor,false),"native validity is preserved in empty queue");
+    var cheapGuest=Guest(); Set(cheapGuest,"identifier",cheapId); Set(cheapGuest,"sourceModId",bd);
+    Set(station,"dayCounter",4); Check(!Allowed(cheapGuest),"cheap supplier unavailable before day five");
+    Set(station,"dayCounter",5); Check(Allowed(cheapGuest),"cheap supplier eligible on day five");
+    q.Add(cheapGuest); Check(!Allowed(cheapGuest),"duplicate cheap supplier suppressed");
+    q.Remove(cheapGuest); Set(station,"dayCounter",10);
+    Set(cheapGuest,"cooldown",3); Set(cheapGuest,"cooldownStartsOnArrival",true);
+    Set(manager2,"clientTracker",new Dictionary<string,int>());
+    Set(manager2,"permanentClientTracker",new Dictionary<string,int>());
+    Apply(N("StoreClientManager"),"TrackClient",manager2,cheapGuest);
+    var cooldownQuery=N("StoreClientManager").GetMethod("IsClientOnCooldown",flags,null,new[]{N("StoreClient")},null)!;
+    Check(!(bool)cooldownQuery.Invoke(manager2,new[]{cheapGuest})!,"queued cheap seller does not prematurely initiate cooldown");
+    Apply(N("StoreClientManager"),"TrackClientVisit",manager2,cheapGuest);
+    Check(((Dictionary<string,int>)FieldOf(manager2,"clientTracker"))[cheapId]==3 &&
+        (bool)cooldownQuery.Invoke(manager2,new[]{cheapGuest})!,"native arrival records three-day cheap seller cooldown");
     q.Add(visitor);
     Check(!Allowed(visitor) && Allowed(other),"native queue rejects a duplicate organic seller only");
     Set(store,"storeClientManager",null);
+    Static(supply,"Disable");
 
     object themes = Static("ConfirmedThemeCatalog","Ordinary");
     var organicRandom=new Random(1222);
@@ -1288,6 +1308,27 @@ Check(poolEntries.Count==nativeEntries.Length+1 && Weights(bmDealer).SequenceEqu
         }
     }
     Check(all.Count>5 && extras.Count>5,"1,000 seeded pairs are distinct, legal non-cinema tapes within 100–350, with varied random themes and traits");
+    var cheapOrigin=Enum.Parse(M("FinishedSupplier"),"Cheap");
+    foreach(var (day,lo,hi) in new[]{(5,100,250),(15,100,500),(40,150,800)})
+    {
+        bool valid=true;
+        for(int run=0;run<300;run++)
+        {
+            var used=new HashSet<string>();
+            for(int i=0;i<3;i++)
+            {
+                var t=Static(supply,"SampleFor",themes,used,Guid.NewGuid(),2,lo,hi,(Func<int,int>)organicRandom.Next,cheapOrigin,day);
+                if(t==null){valid=false;break;}
+                var content=Read(t,"Content");
+                int value=(int)Static("TapeMarketRules","Baseline",t);
+                var faults=(IReadOnlyList<string>)Read(content,"Faults");
+                valid &= value>=lo && value<=hi && faults.Count>=1 && faults.Count<=3 &&
+                    faults.Distinct().Count()==faults.Count && used.Add((string)Read(content,"PrimaryTheme")) &&
+                    (bool)Static("BuybackRules","IsOrdinaryFinished",t);
+            }
+        }
+        Check(valid,$"300 three-disc cheap supplier batches meet day {day} range {lo}–{hi} with unique faults and themes");
+    }
     Check(Static(supply,"Sample",themes,new HashSet<string>(),Guid.NewGuid(),2,350,100,(Func<int,int>)organicRandom.Next)==null,
         "invalid custom value range fails closed");
 }

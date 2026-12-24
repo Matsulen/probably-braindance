@@ -41,17 +41,17 @@ namespace BraindanceExpansion
             return pool.ToArray();
         }
         internal static PrimaryDefinition[] Black() => themes.Values.Where(row => row.IsBlack).ToArray();
-        internal static Tape? SignDisc(Tape raw, PrimaryDefinition theme, Func<int, int> roll, bool forceOrdinary = false)
+        internal static Tape? SignDisc(Tape raw, PrimaryDefinition theme, Func<int, int> roll, bool forceOrdinary = false, int day = 1)
         {
             if (raw.Role != TapeRole.Raw || !theme.LegalOrdinary || upperExclusive.ContainsKey(theme.Id)) return null;
             var film = !forceOrdinary && CinemaRelease.SignOffersFilm(roll(100)) ? CinemaRelease.ForTheme(theme.Id) : null;
-            var traits = film?.Traits ?? SupplyBalance.RollTraits(FinishedSupplier.BuybackSign, roll);
+            var traits = film?.Traits ?? SupplyBalance.RollTraits(FinishedSupplier.BuybackSign, roll, day);
             var disc = theme.CreateLegalFinished(raw.Instance, Guid.NewGuid(), raw.Complexity,
                 theme.SampleBase(roll(theme.SamplingCount)), traits);
             return film == null ? disc : disc?.Issue(film);
         }
 
-        internal static Tape? FreshSupply(Tape raw, bool black)
+        internal static Tape? FreshSupply(Tape raw, bool black, int day = 1)
         {
             var options = black ? Black() : Ordinary();
             if (options.Length == 0) return null;
@@ -59,7 +59,7 @@ namespace BraindanceExpansion
             return theme.CreateFinished(raw.Instance, Guid.NewGuid(), raw.Complexity,
                 theme.SampleBase(UnityEngine.Random.Range(0, theme.SamplingCount)),
                 SupplyBalance.RollTraits(black ? FinishedSupplier.BlackLamp : FinishedSupplier.BuybackSign,
-                    n => UnityEngine.Random.Range(0, n)));
+                    n => UnityEngine.Random.Range(0, n), day));
         }
 
         internal static PrimaryDefinition? Find(string id) =>

@@ -347,8 +347,8 @@ internal static class ReviewChecks
         var pages=(IList)Read(handbook,"pages");
         var chrome=((IEnumerable)Read(handbook,"chrome")).Cast<object>().ToArray();
         check((string)Read(bookItem,"id")==(string)M("EditorServiceRules").GetField("HandbookId",F)!.GetRawConstantValue()! &&
-            Size((string)Read(bookItem,"sprite"),32,48) && pages.Count==5 && (bool)Read(bookItem,"important"),
-            "native paper parser accepts the five-page handbook and its gift uses the registered item ID");
+            Size((string)Read(bookItem,"sprite"),32,48) && pages.Count==7 && (bool)Read(bookItem,"important"),
+            "native paper parser accepts the seven-page handbook and its gift uses the registered item ID");
         Call(N("ModHelper"),"RegisterPaperBook",modId,handbook);
         var itemDirectory=RuntimeHelpers.GetUninitializedObject(N("ModItemDirectory"));
         var factories=N("ModItemDirectory").BaseType!.BaseType!.GetProperty("factoryDictionary",F)!;
@@ -425,6 +425,22 @@ internal static class ReviewChecks
             "handbook illustrations and navigation sprites resolve in the release");
         var keys=elements.Where(el=>(string)Read(el,"type")=="text" && (string)Read(el,"id")!="page_indicator")
             .Select(el=>(string)Read(el,"loc")).Append((string)Read(bookItem,"nameLoc")).Append((string)Read(bookItem,"descriptionLoc")).ToArray();
+        foreach(string language in new[]{"zh","en","ja","ru"})
+        {
+            var rows=File.ReadAllLines(Path.Combine(root,"Localization",language+".csv"));
+            check(keys.All(key=>rows.Count(s=>s.StartsWith(key+",",StringComparison.Ordinal))==1 &&
+                !string.IsNullOrWhiteSpace((string)Call(loader,"ParseCsvValue",
+                    rows.Single(s=>s.StartsWith(key+",",StringComparison.Ordinal))[(key.Length+1)..])!)),
+                $"all seven handbook pages have unique {language} text keys, including repair labels");
+        }
+        var repairs=((IEnumerable)M("FaultCatalog").GetField("All",F)!.GetValue(null)!).Cast<object>().ToArray();
+        var repairArt=repairs.Select(f=>f.GetType().GetField("Item4")!.GetValue(f)).Distinct()
+            .Select(kind=>(string)Call(M("SpriteKeys"),"EditChip",kind,true)!).ToArray();
+        var repairPage=((IEnumerable)Read(pages[6]!,"elements")).Cast<object>().ToArray();
+        check(repairArt.Length==8 && repairArt.All(key=>Size(key,16,16) &&
+            repairPage.Any(el=>(string?)Read(el,"sprite")==modId+":"+key)) &&
+            repairArt.Select(key=>Convert.ToBase64String(File.ReadAllBytes(Path.Combine(root,"Textures","Items",key+".png")))).Distinct().Count()==8,
+            "repair reference uses all eight distinct 16x16 production chip sprites");
         var manual=M("BraindanceMachineManual");
         Call(manual,"Register",itemDirectory);
         check(new[]{"EditorId","CopierId","CutterId","PrinterId"}.All(key=>items.Contains(manual.GetField(key,F)!.GetRawConstantValue()!)),
@@ -437,7 +453,7 @@ internal static class ReviewChecks
             var strings=rows
                 .Where(s=>s.StartsWith("bd_handbook_",StringComparison.Ordinal)).Select(s=>s.Split(',',2))
                 .ToDictionary(s=>s[0],s=>(string)Call(loader,"ParseCsvValue",s[1])!);
-            check(keys.All(k=>strings.TryGetValue(k,out var v)&&!string.IsNullOrWhiteSpace(v)) && strings.Count==keys.Distinct().Count(),
+            check(keys.Where(k=>k.StartsWith("bd_handbook_",StringComparison.Ordinal)).All(k=>strings.TryGetValue(k,out var v)&&!string.IsNullOrWhiteSpace(v)) && strings.Count==keys.Where(k=>k.StartsWith("bd_handbook_",StringComparison.Ordinal)).Distinct().Count(),
                 $"native CSV reader resolves every {language} handbook text and item label");
             string Local(string key)=>(string)Call(loader,"ParseCsvValue",rows.Single(s=>
                 s.StartsWith(key+",",StringComparison.Ordinal))[(key.Length+1)..])!;

@@ -5,7 +5,7 @@ using System.Linq;
 namespace BraindanceExpansion
 {
     internal enum StockChannel { Jackson, Scavenger, Thief, BetterFeel }
-    internal enum FinishedSupplier { BuybackSign, BlackLamp, BetterFeel }
+    internal enum FinishedSupplier { BuybackSign, BlackLamp, BetterFeel, Cheap }
 
     internal readonly struct SuppliedTraits
     {
@@ -42,9 +42,27 @@ namespace BraindanceExpansion
         private static readonly (string, int)[] BlackExtras =
         { ("single-pov",35), ("dual-pov",25), ("heavy-gore",20), ("clear-audio",20), (TapeMarketRules.LuxuryTrait,6) };
         private static readonly (string, int)[] BuybackFaults =
-        { ("noise",50), ("low-picture-quality",30), ("rough-cut",20) };
+        { ("noise",30), ("low-picture-quality",20), ("rough-cut",14), ("screen-tearing",8), ("audio-distortion",8), ("color-shift",8), ("motion-stutter",5), ("sensory-mismatch",2), ("screen-shake",5) };
         private static readonly (string, int)[] BlackFaults =
-        { ("noise",40), ("low-picture-quality",25), ("rough-cut",20), ("poor-quality",15) };
+        { ("noise",20), ("low-picture-quality",15), ("rough-cut",12), ("poor-quality",10), ("screen-tearing",8), ("audio-distortion",8), ("color-shift",6), ("motion-stutter",8), ("sensory-mismatch",7), ("screen-shake",6) };
+
+        internal static int FaultCount(FinishedSupplier source, int day, Func<int,int> roll)
+        {
+            if (source == FinishedSupplier.BetterFeel) return 0;
+            int tier = day < 15 ? 0 : day < 40 ? 1 : 2;
+            var weights = source == FinishedSupplier.Cheap ? new[]{0,15,55,30} :
+                source == FinishedSupplier.BlackLamp ? (tier==0?new[]{10,35,40,15}:tier==1?new[]{20,40,30,10}:new[]{35,45,15,5}) :
+                (tier==0?new[]{20,50,30,0}:tier==1?new[]{40,45,15,0}:new[]{55,35,10,0});
+            var profile = source == FinishedSupplier.Cheap ? "cheap" : (source == FinishedSupplier.BlackLamp ? "black" : "buyback") + "_t" + (tier+1);
+            var choices=weights.Select((w,i)=>(i, (source==FinishedSupplier.Cheap && i==0 || source==FinishedSupplier.BuybackSign && i==3)
+                ? 0 : Balance.Int("supply.fault_count_"+profile+"_"+i,w,0,1000,"各供货档位瑕疵数量权重。"))).ToArray();
+            int total=choices.Sum(x=>x.Item2);
+            if(total==0) return source==FinishedSupplier.Cheap?1:0;
+            int n=roll(total);
+            foreach(var pair in choices){if(n<pair.Item2)return pair.Item1;n-=pair.Item2;}
+            return source==FinishedSupplier.Cheap?1:0;
+        }
+
         private static readonly (EditKind, int)[] BetterFeelEdits =
         { (EditKind.PremiumEdit,50), (EditKind.Stabilization,30), (EditKind.Dolby,20) };
         private static readonly (EditKind, int)[] BuybackEdits =
@@ -91,18 +109,22 @@ namespace BraindanceExpansion
             return i >= 0 && i < pool.Length ? pool[i] : pool[0];
         }
 
-        internal static SuppliedTraits RollTraits(FinishedSupplier source, Func<int,int> roll)
+        internal static SuppliedTraits RollTraits(FinishedSupplier source, Func<int,int> roll, int day = 1)
         {
             bool company = source == FinishedSupplier.BetterFeel;
             bool black = source == FinishedSupplier.BlackLamp;
-            string fault = "";
-            int faultChance = black
-                ? Balance.Int("supply.black_fault_chance", 65, 0, 100, "黑灯供货成品带瑕疵的概率（%）")
-                : Balance.Int("supply.buyback_fault_chance", 45, 0, 100, "灯牌普通供货成品带瑕疵的概率（%）");
-            if (!company && Chance(roll(100), faultChance))
-                fault = Choose(black
-                    ? Weighted(BlackFaults, "black_fault", "黑灯供货：瑕疵")
-                    : Weighted(BuybackFaults, "buyback_fault", "普通来客：瑕疵"), _ => true, roll) ?? "";
+            bool cheap = source == FinishedSupplier.Cheap;
+            var faults = new List<string>();
+            int faultCount = FaultCount(source, day, roll);
+            var faultPool = Weighted(black || cheap ? BlackFaults : BuybackFaults,
+                cheap ? "cheap_fault" : black ? "black_fault" : "buyback_fault","供货：瑕疵");
+            for(int i=0;i<faultCount;i++)
+            {
+                var f=Choose(faultPool,id=>!faults.Contains(id),roll);
+                if(f==null) break;
+                faults.Add(f);
+            }
+            string fault = string.Join(",",faults);
 
             var extras = company ? Weighted(BetterFeelExtras, "betterfeel_trait", "倍感供货：额外词条") :
                 black ? Weighted(BlackExtras, "black_trait", "黑灯供货：额外词条") :
@@ -206,11 +228,11 @@ namespace BraindanceExpansion
         private static bool CompatiblePair(string a, string b) =>
             !(a == "single-pov" && b == "dual-pov") && !(a == "dual-pov" && b == "single-pov");
         private static bool TraitCompatibleWithFault(string trait, string fault) =>
-            !(trait == "high-picture-quality" && fault == "low-picture-quality") &&
-            !(trait == "clear-audio" && fault == "noise");
+            !(trait == "high-picture-quality" && fault.Split(',').Contains("low-picture-quality")) &&
+            !(trait == "clear-audio" && fault.Split(',').Any(f=>f=="noise" || f=="audio-distortion"));
         private static bool EditCompatibleWithFault(EditKind edit, string fault) =>
-            !(edit == EditKind.PremiumEdit && fault == "rough-cut") &&
-            !(edit == EditKind.Dolby && fault == "noise");
+            !fault.Split(',').Any(f=>FaultCatalog.Repairs(edit,f)) &&
+            !(edit == EditKind.Dolby && fault.Split(',').Contains("noise"));
 
         internal static bool TraitsValid(SuppliedTraits traits, bool black)
         {
@@ -219,7 +241,9 @@ namespace BraindanceExpansion
                 extras.Any(id => (!(black ? NormalRequests.Concat(BlackRequests) : NormalRequests).Contains(id) && !ExpandedTraits.IsExtra(id)) ||
                     !TraitCompatibleWithFault(id, traits.Faults))) return false;
             if (extras.Contains("single-pov") && extras.Contains("dual-pov")) return false;
-            if (traits.Faults.Length != 0 && !BlackFaults.Any(x => x.Item1 == traits.Faults)) return false;
+            var faults = traits.Faults.Length==0 ? Array.Empty<string>() : traits.Faults.Split(',');
+            if(faults.Length>3 || faults.Distinct(StringComparer.Ordinal).Count()!=faults.Length ||
+                faults.Any(id=>!FaultCatalog.IsKnown(id))) return false;
             if (traits.Edit != EditKind.None && traits.Edit != EditKind.Stabilization &&
                 traits.Edit != EditKind.Dolby && traits.Edit != EditKind.PremiumEdit) return false;
             return EditCompatibleWithFault(traits.Edit, traits.Faults);

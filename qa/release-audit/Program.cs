@@ -103,19 +103,25 @@ Check(Budget(false,0,_=>0)==600 && Budget(false,0,n=>n-1)==750 &&
 var buyers = Get("BraindanceBuyers");
 var enabled = buyers.GetField("enabled", flags)!;
 var scope = buyers.GetNestedType("ShowcaseRankingScope", BindingFlags.NonPublic)!;
-var depth = buyers.GetField("showcaseRankingDepth", flags)!;
+var rankingCall = buyers.GetField("ranking", flags)!;
 var prefix = scope.GetMethod("Prefix", flags)!;
 var finalizer = scope.GetMethod("Finalizer", flags)!;
 enabled.SetValue(null, true);
 try
 {
-    var state = new object[] { false };
+    var state = new object?[] { null };
     prefix.Invoke(null, state);
-    Check(state[0] is true && (int)depth.GetValue(null)! == 1,
+    Check(state[0] != null && ReferenceEquals(rankingCall.GetValue(null), state[0]),
         "real showcase patch opens a ranking scope without comparing snapshots");
+    var nested = new object?[] { null };
+    prefix.Invoke(null, nested);
+    Check(nested[0] != null && !ReferenceEquals(state[0], nested[0]) &&
+        ReferenceEquals(rankingCall.GetValue(null), nested[0]), "nested rankings have independent state");
+    finalizer.Invoke(null, new object?[] { null, nested[0] });
+    Check(ReferenceEquals(rankingCall.GetValue(null), state[0]), "outer scope restored");
     var sampleError = new InvalidOperationException("fixture");
-    Check(ReferenceEquals(finalizer.Invoke(null, new object[] { sampleError, state[0] }), sampleError) &&
-        (int)depth.GetValue(null)! == 0, "showcase scope closes even when native calls fail");
+    Check(ReferenceEquals(finalizer.Invoke(null, new object?[] { sampleError, state[0] }), sampleError) &&
+        rankingCall.GetValue(null) == null, "showcase scope closes even when native calls fail");
     var getter = native.GetType("GameGridInventory", true)!.GetProperty("childItems", flags)!.GetMethod!;
     var gridType = getter.DeclaringType!;
     var grid = RuntimeHelpers.GetUninitializedObject(gridType);

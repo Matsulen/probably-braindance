@@ -45,7 +45,7 @@ namespace BraindanceExpansion
         internal static void Enable(ModLog? logger = null)
         {
             enabled = true;
-            ShowcaseCacheGuard.Enable(logger);
+            ShowcaseDisplay.Reset(logger);
             ModHook.OnNewGameStarted += ReadyNew;
             ModHook.OnGameLoadedLate += Ready;
             BlackBuyerOpening.Enable();
@@ -56,7 +56,7 @@ namespace BraindanceExpansion
         internal static void Disable()
         {
             enabled = false;
-            ShowcaseCacheGuard.Reset();
+            ShowcaseDisplay.Reset();
             ModHook.OnNewGameStarted -= ReadyNew;
             ModHook.OnGameLoadedLate -= Ready;
             BlackBuyerOpening.Disable();
@@ -105,47 +105,85 @@ namespace BraindanceExpansion
             if (d != null && d.TryGetValue(id, out var saved) && ReferenceEquals(saved, owner)) d.Remove(id);
         }
 
-        [ThreadStatic] private static int showcaseRankingDepth;
+        [ThreadStatic] private static RankingCall? ranking;
 
-        // The panel and real visitor generation both call this. Scope by the
-        // native caller, not by childItems identity: that getter returns a copy.
+        private sealed class RankingCall
+        {
+            internal readonly RankingCall? Parent = ranking;
+            internal bool Ranked;
+            internal readonly List<GameItem>? Live;
+
+            internal RankingCall()
+            {
+                var showcase = EmporiumEntry.Instance?.showcaseElement;
+                if (showcase != null) Live = ShowcaseDisplay.WithBillboards(showcase);
+            }
+        }
+
+        // Scope the native price query to this caller. Both the clientele panel
+        // and opening-day selection call it. Restore the outer scope on errors.
         [HarmonyPatch(typeof(ShowcaseHelper), "GetDisplayCaseType")]
         private static class ShowcaseRankingScope
         {
-            [HarmonyPriority(Priority.First)]
-            private static void Prefix(out bool __state)
+            // A bool prefix runs only if earlier prefixes allow the original.
+            // A void prefix with only __state may run even after a veto.
+            [HarmonyPriority(Priority.Last)]
+            private static bool Prefix(out RankingCall? __state)
             {
-                __state = enabled;
-                if (__state)
-                {
-                    if (showcaseRankingDepth == 0)
-                        ShowcaseCacheGuard.RefreshIfStale(EmporiumEntry.Instance?.showcaseElement);
-                    showcaseRankingDepth++;
-                }
+                __state = enabled ? new RankingCall() : null;
+                if (__state != null) ranking = __state;
+                return true;
             }
 
-            private static Exception? Finalizer(Exception? __exception, bool __state)
+            private static void Postfix(RankingCall? __state, List<string> __result)
             {
-                if (__state) showcaseRankingDepth--;
+                // A cached empty list makes vanilla skip GetTypesByValue entirely.
+                // Re-enter the same scoped ranking once, only for a live BD display.
+                if (__state == null || __state.Ranked || __result == null ||
+                    __result.Count != 0 || !enabled) return;
+                var live = __state.Live;
+                if (live == null || !live.Exists(IsMedia)) return;
+                var store = PlayerStore.Instance;
+                var rows = store.GetTypesByValue(live, TypeHelper.MAJOR_TYPES_LIST);
+                int count = Math.Min(store.GetShowcaseTypeVisitorCount(), rows.Count);
+                for (int i = 0; i < count; i++)
+                    if (rows[i].Value > 0) __result.Add(rows[i].Key);
+            }
+
+            private static Exception? Finalizer(Exception? __exception, RankingCall? __state)
+            {
+                if (__state != null) ranking = __state.Parent;
                 return __exception;
             }
         }
 
-        // Feed the same native ranking used by the clientele panel and by real visitors.
-        // Do not mutate MAJOR_TYPES_LIST: unowned stock and unmasked black tapes must
-        // not contribute to ordinary Braindance demand.
+        private static bool IsMedia(GameItem item) => IsTape(item) || IsPlayer(item);
+
         [HarmonyPatch(typeof(PlayerStore), nameof(PlayerStore.GetTypesByValue))]
         private static class AddBraindanceToNativeRanking
         {
-            [HarmonyPriority(Priority.Last)]
-            private static void Postfix(List<GameItem> __0, List<string> __1,
-                List<KeyValuePair<string, int>> __result)
+            [HarmonyPriority(Priority.First)]
+            private static void Prefix(ref List<GameItem> __0, List<string> __1, out bool __state)
             {
-                if (!enabled || showcaseRankingDepth == 0 || __result == null ||
+                __state = false;
+                if (!enabled || ranking == null || ranking.Ranked ||
                     (!ReferenceEquals(__1, TypeHelper.MAJOR_TYPES_LIST) &&
                      (__1 == null || !__1.SequenceEqual(TypeHelper.MAJOR_TYPES_LIST)))) return;
-                var qualifying = Qualifying(__0);
-                int score = ScoreForForecast(qualifying, item => item.GetNegociatedValue());
+                ranking.Ranked = true;
+                __state = true;
+                var live = ranking.Live;
+                // Do not change the price query outside a BD display. If a stale
+                // competitor remains, it must not take the last vanilla slot.
+                if (live != null && !live.SequenceEqual(__0) &&
+                    (live.Exists(IsMedia) || __0.Exists(IsMedia))) __0 = live;
+            }
+
+            [HarmonyPriority(Priority.Last)]
+            private static void Postfix(List<GameItem> __0, bool __state,
+                List<KeyValuePair<string, int>> __result)
+            {
+                if (!__state || __result == null) return;
+                int score = ScoreForForecast(Qualifying(__0), item => item.GetNegociatedValue());
                 ShowcaseRanking.MergeCategoryScore(__result, NativeCategory.Type, score);
             }
         }
@@ -158,7 +196,7 @@ namespace BraindanceExpansion
                 if (!enabled || __0 != NativeCategory.Type) return true;
                 var showcase = EmporiumEntry.Instance?.showcaseElement;
                 if (showcase == null || StoreStation.Instance == null) return false;
-                var visitor = ShowcaseRanking.PickOrdinaryBuyer(DisplayTotal(Qualifying(showcase.childItems)), StoreStation.GetDayCounter());
+                var visitor = ShowcaseRanking.PickOrdinaryBuyer(DisplayTotal(Qualifying(ShowcaseDisplay.Items(showcase))), StoreStation.GetDayCounter());
                 if (visitor == OrdinaryId && !Register(OrdinaryId, OrdinaryFactory) ||
                     visitor == HobbyistId && !Register(HobbyistId, HobbyistFactory) ||
                     visitor == UpperId && !Register(UpperId, UpperFactory)) return false;

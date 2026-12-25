@@ -86,7 +86,8 @@ namespace BraindanceExpansion
                 var obj=new GameObject("BraindanceRentalWallTerminal");obj.SetActive(false);terminal=obj;
                 // Inherit the native store's visibility, scene lifetime and renderer layer.
                 obj.transform.SetParent(shop.storeInteractables.transform,false);
-                var at=ScenePoint(280f,133f);
+                // Above the credit display, clear of both showcase expansion tiers.
+                var at=ScenePoint(146f,50f);
                 var scale=sprite.pixelsPerUnit/100f;
                 obj.transform.localScale=Vector3.one*scale;
                 obj.transform.position=new Vector3(at.x,at.y,reference.transform.position.z-.01f)-
@@ -117,30 +118,11 @@ namespace BraindanceExpansion
                 }
                 outline.TryAddTarget(target);outline.enabled=false;
                 AddAmbientGlow(obj,renderer);
-                AddWallCable(obj,renderer);
                 obj.AddComponent<RentalWallTerminal>();
                 obj.AddComponent<TooltipContainer>();
                 obj.SetActive(true);
             }
             catch(Exception e){Reset();log?.Warning("Rental wall terminal: "+e.GetType().Name+" "+e.Message);}
-        }
-        // A native-pixel-sized wall lead from the terminal's upper right to the
-        // existing calendar-side cable. No collider or outline target is added.
-        private static void AddWallCable(GameObject obj,SpriteRenderer renderer)
-        {
-            var sprite=CustomUIManager.Instance?.GetModSprite(ExpansionMod.Id,"bd-rental-terminal-wire",true);
-            if(sprite==null)return;
-            var cable=new GameObject("WallCable");cable.transform.SetParent(obj.transform,false);
-            cable.layer=obj.layer;
-            var visual=cable.AddComponent<SpriteRenderer>();visual.sprite=sprite;
-            visual.sharedMaterial=renderer.sharedMaterial;
-            visual.sortingLayerID=renderer.sortingLayerID;visual.sortingOrder=renderer.sortingOrder-2;
-            // Canvas x=284..301, y=89..116; the bottom end sits behind the casing.
-            var center=ScenePoint(293f,103f);
-            var scale=sprite.pixelsPerUnit/100f;
-            cable.transform.localScale=Vector3.one*scale/obj.transform.lossyScale.x;
-            cable.transform.position=new Vector3(center.x,center.y,renderer.transform.position.z+.015f)
-                -(Vector3)(Vector2)sprite.bounds.center*scale;
         }
         // A dedicated alpha-falloff halo keeps the same scene sorting and sprite shading
         // as the device. It does not depend on the native glow object being active or

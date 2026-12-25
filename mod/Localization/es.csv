@@ -1,0 +1,1537 @@
+# Spanish translation: FastWey
+# 文案编辑说明：仅改每行第一个逗号后的显示文字；不要改逗号前的键名。
+# 游戏会忽略以 # 开头的注释；\n 表示换页或换行，{0} 等是运行时替换的占位符，请保留。
+# 这里的数字只影响显示；要改变费用、平衡或触发条件，请改对应配置。
+
+# ========== 复制机与早期物品 ==========
+# 物品名：超梦复制机
+machine,Duplicadora de danzas cerebrales
+# 物品名：未完成的超梦母带
+raw,Cinta maestra sin editar
+# 物品名：空白超梦盘
+blank,Cinta virgen
+# 物品名：普通成品超梦；也用于拼接成品题材名
+finished,Danza cerebral terminada
+# 物品名：无法解析盘内记录时的回退
+unreadable_tape,Cinta ilegible
+# 超梦详情：{0} 为按题材和词条计算的复杂度；用于计算新任务的工作量
+complexity,Complejidad: {0}
+# 机器界面的模组区标题
+modules,Módulos
+# 复制机的原盘槽名
+source_slot,Danza cerebral terminada
+# 复制机的空白盘／成品槽名
+carrier_slot,Virgen / Terminada
+# 复制机的操作区标题
+controls,Progreso de copia
+# 复制机缺少原盘或空盘时的提示
+needs_inputs,Inserta una danza cerebral terminada y una cinta virgen.
+# 复制机具备启动条件时的状态
+ready,Lista
+# 复制进度；{0} 当前工作量，{1} 总工作量
+working,Trabajo: {0}/{1}
+# 复制因电量不足而暂停时的状态
+no_power,En pausa: energía insuficiente.
+# 复制因处理速度为零而暂停时的状态
+no_progress,En pausa: sin velocidad de procesamiento.
+# 复制期间投入物或进度异常时的提示
+invalid_job,La copia anterior se detuvo: cambió la entrada o el progreso.
+# 复制完成时的状态
+take_copy,Copia completa
+# 物品名：超梦编辑器
+editor,Editora de danzas cerebrales
+# 物品名：测试用通用编辑芯片
+edit_chip,Chip de edición [Reducción de ruido]
+# 编辑器的芯片槽名
+edit_chip_slot,Chip de edición
+# 编辑器的超梦槽名
+edit_work_slot,Disco terminado
+# 测试编辑成功的提示
+edit_done,Edición completa
+# 编辑器缺少超梦母带、成品或编辑芯片的提示
+edit_missing,Inserta un disco terminado y un chip de edición.
+# 物品名：测试版播放器占位品
+player,Reproductor de danzas cerebrales (marcador de prueba)
+# 原版物品分类接口中显示的「超梦」标签
+native_bd_type,Danza cerebral
+# 倍感 BDD-100 播放器的物品名
+bdd_100_name,BDD-100
+# 倍感 BDD-100 播放器的物品详情（悬浮/查看物品）；保留 \n 分页／分段
+bdd_100_desc,"El primer reproductor de danzas cerebrales de BetterFeel se retiró rápido del mercado por su mala fabricación. De algún modo, grandes lotes de existencias desechadas acabaron en el mercado de gama baja, donde se volvió una forma *excelente* de ver danzas cerebrales por poco dinero.\nADVERTENCIA: Este producto puede causar daño cerebral […] El resto fue raspado toscamente."
+# 倍感 BDD-3007X 播放器的物品名
+bdd_3007x_name,BDD-3007X
+# 倍感 BDD-3007X 播放器的物品详情（悬浮/查看物品）
+bdd_3007x_desc,"Un reproductor profesional de danzas cerebrales desarrollado por BetterFeel. Su interfaz neural compacta ofrece una experiencia de visualización impecable. El equipo es pesado, pero su elegante carcasa de fibra de carbono con detalles azules lo compensa."
+# 倍感 BDD-LX 限定版 播放器的物品名
+bdd_lx_name,BDD-LX Edición Limitada
+# 倍感 BDD-LX 限定版 播放器的物品详情（悬浮/查看物品）
+bdd_lx_desc,"Un reproductor de colección de BetterFeel, diseñado para clientes de alto patrimonio. Combina un cuerpo elegante y lujoso con los chips de mayor gama disponibles. Limitado a 100,000,000 unidades en toda la estación."
+
+
+# ========== 基础编辑芯片与提示 ==========
+# 物品名：降噪芯片
+denoise_chip,Chip de edición [Reducción de ruido]
+program_chip_name,Chip de edición programable de danzas cerebrales
+program_chip_desc,Úsalo sobre un chip de edición que tengas para guardar su función. Actívalo para elegir una función. No admite chips de corte en bruto.
+program_chip_memory,Chips guardados: {0}
+program_chip_active,Activo: {0}
+program_chip_idle,Ninguna función de edición activa
+program_chip_empty,Úsalo sobre un chip de edición o escanea todos los chips de edición que tienes.
+program_chip_all,Escanear todos los chips de edición
+program_chip_missing,Chip de edición desconocido
+program_chip_select,Activa el chip programable y elige una función de edición.
+# 物品名：马赛克芯片
+mosaic_chip,Chip de edición [Mosaico]
+# 目标已做过此种编辑时的提示
+edit_already,Esta edición ya se aplicó.
+# 没有噪声可移除时的提示
+edit_no_noise,Esta cinta no tiene ruido que quitar.
+# 符合添加马赛克条件时的提示
+edit_mosaic_ready,Listo para agregar mosaico.
+# 符合降噪条件时的提示
+edit_denoise_ready,Listo para quitar el ruido.
+# 超梦详情的额外内容计数；{0} 词条数
+tape_extra_count,Contenido extra: {0}
+# 物品名：黑超梦；也用于拼接成品题材名
+finished_black,Danza cerebral negra
+# 超梦详情的噪声瑕疵显示
+tape_noise,Defecto: Ruido
+# 超梦盘已做过降噪的标记
+tape_edit_denoise,Sin ruido
+# 超梦盘已做过马赛克的标记
+tape_edit_mosaic,Con mosaico
+# 超梦详情的编辑行；{0} 为编辑效果列表
+tape_edits,Ediciones: {0}
+# 列表连接符；包含有意保留的空格
+tape_list_sep, / 
+
+
+# ========== 收购灯牌与黑市卖家 ==========
+# 物品名：超梦收购灯牌
+buyback_sign_name,Letrero neón de danzas cerebrales
+# 灯牌详情：放进展示柜时对普通超梦卖家的影响
+buyback_sign_desc,Exhíbelo para atraer vendedores y encargar grabaciones con pago por adelantado. Con una cortadora en bruto también puedes aceptar trabajos de edición.
+# 超梦收购灯牌招来的普通超梦卖家名称
+buyback_supplier_name,Vendedor de danzas cerebrales
+# 普通超梦卖家的进店开场；保留 \n 分页／分段
+buyback_supplier_greet,Mira lo que traigo. Son de las danzas cerebrales más populares de la estación ahora mismo.\nA tus clientes les van a encantar.
+# 普通超梦卖家开始谈判前的报价邀请
+buyback_supplier_offer,¿Te interesa? Llévate todo el lote y te doy buen precio.
+buyback_supplier_greet_home,Encontré un par de danzas cerebrales en casa. Creo que todavía están de moda.
+buyback_supplier_offer_home,¿Te interesa? Llévate todo el lote y te hago un buen descuento.
+buyback_supplier_greet_used,Danzas cerebrales de segunda mano. Como nuevas.
+buyback_supplier_offer_used,Llévate todo el lote y te doy buen precio.
+
+# 黑灯招来的黑超梦走私贩名称
+black_supplier_name,Vendedor de danzas cerebrales negras
+# 黑超梦走私贩的进店开场
+black_supplier_greet,Shh. Esto es de lo bueno, de lo que no consigues por canales oficiales.
+# 黑超梦走私贩开始谈判前的报价邀请
+black_supplier_offer,No preguntes de dónde salió. El precio no se negocia.
+
+# ========== 旧剪辑机与过夜编辑 ==========
+# 过夜运行的编辑器进度区标题
+editor_overnight_controls,Progreso de edición
+# 过夜编辑完成且芯片保留时的提示
+edit_done_reusable,Edición completa
+# 过夜编辑因盘／芯片变化或进度异常而取消的提示
+edit_invalid_job,La edición anterior se detuvo: cambió la cinta o el chip, o el progreso no era válido.
+# 剪辑进度；{0} 当前工作量，{1} 总工作量，{2} 已工作晚数，{3} 预计剩余晚数
+edit_overnight_progress,Trabajo: {0}/{1}. Noches con energía: {2}. Noches restantes estimadas: {3}.
+# 剪辑就绪提示；{0} 预计需通电的晚数
+edit_overnight_ready,Lista para editar durante la noche. Noches con energía estimadas: {0}.
+
+# ========== 商路与超梦编辑师服务 ==========
+# 王尔德提供的超梦编辑师服务名称
+editor_service_name,Servicio de editor de danzas cerebrales
+# 王尔德服务列表中超梦类选项的分组名
+wild_braindance_editing_group,Edición de danzas cerebrales
+# 演员交付未能放进柜台时的提示，次日再来
+actor_delivery_front_full,Eh… se te ve ocupado. No te estorbo. Vuelvo mañana.
+# 演员交付物已领走时的补充台词
+actor_delivery_already_collected,Un placer hacer negocios.
+# 演员回访交付时发现柜台满了的台词
+actor_delivery_later,Aquí casi no hay espacio. Vuelvo mañana.
+# 超梦编辑师服务简介：退休编辑师到访与出售设备
+editor_service_desc,"Un editor de danzas cerebrales retirado viene cada jueves a vender editoras y chips de edición."
+# 王尔德服务解锁后的退休编辑师名称
+retired_editor_name,Editor de danzas cerebrales retirado
+# 退休编辑师的来店问候
+retired_editor_greet,Wild me dijo que empezaste a editar danzas cerebrales.
+# 退休编辑师开始展示商品前的邀请
+retired_editor_offer,Este es el equipo que necesitas para editar danzas cerebrales. Mira si hay algo que quieras.
+
+# ========== 倍感联系人、名片与订货 ==========
+# 倍感品牌简称
+betterfeel,BetterFeel
+# 物品名：倍感公司名片
+betterfeel_card,Tarjeta de visita de BetterFeel
+# 倍感公司名片的物品描述
+betterfeel_card_desc,"¡Pide hoy danzas cerebrales legales y terminadas! ¡Olvida tus problemas, olvídalo todo y empieza a vivir a lo grande!"
+# 倍感每次发货附带超梦成品数量的测试设定
+betterfeel_stock_setting,"Discos de danza cerebral por entrega de BetterFeel (4–6, más un reproductor)"
+# 致电倍感时的开场语
+betterfeel_phone_intro,Gracias por llamar a BetterFeel Danzas Cerebrales. Te traemos las mejores experiencias que la vida puede ofrecer.
+# 倍感通话菜单中的订购超梦选项
+betterfeel_phone_order,Pedir danzas cerebrales [entrega al día siguiente]
+# 倍感通话菜单中的挂断选项
+betterfeel_phone_end,Colgar
+# 电话订货成功的确认语；保留 \n 分页／分段
+betterfeel_phone_booked,Gracias por elegir BetterFeel. Te deseamos una vida que se sienta mejor.\nNuestro repartidor entregará tus danzas cerebrales sin problemas.
+# 电话订货被已有订单等条件拦截时的提示
+betterfeel_phone_failed,Todavía tienes un pedido pendiente.
+# 初次上门的倍感销售代表名称
+betterfeel_rep,Representante de BetterFeel
+# 倍感代表第一次上门的自我介绍；保留 \n 分页／分段
+betterfeel_rep_hello,Hola. Soy representante de ventas de BetterFeel Danzas Cerebrales S.A.\nSurtimos danzas cerebrales de alta calidad en toda la estación.\nLlevar felicidad a la gente es nuestra razón de ser.
+# 倍感初访代表递名片前的推销；调用处传入电话 {0}，当前不显示
+betterfeel_rep_offer,"Aquí tienes nuestra tarjeta de visita. Si quieres vender nuestras danzas cerebrales, llama al número de la tarjeta."
+# 倍感超梦成品送货员名称
+betterfeel_supplier,Repartidor de BetterFeel Danzas Cerebrales
+# 倍感送货员进门问候
+betterfeel_supply_hello,Aquí está la mercancía que pediste a BetterFeel.
+# 倍感送货员开始交付前的提示
+betterfeel_supply_offer,Revisa tu pedido, por favor.
+# 超梦详情中的主类一栏；{0} 主类显示名
+tape_catalog_theme,Tema principal: {0}
+
+# 王尔德超梦服务详情：领取编辑器和降噪芯片，退休编辑师回访；保留 \n 分页／分段
+editor_service_cash_desc,"Recibe de inmediato un juego de equipo avanzado de edición de danzas cerebrales. Un editor de danzas cerebrales retirado vendrá al día siguiente y después cada jueves a vender editoras, impresoras de carcasas de danza cerebral y chips de edición. (Desbloquea la edición avanzada de danzas cerebrales.)"
+copy_license_service_name,"Licencia de duplicación de danzas cerebrales"
+copy_license_service_desc,"Wild moverá sus contactos para conseguirte una licencia de duplicación de danzas cerebrales, muy regulada por BetterFeel Danzas Cerebrales S.A., para que puedas duplicarlas legalmente. El Dr. Jackson y el editor de danzas cerebrales retirado también empezarán a vender duplicadoras de danzas cerebrales.\nAdvertencia: Duplicar sin licencia está estrictamente prohibido. BetterFeel Danzas Cerebrales S.A. emprenderá acciones legales contra los infractores."
+# 超梦服务付款限制；{0} 所需现金
+editor_need_cash,Este servicio requiere {0} créditos en efectivo. No se puede pagar con favores.
+
+
+# ========== 演员介绍、预约、交付 ==========
+# 王尔德赠予的上层区超梦演员介绍服务名称
+actor_upper_service,Carta de recomendación de actores del distrito superior
+# 王尔德赠予的暗网超梦演员介绍服务名称
+actor_dark_service,Carta de recomendación de actores de la red oscura
+# 解锁上层区演员预约后的服务描述
+actor_upper_unlock,"Joe Wild te presenta a actores profesionales de danzas cerebrales con varios temas de alta calidad para tus propias grabaciones. Como regalo, Wild ya reservó y pagó la primera sesión. Después, puedes encargar danzas cerebrales del tema que elijas mediante los servicios nocturnos. Cuando tu tienda esté establecida y te hayas hecho un nombre en el distrito superior, tu letrero de danzas cerebrales podrá atraer actores que buscan que editen sus grabaciones."
+# 解锁暗网演员预约后的服务描述
+actor_dark_unlock,"Joe Wild te presenta a unos actores poco comunes de la red oscura. Podrían ayudarte a hacer danzas cerebrales que es mejor mantener ocultas. Como regalo, Wild ya reservó y pagó la primera sesión. Después, puedes encargar danzas cerebrales especiales del tema que elijas mediante los servicios nocturnos. Cuando tu tienda esté establecida y te hayas hecho un nombre en el mercado negro, tu letrero de danzas cerebrales podrá atraer clientes que buscan que editen grabaciones ilícitas."
+# 上层区超梦演员来访时的名称
+actor_upper_visit,Actor de danzas cerebrales del distrito superior
+# 暗网超梦演员来访时的名称
+actor_dark_visit,Actor de danzas cerebrales de la red oscura
+# 夜间服务中预约上层区超梦演员的选项
+actor_night_upper,Reservar un actor de danzas cerebrales del distrito superior
+# 夜间服务中预约暗网超梦演员的选项
+actor_night_dark,Reservar un actor de danzas cerebrales de la red oscura
+# 夜间预约详情；{0} 预约费用，{1} 最短预约间隔（日）
+actor_night_blurb,Paga {0} créditos al liquidar la noche. Viene el siguiente día de juego. Intervalo mínimo: {1} días.
+# 超梦演员初次现身时的问候
+actor_greeting,"Mucho gusto. Me dicen que quieres grabar una danza cerebral,"
+# Complimentary first visit for both performers; ordinary bookings keep their normal price
+actor_first_sponsored,Ya recibí de Wild mi pago por la primera grabación.
+actor_first_select,Solo puedo grabar ciertos temas. Escoge uno.
+actor_first_theme,Grabar [{0}] (gratis)
+actor_first_confirmed,Entendido. Mi equipo y yo empezaremos a grabar pronto.
+actor_first_unavailable,Ahora mismo no puedo confirmar este encargo.
+# 超梦演员带成片回访时的问候
+actor_delivery_greeting,"La danza cerebral que acordamos ayer ya está lista,"
+# 超梦演员打开题材菜单前的邀请；保留 \n 分页／分段
+actor_select_quote,Solo trabajo ciertos temas. Escoge uno.\nMi tiempo vale. Más te vale tener el presupuesto.
+# 题材报价选项；{0} 题材，{1} 随机基础值（当前不显示），{2} 片酬
+actor_quote_line,Tema [{0}]: Pago por grabación {2}
+# 片酬已付后演员确认录制和交付；保留 \n 分页／分段
+actor_quote_confirmed,Bien. Mi equipo empezará a grabar de inmediato.\nMañana te traigo la cinta maestra.
+# 玩家未能支付片酬时演员的回应
+actor_quote_no_charge,Eh… parece que no tienes créditos suficientes para pagarme.
+# 玩家拒绝普通演员报价后对方的回应
+actor_quote_declined,Va. Tú decides.
+# 普通演员题材菜单中的拒绝选项
+actor_decline,Rechazar la oferta
+# 超梦演员交付成片时的告别
+actor_delivering,Aquí está la cinta maestra. Un placer hacer negocios.
+
+
+# ========== 倍感电话补充选项 ==========
+# 倍感电话菜单提示
+betterfeel_phone_menu,¿Quieres pedir nuestra serie más reciente de danzas cerebrales?
+betterfeel_phone_unreadable,No podemos procesar tu último pedido. Puedes dejarlo registrado o pedir su cancelación.
+betterfeel_phone_cancel,Pedir cancelación
+betterfeel_phone_confirm,Detendremos la entrega y archivaremos el pedido. ¿Quieres cancelarlo?
+betterfeel_phone_keep,Conservar el pedido
+betterfeel_phone_confirm_cancel,Confirmar cancelación
+betterfeel_phone_cancelled,Pedido cancelado. Vuelve a llamar para hacer un pedido nuevo.
+betterfeel_phone_unchanged,No pudimos cancelar el pedido. Vuelve a llamar para revisar su estado.
+betterfeel_phone_cooldown,Nuestro calendario de entregas está lleno. Vuelve a llamar en {0} día(s).
+# 倍感电话结束时的告别语
+betterfeel_phone_goodbye,Gracias por llamar a BetterFeel Danzas Cerebrales S…
+# ========== 进阶编辑芯片 ==========
+# 物品名：稳像芯片
+stabilization_chip,Chip de edición [Estabilización]
+# 物品名：杜比音质芯片
+dolby_chip,Chip de edición [Audio Dolby]
+# 物品名：优质剪辑芯片
+premium_edit_chip,Chip de edición [Edición premium]
+# 物品名：显式广告芯片
+explicit_ad_chip,Chip de edición [Publicidad explícita]
+# 物品名：隐蔽植入芯片
+hidden_ad_chip,Chip de edición [Inserción encubierta]
+# ========== 买家与超梦详情词条 ==========
+# 超梦买家附带额外需求概率的测试设定
+buyer_extra_setting,Probabilidad (%) de una petición extra opcional (desactivado por defecto)
+# 追加黑超梦买家来访概率的测试设定
+buyer_black_setting,Probabilidad (%) de un comprador nocturno de danzas cerebrales negras (desactivado por defecto)
+# 专程购买黑超梦的买家名称
+buyer_black_name,Comprador de danzas cerebrales negras
+# 普通超梦买家名称
+buyer_regular_name,Comprador de danzas cerebrales
+buyer_upper_black_name,Hedonista de danzas cerebrales
+buyer_tourist_black_name,Turista de danzas cerebrales
+buyer_showcase_hobbyist_name,Aficionado a las danzas cerebrales
+buyer_showcase_upper_name,Niño rico del nivel superior
+buyer_showcase_hobbyist_greet,Hacía rato que no volvía al mundo real. Se siente raro estar aquí otra vez.\n¿Tienes danzas cerebrales nuevas? Déjame escoger unas cuantas.
+buyer_showcase_hobbyist_request_extra,"Busco una danza cerebral de [{0}]. De paso quería ver si tienes algo de [{1}].\nPago extra si tiene [{2}]. Tengo un decodificador nuevo que quiero probar."
+buyer_showcase_upper_greet,Oye, tú de abajo. ¿Tienes danzas cerebrales que valgan la pena?\nYa me harté de la basura que venden allá arriba. Si tienes lo que quiero, te dejo buena propina.
+buyer_showcase_upper_request_extra,"Escógeme una danza cerebral de [{0}]. O algo de [{1}].\nSi tiene [{2}], te doy un poco más de propina."
+# 普通黑超梦买家的进店需求
+buyer_black_greet,Solo compro danzas cerebrales negras. Cualquier contenido sirve.
+buyer_black_dealer_name,Traficante de danzas cerebrales negras
+buyer_black_dealer_greet,Dicen que tienes discos difíciles de conseguir.\nConozco a un montón de adictos a las danzas cerebrales. Ya se hartaron de lo de siempre. No dejan de pedirme discos negros.\nYo tengo a los compradores. Tú tienes la mercancía. Si el precio es justo, me llevo todas las danzas cerebrales negras que tengas.\nA ver qué tienes.
+# 普通超梦和播放器买家的进店问候；保留 \n 分页／分段
+buyer_regular_greet,"Oye, ¿tienes danzas cerebrales nuevas?\nSi tienes reproductores, también quiero verlos."
+# 买家求购题材列表。每个占位符代表一个主要题材。
+buyer_theme_pair,[{0}] o [{1}]
+buyer_theme_trio,"[{0}], [{1}] o [{2}]"
+# 普通超梦买家的三组随机对白。每组依次为问候与求购，{0} 为题材列表，{1} 为额外词条。
+buyer_regular_greet_shift,Acabo de salir del turno. Estoy molido. Cierro los ojos y solo veo esa banda transportadora.
+buyer_regular_request_extra_shift,"Necesito relajarme. Quiero rentar o comprar una danza cerebral.\n¿Tienes algo de [{0}]? Si no, algo de [{1}] sirve.\nPago extra por [{2}]."
+buyer_regular_greet_repeat,Ya me harté de las mismas danzas cerebrales de siempre en casa. Me caería bien un cambio.
+buyer_regular_request_extra_repeat,"¿Rentas o vendes danzas cerebrales? Me llevo algo de [{0}] o algo de [{1}].\nPuedo pagar un poco más si tiene [{2}]."
+buyer_regular_greet_payday,Acaban de pagarme la semana. Nada como una danza cerebral para olvidarme de la renta.
+buyer_regular_request_extra_payday,"Se me antoja ver algo de [{0}], o una danza cerebral de [{1}].\nMejor aún si tiene [{2}]. No me importa pagar extra."
+# 报价提示：符合买家选题而加价
+buyer_quote_tip,"Cumple el extra pedido"
+buyer_bonus_tag,"Rasgo extra"
+buyer_classification_or,Categoría (cualquiera coincide)
+buyer_primary_or,Tema (cualquiera coincide)
+# 报价提示：不符合买家选题而压价
+buyer_quote_offtheme,"No coincide ni la categoría ni el tema pedidos"
+# 交易台上的超梦符合顾客指定的主要题材
+buyer_ontheme_reaction,¡Perfecto! ¡Justo lo que quería!
+buyer_unpaid_tape_retained,Se quedaron danzas cerebrales sin pagar en el mostrador. Véndelas por separado.
+# 交易台上的超梦主要题材不符，{0} 为实际降价百分比
+buyer_offtheme_reaction,"No es lo que buscaba... Si es todo lo que tienes, me la llevo con {0}% de descuento."
+# 普通买家的题材需求；{0} 题材
+buyer_regular_request,Tema pedido: {0}
+# 普通买家的题材与额外偏好；{0} 题材，{1} 额外内容
+buyer_regular_request_extra,"Busco una danza cerebral de [{0}]. Algo de [{1}] también sirve.\nSi tiene [{2}], pago un poco más. Rentar o comprar, me da igual."
+# 超梦词条显示名：单人视角；详情与买家偏好可能共用
+content_single-pov,Un solo punto de vista
+# 超梦词条显示名：双人视角；详情与买家偏好可能共用
+content_dual-pov,Doble punto de vista
+# 超梦词条显示名：名人实录；详情与买家偏好可能共用
+content_celebrity-recording,Grabación de celebridad
+# 超梦词条显示名：高画质；详情与买家偏好可能共用
+content_high-picture-quality,Alta calidad de imagen
+# 超梦词条显示名：清晰音频；详情与买家偏好可能共用
+content_clear-audio,Audio nítido
+# 超梦词条显示名：知名超梦；详情与买家偏好可能共用
+content_well-known,Danza cerebral famosa
+# 超梦词条显示名：嗅觉信息；详情与买家偏好可能共用
+content_olfactory-data,Datos olfativos
+# 超梦词条显示名：重度血腥；详情与买家偏好可能共用
+content_heavy-gore,Gore extremo
+# 超梦词条显示名：低画质；详情与买家偏好可能共用
+content_low-picture-quality,Baja calidad de imagen
+# 超梦词条显示名：噪音；详情与买家偏好可能共用
+content_noise,Ruido
+# 超梦词条显示名：粗糙剪辑；详情与买家偏好可能共用
+content_rough-cut,Corte en bruto
+# 超梦词条显示名：劣质；详情与买家偏好可能共用
+content_poor-quality,Mala calidad
+# 超梦详情的额外词条行；{0} 已格式化词条
+tape_extra_trait,Extra: {0}
+# 超梦详情的瑕疵词条行；{0} 已格式化词条
+tape_fault_trait,Defecto: {0}
+# 没有题材限制的买家对白；{0} 额外内容偏好
+buyer_request_extra_only,"Cualquier tema sirve, pero prefiero algo con [{0}]."
+# 已有另一种广告编辑时阻止叠加的提示
+edit_ad_conflict,Esta grabación ya usa el otro formato de publicidad.
+# ========== 广告代表、分成与隐蔽广告投诉 ==========
+# 通用广告代表名称
+ad_rep,Representante de publicidad de BetterFeel
+# 通用广告代表的商品介绍
+ad_rep_intro,Traigo los dos chips de publicidad de BetterFeel.
+# 隐蔽广告投诉信标题
+ad_complaint_title,¡Tu danza cerebral es basura!
+# 隐蔽广告或租赁投诉人姓名缺失时的回退称呼
+ad_complaint_customer,Cliente de danzas cerebrales
+# 隐蔽广告顾客投诉信正文；{0} 原购买价
+ad_complaint_note_body,Ayer gasté {0} créditos en una danza cerebral marcada como sin anuncios. La abrí y estaba llena de anuncios. ¿Cómo pueden vender esta basura y decir que es de calidad?
+# 隐蔽广告顾客上门追讨时的开场
+ad_complaint_greet,¡La danza cerebral que me vendiste ayer tenía tantos anuncios que no pude verla! ¡Quiero mi reembolso ahora mismo!
+# 投诉菜单的退款选项；{0} 退款金额
+ad_complaint_refund,Reembolsar {0} créditos
+# 投诉菜单的拒绝退款选项
+ad_complaint_decline,Negar el reembolso
+# 顾客收到退款后的离场对白
+ad_complaint_refunded,Hmph. Al menos sabes cuándo echarte para atrás. Por esta vez lo dejo pasar.
+# 顾客被拒绝退款后的离场对白
+ad_complaint_declined,¡Le voy a contar a todos que esta tienda es un fraude!
+# 投诉人未得到处理时的离场对白
+ad_complaint_unresolved,Le voy a contar a todos. Ya verás. Esta tienda es basura.
+# 倍感广告分成回执的物品名与正文标题
+ad_commission_title,Estado de comisiones de BetterFeel
+# 广告回执正文；{0} 入账分成，{1} 成交笔数
+ad_commission_note,Comisión por publicidad pagada: {0} créditos. Transacciones: {1}.
+
+# 广告分成结算提示；{0} 入账分成，{1} 成交笔数
+ad_commission_open_paid,Comisión de BetterFeel recibida: {0} créditos por {1} ventas.
+
+# 倍感广告分成回执的物品详情
+ad_receipt_item_desc,Ingresos por publicidad de BetterFeel.
+# 电话菜单中的广告芯片预约选项
+betterfeel_ad_phone_book,Quiero los chips de inserción de anuncios.
+# 广告芯片预约成功后的电话确认
+betterfeel_ad_phone_confirm,Claro. Mañana mandamos a alguien con los chips de publicidad.
+# 电话提示：已有未完成的广告芯片配送预约
+betterfeel_ad_phone_pending,Ya programaste la entrega de los chips de publicidad.
+# 首批倍感盘卖光后，广告代表首次上门时的介绍；保留 \n 分页／分段
+betterfeel_ad_followup_hello,"Gracias por elegir BetterFeel. Vimos que vendiste todas las danzas cerebrales de tu primer envío. ¡Felicidades!\n\nSi quieres ganar más, prueba nuestros chips de inserción de publicidad.\n\nInserta los anuncios en tus danzas cerebrales y te pagaremos una comisión generosa.\n\nUna cosa más: insertar anuncios en las danzas cerebrales es decisión tuya y no tiene nada que ver con BetterFeel Danzas Cerebrales S.A."
+# 电话预约的广告芯片送货代表进店问候
+betterfeel_ad_followup_phone_hello,Aquí están los chips de inserción de anuncios de los que hablamos por teléfono.
+# 首次推销广告芯片时的组合折扣说明；保留 \n 分页／分段
+betterfeel_ad_followup_first_prices,"Este es nuestro chip de publicidad explícita y nuestro nuevo chip de inserción encubierta.\nSi te llevas los dos, te hacemos descuento."
+# 后续来访推销广告芯片时的原价说明
+betterfeel_ad_followup_prices,Estos chips se venderán a precio normal.
+# 广告芯片成套购买选项；{0} 套装价
+betterfeel_ad_choice_pair,"Comprar los dos chips ({0} créditos)"
+# 购买显式广告芯片选项；{0} 单价
+betterfeel_ad_choice_explicit,"Comprar el chip de publicidad explícita ({0} créditos)"
+# 购买隐蔽植入芯片选项；{0} 单价
+betterfeel_ad_choice_hidden,"Comprar el chip de inserción encubierta ({0} créditos)"
+# 广告芯片购买菜单中的暂不购买选项
+betterfeel_ad_choice_leave,"Ahora no"
+# 广告芯片付款完成对白；{0} 已付款
+betterfeel_ad_purchase_ok,"Compra completada. Pagado: {0} créditos."
+# 广告芯片交易异常须核对，防止重复收费
+betterfeel_ad_purchase_review,"El cobro necesita revisión. No se harán más cobros en esta visita."
+# 广告芯片交易未完成且未收款的提示
+betterfeel_ad_purchase_no_charge,"No se pudo completar el pedido. No se cobró nada. Revisa tus créditos y el espacio de tu inventario."
+# 玩家不买广告芯片时的告别
+betterfeel_ad_followup_goodbye,"Si cambias de opinión, llama a BetterFeel Danzas Cerebrales S.A. cuando quieras."
+
+# ========== 机器详情与纸质说明 ==========
+# 复制机物品详情的名称下方说明
+bd_machine_copier_desc,"Copia una danza cerebral original en discos vírgenes, uno a la vez."
+# 编辑器物品详情的名称下方说明
+bd_machine_editor_desc,Usa chips de edición para editar danzas cerebrales terminadas durante la noche.
+rough_cutter,Cortadora en bruto de danzas cerebrales
+rough_cutter_desc,Usa un chip de corte en bruto para convertir una cinta maestra sin editar en una danza cerebral. El consumo de energía depende de la complejidad de la maestra.
+rough_cut_chip_slot,Chip de corte en bruto
+rough_cutter_controls,Controles
+rough_cutter_start,Iniciar corte en bruto
+rough_cutter_ready,Lista · {0} kJ
+rough_cutter_running,Corte en bruto en curso
+rough_cutter_power,Requiere {0} kJ
+rough_cutter_missing,Inserta un chip de corte en bruto y una cinta maestra sin editar.
+rough_cutter_audio,Audio
+rough_cutter_visual,Visual
+rough_cutter_thermal,Térmico
+rough_cutter_trim,Haz clic en las partes planas para cortarlas
+rough_cutter_finish,Terminar corte en bruto
+# 机器物品状态：条件未满足
+bd_machine_not_ready,No está lista
+# 机器悬浮提示；{0} 当前状态文案
+bd_machine_hover_state,Estado: {0}
+# 机器悬浮状态：复制正在运行
+bd_machine_copier_working,Copiando
+# 机器悬浮状态：剪辑进行中；{0} 预计剩余通电晚数
+bd_machine_editor_working,Editando; faltan {0} noche(s) con energía
+# 机器悬浮提示的模组系数汇总；{0} 系数列表
+bd_machine_coefficient,Pesos de módulos: {0}
+# 模组系数列表的连接符；保留空格
+bd_machine_coefficient_separator,"; "
+# 单个模组系数；{0} 属性名，{1} 倍率
+bd_machine_coefficient_entry,{0} ×{1}
+# 复制机纸质说明书标题
+bd_machine_copier_manual_title,Instrucciones de la copiadora de danzas cerebrales
+# 编辑器纸质说明书标题
+bd_machine_editor_manual_title,Instrucciones de la editora de danzas cerebrales
+# 复制机纸质说明书正文
+bd_machine_copier_manual_body,"Inserta un original y hasta tres discos vírgenes.\nCon energía, la máquina copia un disco por noche y conserva el original.\nLas copias no se pueden duplicar. Admite módulos."
+# 编辑器纸质说明书正文
+bd_machine_editor_manual_body,Inserta un disco terminado y un chip de edición. Conecta una fuente de energía cargada. La editora trabaja durante la noche. Los chips son reutilizables. Esta máquina admite módulos.
+bd_machine_cutter_manual_title,Instrucciones de la cortadora en bruto
+bd_machine_cutter_manual_body,Inserta una cinta maestra sin editar y un chip de corte en bruto. Conecta una fuente de energía cargada. Recorta los huecos y ajusta la ganancia de las pistas. La energía se consume al expulsar el disco.
+bd_machine_cutter_power,Las maestras más complejas son más difíciles de cortar y requieren más energía.
+rough_cutter_consumption,Energía {0} kJ
+# 机器说明书中的模组影响小标题
+bd_machine_manual_impact,[Efecto de los módulos]:
+# 机器说明书：效率影响功耗
+bd_machine_manual_efficiency,Eficiencia: consumo de energía
+# 机器说明书：性能影响速度
+# {0} 为玩法配置中的速度系数；保留占位符。
+bd_machine_manual_performance,Rendimiento (proporción {0}): velocidad de procesamiento
+# 机器说明书：质量影响速度
+# {0} 为玩法配置中的速度系数；保留占位符。
+bd_machine_manual_quality,Calidad (proporción {0}): velocidad de procesamiento
+# 倍感代表找不到名片交付空位时的告别
+betterfeel_rep_counter_full,Parece que ni siquiera tienes espacio para una tarjeta de visita. Vuelvo otro día.
+# 夜间预约置灰提示；{0} 服务名称，仍有委托待完成
+actor_night_pending,{0} (encargo anterior pendiente)
+# 夜间预约置灰提示；{0} 服务名称，当前不可预约
+actor_night_unavailable,{0} (no disponible)
+# 广告代表无法在柜台摆放芯片时的提示
+betterfeel_ad_followup_no_stock,Parece que no hay espacio en el mostrador.
+# ========== 成品题材与粗剪芯片 ==========
+# 未完成超梦的原版物品分类标签
+native_bd_unfinished,Sin terminar
+# 物品名：粗剪芯片
+rough_cut_chip,Chip de edición [Corte en bruto]
+# 粗剪芯片物品详情：仅适用于母带
+rough_cut_chip_desc,Instálalo en la cortadora en bruto para convertir una cinta maestra sin editar en una danza cerebral reproducible. Reutilizable.
+# Automatic rough-cut chip name and description
+auto_rough_cut_chip,Chip de edición [Corte en bruto automático]
+auto_rough_cut_chip_desc,Inserta el chip en la cortadora en bruto de danzas cerebrales y pulsa Corte en bruto para convertir la maestra automáticamente en una danza cerebral reproducible.
+# 尝试用粗剪芯片重剪成品时的提示
+rough_cut_edited,Instala el chip de corte en bruto en la cortadora en bruto.
+edit_requires_finished,Lleva la maestra a la cortadora en bruto.
+# 成品超梦显示名拼接；{0} 基础名，{1} 主类
+finished_with_theme,{0}-({1})
+cinema_name,DC de cine: {0}
+cinema_locked,Los estrenos de cine no se pueden editar.
+reader_master_value,El valor de la maestra es el 50% de la grabación terminada.
+cinema_title_ultimate-romance,Romance definitivo
+cinema_gold_name,Danza cerebral edición de colección: {0}
+cinema_gold_desc,Una danza cerebral excepcionalmente rara que solo tienen los coleccionistas más veteranos del universo.
+cinema_gold_locked,Esta edición de colección no se puede editar ni copiar.
+cinema_collection_name,Estuche de danzas cerebrales de cine
+cinema_collection_desc,Para guardar estrenos de cine de danzas cerebrales.\nActiva el estuche para revisar rápido si un estreno de cine ya está en tu colección.
+cinema_collection_count,Colección  {0}/{1}
+cinema_collection_owned,En la colección
+cinema_collection_missing,Falta
+collector_name,Coleccionista de danzas cerebrales
+collector_intro,Me dicen que conseguiste una danza cerebral de cine.\nYo también empecé con un solo disco.\nLuego tuve que rentar una bodega.
+collector_give,Tengo un estuche de sobra. Es tuyo.\nActívalo para ver qué películas ya tienes mientras compras.
+collector_full,Parece que a ti también te hace falta una bodega.\nTe traigo el estuche otro día.
+collector_return,¿Las encontraste todas?\nLa última colección completa que vi estaba en la bóveda del distribuidor.\n¿Puedes poner el estuche de tu lado del mostrador para que lo vea?
+collector_offer,"Hasta la última.\nTe doy {0} créditos por todo, con todo y estuche."
+collector_sell,Vender el estuche y todos los discos originales por {0} créditos.
+collector_keep,Me quedo con la colección.
+collector_sold,Gracias. Ya te transferí los créditos.\nQuiero que te quedes con mi copia de Romance definitivo.\nEsta edición nunca salió al público.
+collector_declined,Te entiendo. Yo tampoco la vendería.
+collector_retry,Está bien. Vuelvo otro día.
+collector_later,Hoy no te la puedo enseñar.
+cinema_title_afterhours,Androides después del cierre
+cinema_title_wolf,El lobo de la calle del Crédito
+cinema_title_steak,Doce hombres en pugna y un bistec de verdad
+cinema_title_snow,Primera nevada allá abajo
+cinema_title_holiday,Vacaciones en Marte
+cinema_title_restore,Como si fuera el primer respaldo
+cinema_title_encore,La gira póstuma
+cinema_title_star,Mi novia holográfica
+cinema_title_party,Gatsby en el último piso
+cinema_title_bride,Novia no autorizada
+cinema_title_edge,No mires abajo
+cinema_title_drift,Rápidos y delincuentes
+cinema_title_fight,Million Credit Baby
+cinema_title_abyss,El abismo te llama
+cinema_title_lost,La Tierra se desconectó
+cinema_title_lap,La última vuelta de Saturno
+cinema_title_pilot,El noveno pasajero
+cinema_title_drop,Abróchate para el reingreso
+cinema_title_whale,¿Sueñan las ballenas en código?
+cinema_title_angel,Ángel con garantía
+cinema_title_double,"Dos de mí, una recompensa"
+cinema_title_dream,Soporte técnico de robo de sueños
+# ========== 主类题材（用于成品名称、词条与选题） ==========
+# 主要题材显示名：sex；成品命名、选题和买家需求可能共用
+primary_theme_sex,Sexo
+# 主要题材显示名：luxury-life；成品命名、选题和买家需求可能共用
+primary_theme_luxury-life,Un día como multimillonario
+# 主要题材显示名：real-meat-feast；成品命名、选题和买家需求可能共用
+primary_theme_real-meat-feast,Comer un bistec de verdad
+# 主要题材显示名：barefoot-snow；成品命名、选题和买家需求可能共用
+primary_theme_barefoot-snow,Caminar descalzo en nieve de verdad
+# 主要题材显示名：vacation；成品命名、选题和买家需求可能共用
+primary_theme_vacation,Vacaciones
+# 主要题材显示名：romance；成品命名、选题和买家需求可能共用
+primary_theme_romance,Romance
+# 主要题材显示名：arena-headliner；成品命名、选题和买家需求可能共用
+primary_theme_arena-headliner,Cantar en una arena llena
+# 主要题材显示名：star-date；成品命名、选题和买家需求可能共用
+primary_theme_star-date,Cita con una estrella
+# 主要题材显示名：sky-banquet；成品命名、选题和买家需求可能共用
+primary_theme_sky-banquet,Fiesta privada del distrito superior
+# 主要题材显示名：dynasty-wedding；成品命名、选题和买家需求可能共用
+primary_theme_dynasty-wedding,La boda del siglo
+# 主要题材显示名：extreme-sports；成品命名、选题和买家需求可能共用
+primary_theme_extreme-sports,Deportes extremos
+# 主要题材显示名：racing；成品命名、选题和买家需求可能共用
+primary_theme_racing,Carreras
+# 主要题材显示名：combat-sports；成品命名、选题和买家需求可能共用
+primary_theme_combat-sports,Deportes de combate
+# 主要题材显示名：diving；成品命名、选题和买家需求可能共用
+primary_theme_diving,Buceo
+# 主要题材显示名：space-exploration；成品命名、选题和买家需求可能共用
+primary_theme_space-exploration,Exploración espacial
+# 主要题材显示名：space-racing；成品命名、选题和买家需求可能共用
+primary_theme_space-racing,Carreras espaciales
+# 主要题材显示名：spaceship-piloting；成品命名、选题和买家需求可能共用
+primary_theme_spaceship-piloting,Pilotar una nave espacial
+# 主要题材显示名：orbital-drop；成品命名、选题和买家需求可能共用
+primary_theme_orbital-drop,Paracaidismo desde el espacio
+# 主要题材显示名：whale-swim；成品命名、选题和买家需求可能共用
+primary_theme_whale-swim,Nadar con ballenas
+# 主要题材显示名：cyberflight；成品命名、选题和买家需求可能共用
+primary_theme_cyberflight,Vuelo cibernético militar
+# 主要题材显示名：dual-body；成品命名、选题和买家需求可能共用
+primary_theme_dual-body,Controlar dos cuerpos a la vez
+# 主要题材显示名：lucid-dream；成品命名、选题和买家需求可能共用
+primary_theme_lucid-dream,Sueño lúcido
+# 主要题材显示名：murder；成品命名、选题和买家需求可能共用
+primary_theme_murder,Asesinato
+# 主要题材显示名：cyberware-rampage；成品命名、选题和买家需求可能共用
+primary_theme_cyberware-rampage,Frenesí de ciberimplantes
+# 主要题材显示名：buried-alive；成品命名、选题和买家需求可能共用
+primary_theme_buried-alive,Enterrado vivo
+# 主要题材显示名：torture；成品命名、选题和买家需求可能共用
+primary_theme_torture,Tortura
+# 主要题材显示名：brain-in-a-vat；成品命名、选题和买家需求可能共用
+primary_theme_brain-in-a-vat,Cerebro fuera del cuerpo
+# 主要题材显示名：prison-break；成品命名、选题和买家需求可能共用
+primary_theme_prison-break,Fuga de prisión
+# 主要题材显示名：drug-use；成品命名、选题和买家需求可能共用
+primary_theme_drug-use,Viaje de drogas
+# 主要题材显示名：black-market-body；成品命名、选题和买家需求可能共用
+primary_theme_black-market-body,Cambio de cuerpo
+# 主要题材显示名：robbery；成品命名、选题和买家需求可能共用
+primary_theme_robbery,Robo
+# 主要题材显示名：high-rise-infiltration；成品命名、选题和买家需求可能共用
+primary_theme_high-rise-infiltration,Voyeurismo
+# 主要题材显示名：arson；成品命名、选题和买家需求可能共用
+primary_theme_arson,Incendio provocado
+# 主要题材显示名：neural-overclock；成品命名、选题和买家需求可能共用
+primary_theme_neural-overclock,Overclock neural
+# 主要题材显示名：eye-hijack；成品命名、选题和买家需求可能共用
+primary_theme_eye-hijack,Espiar con los ojos de otro
+# 主要题材显示名：memory-intrusion；成品命名、选题和买家需求可能共用
+primary_theme_memory-intrusion,Robar recuerdos
+# 主要题材显示名：animal-senses；成品命名、选题和买家需求可能共用
+primary_theme_animal-senses,Sentidos animales
+# 主要题材显示名：horror；成品命名、选题和买家需求可能共用
+primary_theme_horror,Terror
+# 主要题材显示名：near-death-experience；成品命名、选题和买家需求可能共用
+primary_theme_near-death-experience,Lo que se siente morir
+# 主要题材显示名：taboo-sexual-experience；成品命名、选题和买家需求可能共用
+primary_theme_taboo-sexual-experience,Experiencia sexual tabú
+# 超梦详情内带价格的词条格式；{0} 词条名，{1} 已格式化价值
+tape_trait_priced,[{0}] ({1})
+# 广告编辑词条的价值说明；{0} 带符号价值变动，{1} 广告折减百分比
+tape_trait_discount,{0} créditos; con anuncios -{1}%
+# 马赛克编辑词条的价值说明；{0} 带符号价值变动
+tape_trait_mosaic,{0} créditos; quita el estado de contrabando
+# 词条价格单位；{0} 带符号的价值变动
+tape_trait_credits,{0} créditos
+# 超梦词条显示名：奢侈品；详情与买家偏好可能共用
+content_luxury-item,Artículo de lujo
+
+# ========== 出租、追回、对质和退款 ==========
+# 租金回执的物品名及正文标题
+rental_receipt_title,Estado de rentas de danzas cerebrales
+# 收取租金后得到的回执物品详情
+rental_receipt_item_desc,Ingresos por renta de danzas cerebrales
+# 租金回执正文；{0} 入账金额，{1} 笔数
+rental_receipt_body,Renta de danzas cerebrales abonada: {0} créditos en {1} pagos.
+# 物品名：将超梦设为出租的芯片
+rental_edit_standard,Chip de edición [Renta]
+# 物品名：带追踪器的出租芯片
+rental_edit_tracked,Chip de edición [Renta con rastreo]
+# 物品名：解除出租状态的芯片
+rental_edit_remove,Chip de edición [Quitar renta]
+# 对非出租盘使用解除芯片时的提示
+rental_edit_not_installed,No hay chip de renta instalado. No hay nada que quitar.
+
+# 被假出租标签欺骗的普通买家投诉标题
+rental_fraud_title,¡Estafador!
+# 对应假出租标签投诉信正文
+rental_fraud_note,¡¿Cómo te atreves a venderme un disco solo de renta como si fuera una danza cerebral normal?! ¡Me voy a asegurar de que tu tienda nunca se libre de esto!!
+# 假出租标签顾客上门追讨的对白；{0} 原售价／退款额；保留 \n 分页／分段
+rental_fraud_visit,¡La danza cerebral que me vendiste no era un disco normal! ¡Estaba bloqueada solo para renta!\nDevuélveme mis {0} créditos ahora mismo o llamo a Seguridad.
+
+# 归还超梦的租客姓名缺失时的回退称呼
+rental_customer_name,Cliente de danzas cerebrales
+# 追回出租盘的治安部人员与扣押回执的署名
+rental_officer_name,Oficial de Seguridad
+# 租客正常归还成品时的对白
+rental_customer_return,Aquí está la danza cerebral que te renté la última vez.
+rental_customer_return_batch,"Aquí están las danzas cerebrales que te renté."
+rental_security_return_batch,"Ubicamos estas danzas cerebrales con sus rastreadores."
+rental_return_partial,"Dejo aquí lo que cabe y el resto te lo traigo otro día."
+# 治安部用追踪器找回普通出租盘后归还时的对白
+rental_security_return,Después de recibir el reporte de robo, usamos el rastreador para recuperar esta danza cerebral.
+# 出租盘无法摆放时的延期归还对白
+rental_return_later,…Parece que aquí no hay espacio. Vuelvo otro día.
+
+# 原版标签编辑器里的超梦出租状态分类
+rental_label_category,Estado de renta
+# 物品标为出租时的「仅限出租」标签
+rental_label_rental,Solo renta
+# 物品未标为出租时的原版标签选项
+rental_label_ordinary,Danza cerebral normal
+# 物品名：超梦内容读取仪
+rental_scanner_name,Lector de contenido de danzas cerebrales
+# 超梦内容读取仪物品详情：选中目标成品盘后检查
+rental_scanner_desc,Selecciona el lector y luego una danza cerebral terminada para revisar su etiqueta y su estado de renta real.
+# 读取仪中当前盘面标签；{0} 标签显示名
+rental_scanner_label,Etiqueta del disco: {0}
+# 读取仪中检测出的真实状态；{0} 实际状态
+rental_scanner_result,Resultado del escaneo: {0}
+# 读取仪中的对质按钮
+rental_scanner_confront,Encarar al vendedor
+# 超梦内容读取仪：玩家持有的成品盘，出租标签与实际芯片不一致时显示的按钮
+reader_match_label,Coincide con la etiqueta
+# 读取仪的关闭按钮
+rental_scanner_close,Cerrar
+# 对质后卖家承认盘实际仅限出租的对白
+rental_scanner_seller_rental,Tienes razón. Ese disco es de renta. Corrijo el precio.
+# 对质后卖家承认盘实际为普通成品的对白
+rental_scanner_seller_ordinary,Tienes razón. Ese es un disco normal. Corrijo el precio.
+# ========== 市场报纸与情报贩子 ==========
+# 爆款播放器涨价：报纸标题
+market_hit_player_title,Reproductor de danzas cerebrales de moda
+# 爆款播放器涨价：报纸正文；{0} 为价格变动的绝对百分数
+market_hit_player_body,¡¿Acaba de salir el nuevo reproductor de danzas cerebrales de BetterFeel y ya no se consigue en ningún lado de la estación?! Todos con los que hablamos quieren uno. Dicen que hace que el sexo se sienta mejor que en la vida real. Los precios de todos los artículos de danzas cerebrales subieron {0}%.
+# 爆款播放器涨价：情报贩子在行情开始前出售的消息；保留 \n 分页／分段
+market_hit_player_intel,El nuevo reproductor de danzas cerebrales de BetterFeel ni siquiera sale a la venta y el primer lote ya está apartado.\nQuien no consiga uno nuevo se va a lanzar por los modelos viejos, y los precios de las danzas cerebrales van a subir junto con ellos.
+# 热门超梦涨价：报纸标题
+market_hit_tape_title,Danza cerebral sensación
+# 热门超梦涨价：报纸正文；{0} 为价格变动的绝对百分数
+market_hit_tape_body,Una danza cerebral misteriosa dejó impactados a todos los que la han visto. Se corrió la voz y los compradores se pelean por las copias. Los artículos de danzas cerebrales subieron {0}%.
+# 热门超梦涨价：情报贩子在行情开始前出售的消息；保留 \n 分页／分段
+market_hit_tape_intel,Hay una danza cerebral que está causando revuelo en el mercado negro últimamente.\nNadie dice de qué trata. Los que no la han visto andan preguntando por copias o compran discos al mayoreo con la esperanza de encontrar el original.\nEn unos días los precios de las danzas cerebrales van a subir.
+# 劣质播放器降价：报纸标题
+market_cheap_players_title,Reproductores baratos inundan el mercado
+# 劣质播放器降价：报纸正文；{0} 为价格变动的绝对百分数
+market_cheap_players_body,Encontraron un montón de reproductores de danzas cerebrales de mala calidad en una bodega abandonada y rápido llegaron al mercado negro. Los artículos de danzas cerebrales bajaron {0}%.
+# 劣质播放器降价：情报贩子在行情开始前出售的消息
+market_cheap_players_intel,Alguien encontró una pila de reproductores de danzas cerebrales chafas en una bodega vieja. El lote ya está apartado. Pronto llegará al mercado negro.
+# 情报贩子的行情日期提示；{0} 距离开始天数，{1} 持续天数
+market_intel_timing,Lo verás en {0} días. El precio debería durar unos {1} días.
+# 情报贩子交付写有日期的纸条时的对白
+market_intel_slip,Te anoté la fecha exacta.
+# ========== 新增上层区寻欢客与游客 ==========
+# 展示黑超梦吸引的上层区寻欢客进店对白；保留 \n 分页／分段
+buyer_upper_black_intro,Ejem… Me dicen que podrías tener de las que solo circulan en el mercado negro… ya sabes… esas “danzas cerebrales” tan especiales. Sí tienes, ¿verdad?\nCréeme, sé de esto. Me las llevo, sea cual sea el tema.
+# 上层区寻欢客报预算；{0} 可花信用点
+buyer_upper_black_budget,Traigo {0} créditos. No me los gastes en basura.
+# 展示黑超梦吸引的游客进店对白；保留 \n 分页／分段
+buyer_tourist_black_intro,Es mi primera vez en este distrito. No esperaba encontrar una tienda que vendiera danzas cerebrales.\nSi tienes de las especiales, ya sabes de cuáles hablo, escógeme unas cuantas que me alcancen.\nNo me importa si son contrabando.
+# ========== 出租黑超梦扣押回执 ==========
+# 黑超梦遭扣押时的告知回执标题
+rental_seizure_receipt_title,Recibo de decomiso de Seguridad
+# 黑超梦扣押回执正文；{0} 罚款信用点，{1} 扣除的治安部声望
+rental_seizure_receipt_body,Seguridad rastreó y decomisó una danza cerebral negra vencida. Se descontó una multa de {0} créditos. Tu reputación con Seguridad bajó {1}.
+# ========== 比安卡剧情与道具 ==========
+# 剧情演员比安卡·D的来客名
+bianca_name,Bianca D.
+# 满足首次来访条件后比安卡的自我介绍与投资邀约；保留 \n 分页／分段
+bianca_intro,Hola, ¿cómo va tu día? ¿Reconoces a la gran estrella que tienes enfrente?\n¡Así es! ¡Bianca D., la sensación de las danzas cerebrales!\nY por mi aspecto, no te asustes. No me convertí en un cíborg.\nFue un accidente. Probé el chip de actuación con IA más reciente.\nNo se llevó bien con todos los ciberimplantes que tengo instalados.\nPero mi asistente ya llamó a un especialista para que me arregle.\n¡Así que todo bien! ¡Sigo siendo yo, el mejor actor de danzas cerebrales de esta estación!\nEn fin, solo bajé a comprar unas especialidades locales.\nPero siento que estábamos destinados a conocernos. ¿Quieres invertir en una danza cerebral conmigo?\nCréeme, va a ser un éxito. ¿Te interesa?
+# 首次以缺钱为由暂缓后，第二次见面时的邀约
+bianca_retry,¿Y bien? ¿Todavía quieres invertir en la nueva idea de danza cerebral del gran Bianca?
+# 合作已经开始后周期性再次邀约的问候；保留 \n 分页／分段
+bianca_repeat,Cuánto tiempo, amigo. Se me ocurrieron unas ideas nuevas.\n¿Hacemos juntos un taquillazo? Tú pones el dinero y el gran Bianca protagoniza.
+# 比安卡被拒绝投资时的离场对白
+bianca_decline,Está bien. Supongo que no tenía que ser.
+# 玩家选择暂时缺钱时比安卡的离场对白
+bianca_no_money,Está bien. No te preocupes, amigo. Nos volveremos a ver.
+# 选定题材并完成投资后，比安卡确认拍摄；保留 \n 分页／分段
+bianca_paid,¡Fantástico! ¡Con este dinero puedo hacer la mejor danza cerebral de la historia!\nSi gana un premio, tú también vas a ganar un dineral.\nTengo la cabeza llena de ideas. ¡Me voy arriba a preparar la grabación! Espera buenas noticias.
+# 比安卡带成片回访时的交付对白；保留 \n 分页／分段
+bianca_delivery,Por fin terminamos. Mi equipo profesional acabó la edición, todo gracias a tu inversión.\nAquí tienes una copia de la danza cerebral terminada. Tienes mi permiso para venderla.
+# 完成三部作品后比安卡赠送编辑芯片时的对白；保留 \n 分页／分段
+bianca_thanks,Amigo, ¿sabes lo famoso que soy ahora? Te juro que cada persona tirada en las calles de aquí abajo, ahogada en danzas cerebrales, tiene una mía en su reproductor.\nLa verdad es que mi equipo se separó hace tiempo. Edité yo solo cada una de esas danzas cerebrales.\nVer a tanta gente amar algo que hice... ¡No tengo palabras!\nToma. Un agradecimiento por ayudarme a vivir mi sueño. Hasta que nos volvamos a ver, amigo.
+# 来询问比安卡下落的倍感职员名称
+bianca_rep_name,Empleado de BetterFeel
+# 倍感职员来访并要求提供比安卡下落时的开场；保留 \n 分页／分段
+bianca_rep_intro,Represento a BetterFeel Danzas Cerebrales S.A. Me encargo de este asunto.\nUno de nuestros antiguos actores usó hace poco en sí mismo un núcleo de IA sin control y sin autorización.\nCreemos que se convirtió en un cíborg y ahora anda prófugo.\nSe llama Bianca D. ¿Lo has visto?\nQueremos detenerlo y darle tratamiento. BetterFeel pagará muy bien tu ayuda.
+# 玩家告密后倍感职员给赏金时的对白；{0} 实际发放的赏金
+bianca_rep_report,Gracias por elegir BetterFeel Danzas Cerebrales S.A. Sabia decisión. Aquí tienes tu pago de {0} créditos.
+# 玩家声称比安卡已死后，倍感职员的反应及私下通话；保留 \n 分页／分段
+bianca_rep_lie,Tch... Qué desperdicio.\n*Toma el teléfono* (En voz baja) Manden a alguien a la estación de procesamiento de residuos. Ya.
+# 玩家拒绝回答后倍感职员的离场对白
+bianca_rep_refuse,Tch... Y nosotros que queríamos ser generosos.
+# 玩家未告密后，比安卡乔装道别赠礼时的对白；保留 \n 分页／分段
+bianca_farewell,Hola, amigo. Soy yo, Bianca.\nGracias por no contarle a BetterFeel de mí. Me ayudaste muchísimo y nunca te dije la verdad. Lo siento.\nEl verdadero Bianca D. se fue hace mucho. Supongo que podrías decir que yo lo maté.\nPero desde el primer momento en que pude ver el mundo, quise ser un gran actor. Tú lo hiciste posible.\nAhora creo que ya no puedo esconder lo que soy. Un cíborg, como ustedes le dicen.\nBetterFeel parece interesado en mí. En la parte que ustedes los humanos llamarían cerebro, al menos. El núcleo de IA. Ese soy yo.\nSi me atrapan, me van a desarmar para ver cómo funciono. Eso es inhumano, ¿no? Aunque supongo que no soy humano...\nEn fin, gracias. Pude vivir mi sueño. Ya no me importa morir. Aunque igual voy a tener miedo...
+# 拒绝比安卡初次投资后发布的结局新闻标题
+bianca_news_death_title,Muere en una caída famoso actor de danzas cerebrales
+# 拒绝比安卡初次投资后发布的结局新闻正文
+bianca_news_death_body,El famoso actor de danzas cerebrales Bianca D. cayó del Distrito Puente Celeste de la estación y quedó hecho pedazos con el impacto. Los peritos de Seguridad encontraron muchas señales de modificación cíborg en el cuerpo, y el núcleo de IA dañado está desaparecido. Seguridad pide a los residentes estar alerta al salir y recomienda portar un arma para protegerse de los cíborgs. BetterFeel afirma que nunca contrató a Bianca D. y que todas las danzas cerebrales que grabó son danzas cerebrales negras ilegales. La empresa pidió a Seguridad decomisarlas y destruirlas de inmediato. BetterFeel desea a los residentes de la estación una vida maravillosa. *Aviso: sujeto a tener créditos suficientes.*
+# 向倍感告密后发布的结局新闻标题
+bianca_news_company_title,BetterFeel anuncia un gran avance en danzas cerebrales
+# 向倍感告密后发布的结局新闻正文
+bianca_news_company_body,Fuentes aseguran que la investigación de BetterFeel va muy adelantada. Su equipo, formado solo por humanos, avanza rápido, y se dice que es inminente una nueva generación de tecnología de danzas cerebrales capaz de casi sustituir la realidad.
+# 比安卡邀约菜单中的拒绝选项
+bianca_choice_decline,Rechazar la inversión
+# 比安卡邀约菜单中的缺钱选项
+bianca_choice_no_money,No tengo créditos suficientes
+# 倍感调查菜单中的提供比安卡消息选项
+bianca_choice_report,Contarles de Bianca
+# 倍感调查菜单中的谎称比安卡已死选项
+bianca_choice_lie,[Mentir] Confundí a Bianca con un cíborg y lo maté
+# 倍感调查菜单中的拒绝提供消息选项
+bianca_choice_refuse,No tengo nada que decirles
+# 比安卡投资题材选项；{0} 题材，{1} 片酬
+bianca_choice_theme,{0} ({1} créditos)
+# 物品名：比安卡交付的剧情成片
+bianca_tape_name,Danza cerebral de Bianca D.
+# 物品名：三次合作后比安卡赠送的专属芯片
+bianca_chip_name,Chip de edición [Estilo Bianca]
+# 比安卡交付物品时柜台和背包均无空位
+bianca_reward_full,No hay espacio suficiente. Bianca lo traerá otro día.
+# 比安卡受到武器瞄准时的特有对白
+bianca_aim,¡Oye! ¡Baja esa cosa! ¿No sabes quién soy?
+# 治安部发现比安卡遗体后的补充对白
+bianca_security_body,Parece Bianca D.... Pero sin duda es un cíborg.
+
+# ========== 专用超梦收纳盒 ==========
+# 物品名：专用超梦收纳盒
+bd_storage_case_name,Estuche para danzas cerebrales
+# 专用收纳盒物品详情：格点容量与允许存放种类
+bd_storage_case_desc,Un estuche pequeño para danzas cerebrales, grabaciones maestras, chips de edición de danzas cerebrales y reproductores de danzas cerebrales.
+# 比安卡专属剪辑在成品盘上显示的编辑词条
+bianca_style,Estilo Bianca
+# 专精选择及存档列表名称
+scenario_shop_title,Tienda de danzas cerebrales
+# 专精选择卡片的简介
+scenario_shop_desc,"El dueño anterior desapareció sin dejar rastro y te quedaste con la tienda por una miseria. Queda poco, pero encontraste una cortadora en bruto de danzas cerebrales que apenas funciona y unas cuantas maestras sin cortar. El letrero neón de la esquina podría traer de vuelta a algunos clientes habituales que necesitan cortar sus cintas."
+# 开局拥有列表：{0} 张成品；{1} 为单张估价上限
+scenario_shop_tapes,Unas cuantas maestras de danza cerebral sin editar
+# 开局拥有列表：{0} 张空白盘
+scenario_shop_blanks,"Un chip de corte en bruto, un letrero neón de danzas cerebrales y el manual de edición de danzas cerebrales"
+# 开局拥有列表：{0} 为电池的充电百分比
+scenario_shop_machine,Una cortadora en bruto de danzas cerebrales maltratada
+# 开局拥有列表：{0} 初始信用点
+scenario_shop_cash,{0} créditos iniciales
+# 复制机和编辑器的工作量：{0} 已完成；{1} 总需工作量。
+bd_machine_workload,Trabajo requerido: {0}/{1}
+# 复制机的空白盘输入槽（与独立输出栏分开）。
+bd_copy_blank_slot,Disco virgen de danza cerebral
+# 机器因 2×2 输出栏无合适空位而暂停。
+bd_machine_output_full,La salida está llena
+
+# Security dossier, investigation and run summary: black braindance trafficking category
+black_braindance_trafficking_crime,Tráfico ilegal (danza cerebral negra)
+
+# Seller category in the clientele forecast for the neon Braindance sign
+buyback_sign_forecast_type,Danza cerebral
+# Total shown when selling a batch to a black Braindance buyer
+
+# Content reader: actual rental implant scan and empty detail list
+reader_rental_none,No se detectó chip de renta
+reader_rental_standard,Se detectó un chip de renta instalado
+reader_rental_tracked,Se detectó un chip de renta con rastreo instalado
+reader_group_extra,Etiquetas adicionales
+reader_no_extra,No se detectaron etiquetas adicionales
+reader_group_faults,Defectos
+reader_no_faults,No se detectaron defectos
+reader_group_edits,Ediciones
+reader_no_edits,No se detectaron ediciones
+reader_no_details,No se detectaron etiquetas adicionales
+reader_group_primary,Tema principal
+
+# 超梦额外词条名称（买家要求、超梦悬浮说明和读取仪）
+content_zero-gravity,Gravedad cero
+content_eva,Caminata espacial
+content_high-speed-chase,Persecución a alta velocidad
+content_free-fall,Caída libre
+content_crowd-cheering,Ovación del público
+content_infrared-vision,Visión infrarroja
+content_empathic-link,Vínculo empático
+content_magnetoreception,Magnetorrecepción
+content_rare-cyberware,Ciberimplante raro
+content_twin-pulse,Latidos gemelos
+content_echolocation,Ecolocalización
+content_real-pain,Dolor real
+content_tactile-feedback,Respuesta táctil
+content_temperature-sensation,Sensación de temperatura
+content_taste-data,Datos de sabor
+content_adrenaline,Adrenalina
+content_deep-relaxation,Relajación profunda
+content_vertigo,Vértigo
+content_restricted-breathing,Respiración restringida
+content_memory-gap,Laguna mental
+
+# 新剪辑芯片的商品名和应用后显示的剪辑词条
+edit_chip_color_correction,Chip de edición [Corrección de color]
+edit_chip_color_correction_effect,Corrección de color
+edit_chip_shadow_enhancement,Chip de edición [Realce de sombras]
+edit_chip_shadow_enhancement_effect,Realce de sombras
+edit_chip_highlight_control,Chip de edición [Control de luces altas]
+edit_chip_highlight_control_effect,Control de luces altas
+edit_chip_frame_interpolation,Chip de edición [Interpolación de cuadros]
+edit_chip_frame_interpolation_effect,Interpolación de cuadros
+edit_chip_slow_motion,Chip de edición [Cámara lenta]
+edit_chip_slow_motion_effect,Cámara lenta
+edit_chip_fast_cut,Chip de edición [Edición acelerada]
+edit_chip_fast_cut_effect,Edición acelerada
+edit_chip_replay,Chip de edición [Repetición de momentos clave]
+edit_chip_replay_effect,Repetición de momentos clave
+edit_chip_seamless_loop,Chip de edición [Bucle continuo]
+edit_chip_seamless_loop_effect,Bucle continuo
+edit_chip_multi_angle,Chip de edición [Cambio de ángulos]
+edit_chip_multi_angle_effect,Cambio de ángulos
+edit_chip_footage_repair,Chip de edición [Reparación de metraje]
+edit_chip_footage_repair_effect,Reparación de metraje
+edit_chip_breath_suppression,Chip de edición [Supresión de respiración]
+edit_chip_breath_suppression_effect,Supresión de respiración
+edit_chip_dialogue_enhancement,Chip de edición [Mejora de diálogos]
+edit_chip_dialogue_enhancement_effect,Mejora de diálogos
+edit_chip_directional_audio,Chip de edición [Audio direccional]
+edit_chip_directional_audio_effect,Audio direccional
+edit_chip_original_score,Chip de edición [Banda sonora original]
+edit_chip_original_score_effect,Banda sonora original
+edit_chip_haptic_boost,Chip de edición [Mejora háptica]
+edit_chip_haptic_boost_effect,Mejora háptica
+edit_chip_pain_reduction,Chip de edición [Reducción del dolor]
+edit_chip_pain_reduction_effect,Reducción del dolor
+edit_chip_vertigo_suppression,Chip de edición [Supresión de vértigo]
+edit_chip_vertigo_suppression_effect,Supresión de vértigo
+edit_chip_emotion_amplification,Chip de edición [Amplificación emocional]
+edit_chip_emotion_amplification_effect,Amplificación emocional
+edit_chip_voice_masking,Chip de edición [Enmascarar voz]
+edit_chip_voice_masking_effect,Enmascarar voz
+edit_chip_sensory_remapping,Chip de edición [Remapeo sensorial]
+edit_chip_sensory_remapping_effect,Remapeo sensorial
+
+# 既有剪辑芯片应用后的词条名称
+edit_effect_Denoise,Sin ruido
+edit_effect_Mosaic,Mosaico
+edit_effect_Stabilization,Estabilización
+edit_effect_Dolby,Audio Dolby
+edit_effect_PremiumEdit,Edición premium
+edit_effect_ExplicitAdvertising,Publicidad integrada
+edit_effect_HiddenAdvertising,Publicidad oculta
+edit_effect_Rental,Solo renta
+edit_effect_TrackedRental,Solo renta (con rastreo)
+
+# 芯片悬浮说明：采用普通文本，避免换行截断富文本标签。广告和出租数字读取平衡配置。
+edit_chip_desc,Agrega la etiqueta de edición {0} a una danza cerebral terminada.
+edit_chip_replace_desc,Reemplaza {1} por {0}. Requiere la etiqueta {1}.
+edit_chip_remove_rental_desc,Quita el chip de renta y el estado {0}, y restaura el precio normal. Quitar un chip con rastreo requiere más trabajo.
+edit_chip_function_denoise,Quita el defecto [Ruido] y agrega [Sin ruido]. Requiere el defecto [Ruido].
+edit_chip_function_mosaic,Agrega [Mosaico] a una danza cerebral negra para quitarle el estado de contrabando y el recargo.
+edit_chip_function_explicit_ad,Agrega [Publicidad integrada] y baja el precio {0}%. Ganas el {1}% del precio de venta como comisión. Este tipo de publicidad no genera quejas.
+edit_chip_function_hidden_ad,Agrega publicidad no declarada sin bajar el precio. Ganas el {0}% del precio de venta como comisión. Los compradores pueden quejarse y bajar tu reputación con su facción.
+edit_chip_function_rental,Marca la danza cerebral como [Solo renta] y fija su precio de lista al {0}% del original. Ganas el {1}% de su valor sin descuento por día hasta que la devuelvan. Los clientes pueden quedarse con las danzas cerebrales de alto valor.
+edit_chip_function_tracked_rental,Marca la danza cerebral como [Solo renta] y fija su precio de lista al {0}% del original. Ganas el {1}% de su valor sin descuento por día hasta que la devuelvan. Puede mejorar un chip de renta normal. Si el cliente no la devuelve, Seguridad rastreará y devolverá la danza cerebral.
+edit_chip_missing_source,Requiere la etiqueta extra [{0}].
+bd_machine_cancel_stalled,¿Cancelar el trabajo detenido y desbloquear las entradas y los módulos? Se perderá el progreso actual. La energía gastada no se reembolsa.
+bd_machine_unowned_input,Quita las entradas sin pagar.
+
+# ========== 超梦编辑入门手册 ==========
+bd_handbook_title,Manual de edición de danzas cerebrales
+bd_handbook_desc,"Una referencia sobre edición, valoración, reparación de defectos, peticiones de compradores, rentas e inspección."
+bd_handbook_series,Manual de edición de danzas cerebrales
+bd_handbook_p1_heading,Equipo
+bd_handbook_p1_cutter_title,Cortadora en bruto
+bd_handbook_p1_cutter_text,"Recorta huecos y ajusta la ganancia de una maestra sin editar.\nUn chip automático evita el corte manual."
+bd_handbook_p1_editor_title,Editora de danzas cerebrales
+bd_handbook_p1_editor_text,Edita discos terminados con chips reutilizables.
+bd_handbook_p1_copier_title,Duplicadora de danzas cerebrales
+bd_handbook_p1_copier_text,"Usa un disco virgen y conserva el original. Las copias y los discos protegidos no se pueden copiar."
+bd_handbook_p1_reader_title,Lector de contenido de danzas cerebrales
+bd_handbook_p1_reader_text,"Muestra el tema principal, el efecto de cada etiqueta en el valor y si tiene chip de renta."
+bd_handbook_p1_power,La cortadora en bruto solo consume energía al sacar el disco.\nLa editora y la duplicadora trabajan de noche si tienen energía.
+bd_handbook_p2_heading,Valoración y ofertas
+bd_handbook_p2_value,Valor del disco
+bd_handbook_p2_theme_label,Tema
+bd_handbook_p2_theme_text,"El tema principal define el valor base y la clasificación."
+bd_handbook_p2_tags_label,Etiquetas
+bd_handbook_p2_tags_text,"Las etiquetas extra y las ediciones pueden subir el valor. Los defectos bajan el valor y la complejidad."
+bd_handbook_p2_demand,Ofertas de compradores normales
+bd_handbook_p2_request,"Los compradores normales piden una clasificación, un tema y una etiqueta extra. Si coincide la clasificación o el tema, pagan un premio."
+bd_handbook_p2_quotes_col0,"Clase o tema"
+bd_handbook_p2_quotes_col1,Etiqueta extra pedida
+bd_handbook_p2_quotes_col2,Oferta
+bd_handbook_p2_quotes_r0c0,No coincide
+bd_handbook_p2_quotes_r0c1,Cualquiera
+bd_handbook_p2_quotes_r0c2,Reducida
+bd_handbook_p2_quotes_r1c0,Coincide
+bd_handbook_p2_quotes_r1c1,No pedida o ausente
+bd_handbook_p2_quotes_r1c2,Con premio
+bd_handbook_p2_quotes_r2c0,Coincide
+bd_handbook_p2_quotes_r2c1,Coincide
+bd_handbook_p2_quotes_r2c2,Premio mayor
+bd_handbook_p2_distinction,Una edición no cumple una petición de etiqueta extra.
+bd_handbook_p3_heading,Surtido y ventas
+bd_handbook_p3_stock,Conseguir discos
+bd_handbook_p3_commission_label,Grabación
+bd_handbook_p3_commission_text,"Elige un tema"
+bd_handbook_p3_supplier_text,"Llama al número de la tarjeta de BetterFeel"
+bd_handbook_p3_display,Vitrina
+bd_handbook_p3_buyers,"Atrae compradores"
+bd_handbook_p3_sellers,"Vendedores de discos y clientes de corte en bruto"
+bd_handbook_p3_advertising,Ingresos por publicidad
+bd_handbook_p3_commission_note,"Vender una danza cerebral con chip de publicidad da una <b>comisión extra</b>, pero <b>baja el precio de venta</b>."
+bd_handbook_p4_heading,Rentas y devoluciones
+bd_handbook_p4_lease,Iniciar una renta
+bd_handbook_p4_proceeds,Ingresos y devoluciones
+bd_handbook_p4_income_label,Pago
+bd_handbook_p4_income_text,"Como los clientes devuelven la danza cerebral, al cobrar solo se recibe un pago inicial pequeño. <b>La renta se liquida cada día al abrir</b>, a partir del día siguiente."
+bd_handbook_p4_return_label,"Disco devuelto"
+bd_handbook_p4_return_text,"Réntalo otra vez o quítale el chip de renta para venderlo como disco normal."
+bd_handbook_p4_origin_label,Derechos
+bd_handbook_p4_origin_text,"Un disco de renta comprado <b>no genera renta</b> para tu tienda mientras siga instalado su chip de renta original."
+bd_handbook_p4_default_title,Riesgo de impago
+bd_handbook_p4_default_body,"Los clientes pueden negarse a devolver un disco. Un <b>chip de renta con rastreo</b> ayuda a Seguridad a recuperarlo."
+bd_handbook_p5_heading,Revisar compras
+bd_handbook_p5_verify,Revisar el estado de renta
+bd_handbook_p5_fraud,Un vendedor puede falsificar la etiqueta. Revisa el disco con el lector de contenido de danzas cerebrales antes de comprarlo.
+bd_handbook_p5_states_col0,Resultado del lector
+bd_handbook_p5_states_col1,Etiqueta correcta del disco
+bd_handbook_p5_states_r0c0,Sin chip de renta
+bd_handbook_p5_states_r0c1,Danza cerebral normal
+bd_handbook_p5_states_r1c0,Chip de renta o de renta con rastreo
+bd_handbook_p5_states_r1c1,Solo renta
+bd_handbook_p5_correct,Etiquetas incorrectas
+bd_handbook_p5_before_label,Antes de la venta
+bd_handbook_p5_before_text,"Lector → Encarar al vendedor"
+bd_handbook_p5_after_label,Después de la venta
+bd_handbook_p5_after_text,"Lector → Coincide con la etiqueta"
+bd_handbook_p5_resale_title,Riesgo de reventa
+bd_handbook_p5_resale_body,"¡Hacer pasar una danza cerebral de Solo renta por un disco normal puede ser <b>fraude</b>!"
+
+# 旧存档兼容：以下名称仅供旧盘、已预约的题材和在途订单使用。
+primary_theme_food,Comida
+primary_theme_shopping,Compras
+primary_theme_performance,Espectáculo
+primary_theme_celebrity-social,Convivir con celebridades
+primary_theme_party,Fiesta
+primary_theme_interview,Entrevista
+primary_theme_emergency-rescue,Rescate de emergencia
+primary_theme_medical,Medicina
+primary_theme_cyberware-modification,Modificación de ciberimplantes
+primary_theme_scientific-experiment,Experimento científico
+primary_theme_dream,Sueños
+primary_theme_assault,Agresión
+primary_theme_kidnapping,Secuestro
+primary_theme_illegal-human-experiment,Experimentación humana ilegal
+primary_theme_smuggling,Contrabando
+primary_theme_drug-trade,Narcotráfico
+primary_theme_organ-trade,Tráfico de órganos
+primary_theme_theft,Hurto
+primary_theme_explosive-damage,Sabotaje con explosivos
+primary_theme_covert-filming,Grabación a escondidas
+primary_theme_identity-theft,Robo de identidad
+content_backstage,Tras bambalinas
+content_private-box,Palco privado
+content_limited-tasting,Degustación limitada
+content_improvisation,Improvisación
+content_on-set-mistake,Error en el set
+primary_theme_sight-restored,Recuperar la vista
+primary_theme_blast-survivor,Sobrevivir a la zona cero
+
+# 下层区自录委托
+primary_theme_tower-cleaning,Cambiar un foco en el espacio
+primary_theme_train-surfing,Surf en trenes
+primary_theme_scrap-eva,Desguazar naves en el espacio
+primary_theme_flooded-tunnels,Buceo en las alcantarillas
+primary_theme_pit-fight,Peleas clandestinas
+primary_theme_prosthetic-trial,Ponerse una prótesis barata
+primary_theme_pressure-loss-test,Un minuto sin presión
+primary_theme_tear-gas,Gas lacrimógeno en la cara
+primary_theme_awake-surgery,Cirugía sin anestesia
+primary_theme_loan-shark-chase,Perseguido por usureros
+primary_theme_paid-drug-trial,Probar fármacos por dinero
+primary_theme_gravity-test,Prueba de alta gravedad
+street_recording_name,Residente del distrito inferior
+street_recording_delivery_name,Residente del distrito inferior (entrega)
+street_recording_offer,Puedo grabarte una danza cerebral. Lo que quieras, mientras no sea nada demasiado extremo.\nPero ya no tengo créditos. Tendrás que pagarme por adelantado.
+street_recording_quote,Grabar [{0}] por {1} créditos por adelantado
+street_recording_accept,Gracias. Con esto la libro unos días.\nMañana te traigo la maestra.
+street_recording_decline,Paso.
+street_recording_leave,Está bien. Voy a preguntar por ahí.
+street_recording_failed,El pago no pasó. Dejémoslo por ahora.
+street_recording_return,Terminé de grabarte “{0}”.
+street_recording_handover,Aquí está la maestra. Cuídala bien.
+street_recording_full,No hay espacio en el mostrador. Vuelvo mañana.
+
+# 旧版下层区委托。仅供已接订单、旧盘及其展示需求使用。
+primary_theme_mine-blast,Voladura en la mina
+primary_theme_furnace-shift,Sangrar el horno
+primary_theme_live-grid,Reparar la red con corriente
+primary_theme_courier-run,Entrega exprés
+
+# 上层区演员专属题材
+actor_upper_theme,[{0}] desde {1}
+actor_upper_special,[{0}] exclusivo desde {1}
+actor_upper_request,Puedo grabar {0}. Escoge un detalle y déjame el resto a mí.
+actor_upper_trait,[{0}] Pago {1}
+actor_upper_auto,Tú decides
+actor_upper_confirm,{0} con {1} por {2} créditos. ¿Trato hecho?
+actor_upper_confirm_auto,Yo me encargo de los detalles de {0}. ¿Trato hecho por {1} créditos?
+actor_upper_pay,Pagar {0} créditos
+actor_upper_repick,Cambiar mi petición
+actor_upper_retheme,Escoger otro tema
+
+primary_theme_space-yacht,Yate espacial privado
+primary_theme_zero-g-pool,Alberca de gravedad cero
+primary_theme_penthouse,Penthouse de lujo
+primary_theme_private-beach,Playa privada
+primary_theme_supercar-test-drive,Prueba de manejo de un superauto
+primary_theme_royal-banquet,Banquete real
+primary_theme_first-class-flight,Viaje interestelar en primera clase
+primary_theme_private-concert,Concierto privado
+primary_theme_paradise-resort,Resort paraíso artificial
+primary_theme_premium-cyberware,Probar ciberimplantes de primera
+
+# ========== 0.10.114 ==========
+apprentice_service_name,Aprendiz de edición de danzas cerebrales
+apprentice_service_cash_desc,"Recibe una cortadora en bruto usada, un chip de corte en bruto, {0} maestras sin editar, un letrero neón de danzas cerebrales y una batería.\nIncluye el manual de edición de danzas cerebrales, uno por tienda."
+scenario_shop_tools,"Un chip de corte en bruto, un letrero neón de danzas cerebrales y el manual de edición de danzas cerebrales"
+bd_copy_original_only,Solo discos originales
+native_bd_copy,Copia
+bd_copy_value,Las copias valen el {0}% del original y no se pueden copiar.
+reader_copy_group,Valoración de copia
+cut_client_name,Cliente de edición
+cut_client_offer,Traje una maestra sin editar. ¿Me la puedes cortar en una danza cerebral? Te pago {0} créditos.
+cut_client_accept,Iniciar corte en bruto ({0} kJ)
+cut_client_manual,Corte en bruto manual ({0} kJ)
+cut_client_auto,Corte en bruto automático ({0} kJ)
+cut_client_start,Déjala aquí. La corto ahora.
+cut_client_blocked,Pon un chip de corte en bruto y una fuente de energía cargada en una cortadora en bruto libre.
+cut_client_decline,No puedo aceptar este trabajo.
+cut_client_leave,"Entonces voy a preguntar por ahí."
+cut_client_paid,"Buen trabajo. Aquí tienes tus {0} créditos, como quedamos."
+
+# Surplus Value - original disc
+sv_disc_blood,Este disco tiene un poco de sangre. Mejor uso el {0} para ver qué tiene.
+sv_disc_no_copy,No se puede copiar esta danza cerebral
+sv_disc_no_edit,No se puede editar esta danza cerebral
+
+cut_client_black_name,Cliente de corte en bruto del mercado negro
+cut_client_upper_name,Cliente de corte en bruto del nivel superior
+cut_client_black_offer,Traigo una maestra de danza cerebral negra de "{0}". Estimado terminada: {1}.\nHazle el corte en bruto y te pago {2} créditos.
+cut_client_upper_offer,Es una maestra de "{0}". Estimado terminada: {1}.\nHazme el corte en bruto y recibirás {2} créditos con todo y propina.
+
+# Primary-theme classification used in buyer requests, tape details and actor choices
+tape_classification_life,Vida cotidiana
+# Primary-theme classification used in buyer requests, tape details and actor choices
+tape_classification_luxury,Lujo
+# Primary-theme classification used in buyer requests, tape details and actor choices
+tape_classification_performance,Espectáculo
+# Primary-theme classification used in buyer requests, tape details and actor choices
+tape_classification_competition,Competencia
+# Primary-theme classification used in buyer requests, tape details and actor choices
+tape_classification_thrill,Emociones fuertes
+# Primary-theme classification used in buyer requests, tape details and actor choices
+tape_classification_exploration,Exploración
+# Primary-theme classification used in buyer requests, tape details and actor choices
+tape_classification_sensation,Ciberimplantes y sensaciones
+# Primary-theme classification used in buyer requests, tape details and actor choices
+tape_classification_horror,Terror y lo macabro
+# Primary-theme classification used in buyer requests, tape details and actor choices
+tape_classification_crime,Crimen
+tape_classification_line,Clasificación: {0}
+reader_group_classification,Clasificación
+actor_category_prompt,Escoge una categoría y te enseño lo que puedo grabar.
+actor_category_back,Volver a las categorías
+actor_category_previous,Página anterior
+actor_category_next,Página siguiente
+# District experience classifications derived from the primary theme
+tape_classification_lower,Experiencias del distrito inferior
+tape_classification_upper,Experiencias del distrito superior
+
+
+# Black Market Dark Lamp one-time onboarding visit
+black_lamp_tip_name,Contacto del mercado negro
+black_lamp_tip_dialogue,"Veo que llevas un tiempo vendiendo danzas cerebrales.\n¿Te interesan las danzas cerebrales negras?\nSi es así, pon la lámpara oscura en rojo fluorescente.\nLa gente que quiere vender danzas cerebrales negras vendrá a buscarte."
+
+# Mia story: greeting from the officer investigating the waste-station case
+sv_sec_case_greeting,"Hola, vengo por algo de botana. Uf... no he parado últimamente.\n¿Supiste del cuerpo mutilado en la estación de residuos? Nadie habla de otra cosa.\nLlevo días haciendo horas extra. Apenas he tenido tiempo de respirar.\nLo bueno es que no hay señales de que hayan vuelto a atacar, así que Seguridad se prepara para cerrar el caso.\nPor fin podré tomarme unos días.\nAun así, no creo que descanse tranquilo hasta que atrapemos al asesino.\nEl problema es que ya no tenemos pistas."
+
+# Braindance sign clientele panel status
+buyback_sign_status_missed,Letrero de danzas cerebrales: Hoy no se eligió visitante
+buyback_sign_status_queued,Letrero de danzas cerebrales: Visitante en espera
+buyback_sign_status_visited,Letrero de danzas cerebrales: El visitante ya vino hoy
+buyback_sign_status_inactive,Letrero de danzas cerebrales: Inactivo
+edit_chip_owned_count,Tienes: {0}
+natural_tape_seller_offer,"Tengo dos danzas cerebrales usadas para vender. Todavía están en bastante buen estado. Llévate las dos y te rebajo un poco."
+copy_license_document_name,Licencia de duplicación de danzas cerebrales
+copy_license_document_desc,Una licencia emitida por BetterFeel Danzas Cerebrales S.A. que permite a su titular duplicar legalmente grabaciones de danzas cerebrales.
+sv_mia_inspection_hand_hint,"*Te extiende la mano* ¿Me puedes decir cuánto vale esta mano?"
+
+market_request_selection_reward,"Recompensa por entrega: {0} créditos"
+market_request_selection_count,"Seleccionadas {0} / {1}"
+market_request_selection_hint,"Haz clic en una danza cerebral para seleccionarla."
+market_request_selection_changed,"Algunos discos se movieron o cambiaron. Revisa tu selección y vuelve a intentarlo."
+market_request_selection_empty,"No hay discos de danza cerebral que coincidan."
+market_request_selection_page,"Página {0} / {1}"
+market_request_selection_cancel,"Cancelar"
+market_request_selection_confirm,"Confirmar entrega"
+market_request_selection_delta,"{0:+0;-0;0} créditos"
+market_request_selection_original,"Disco original"
+market_request_selection_value,"Valor: {0} créditos"
+market_request_lower_title,"Entretenimiento del distrito inferior"
+market_request_lower_requester,"Encargado de la sala de descanso"
+market_request_lower_desc,"Todos están hartos de las danzas cerebrales de la sala de descanso. A petición popular, queremos pedir {1} danzas cerebrales de [{0}]."
+market_request_lower_item,"danzas cerebrales de [{0}]"
+market_request_upper_title,"Colección privada del distrito superior"
+market_request_upper_requester,"Coleccionista del distrito superior"
+market_request_upper_desc,"Todavía me falta una danza cerebral de [{0}] en mi colección. Quiero un original con al menos {2} rasgos adicionales. No acepto copias."
+market_request_upper_item,"Danzas cerebrales de [{0}] (sin copias, al menos {1} rasgos adicionales)"
+market_request_club_title,"Compras del club de danzas cerebrales"
+market_request_club_requester,"Programador del club de danzas cerebrales"
+market_request_club_desc,"A nuestro club todavía le faltan {1} danzas cerebrales de la categoría [{0}]. Si tienes en existencia, danos prioridad."
+market_request_club_item,"Danzas cerebrales de [{0}]"
+market_request_black_title,"Pedido privado del mercado negro"
+market_request_black_requester,"Comprador anónimo"
+market_request_black_desc,"Nuestro comprador pidió {1} danzas cerebrales negras de alto grado de la categoría [{0}]. Consigue lo que quiere y te pagarán bien."
+market_request_black_item,"Danzas cerebrales negras de [{0}] (grado de contrabando {2} o más)"
+
+shell_default,"Apariencia original"
+shell_unknown,"Estilo desconocido"
+shell_blueprint,"Plano de carcasa: {0}"
+shell_blueprint_desc,"Cómpralo para desbloquear esta apariencia para siempre en la impresora de carcasas."
+shell_printer,"Impresora de carcasas de danzas cerebrales"
+shell_printer_desc,"Usa impresión 3D para cambiar la apariencia de una danza cerebral sin alterar sus datos internos."
+shell_choose,"Elegir apariencia"
+shell_input,"Danza cerebral (que no sea de cine)"
+shell_controls,"Apariencia objetivo"
+shell_cancel_job,"Cancelar impresión"
+shell_no_power,"Energía insuficiente"
+shell_output_full,"Salida llena"
+shell_printing,"Imprimiendo"
+shell_ready,"Selecciona una apariencia objetivo"
+shell_empty,"Inserta una danza cerebral para cambiar su apariencia"
+shell_axis_shapes,"Carcasa"
+shell_axis_palettes,"Paleta"
+shell_axis_screens,"Pantalla"
+shell_locked,"(Bloqueado)"
+shell_work_cost,"Carga de trabajo: {0}"
+shell_reset,"Apariencia original"
+shell_start,"Empezar a imprimir"
+shell_shapes_classic,"Cierre de leva"
+shell_shapes_angular,"Pestillo escalonado"
+shell_shapes_rounded,"Casete retro"
+shell_shapes_industrial,"Blindaje industrial"
+shell_shapes_compact,"Aro plegable"
+shell_shapes_deluxe,"Ventila lateral"
+shell_palettes_slate,"Gris titanio"
+shell_palettes_ivory,"Marfil"
+shell_palettes_copper,"Naranja ámbar"
+shell_palettes_jade,"Verde olivo"
+shell_palettes_cyan,"Turquesa"
+shell_palettes_violet,"Amatista"
+shell_palettes_rose,"Azul cobalto"
+shell_palettes_gold,"Dorado champaña"
+shell_palettes_crimson,"Rojo granate"
+shell_palettes_obsidian,"Negro grafito"
+shell_screens_wave,"Onda"
+shell_screens_scan,"Escaneo"
+shell_screens_orbit,"Órbita"
+shell_screens_grid,"Cuadrícula"
+shell_screens_pulse,"Pulso"
+shell_screens_star,"Estrella"
+shell_screens_bloom,"Flor"
+shell_screens_circuit,"Circuito"
+shell_screens_ripple,"Ondulación"
+shell_screens_cross,"Cruz"
+shell_screens_signal,"Señal"
+shell_screens_void,"Vacío"
+market_request_shell_title,"Pedido para exhibición de danzas cerebrales"
+market_request_shell_requester,"Organizador de la exhibición de danzas cerebrales"
+market_request_shell_desc,"Todavía necesitamos {1} danzas cerebrales normales con el tema [{0}] y la técnica de edición [{2}]."
+market_request_shell_item,"Danza cerebral normal de [{0}] con [{2}]"
+
+shell_preview,"Vista previa"
+shell_hint_merchant,"Plano: {0} créditos"
+shell_hint_sales,"Ventas de danzas cerebrales: {0} créditos"
+shell_hint_market,"Pedidos de exhibición completados: {0}"
+shell_hint_upper,"Reputación en el distrito superior: {0}"
+shell_hint_black,"Reputación en el mercado negro: {0}"
+shell_shapes_overdrive,"Circuito expuesto"
+shell_palettes_native-standard,"Crema clásico"
+shell_palettes_native-action,"Café acción"
+shell_palettes_native-dream,"Morado sueño"
+shell_palettes_native-life,"Verde vida"
+shell_palettes_native-social,"Rosa social"
+shell_palettes_native-tech,"Azul tecno"
+shell_palettes_cinema-abyss,"Azul abismo"
+shell_palettes_cinema-afterhours,"Violeta nocturno"
+shell_palettes_cinema-angel,"Plata ángel"
+shell_palettes_cinema-bride,"Blanco nupcial"
+shell_palettes_cinema-double,"Violeta doble"
+shell_palettes_cinema-drift,"Rojo carreras"
+shell_palettes_cinema-drop,"Rosa caída libre"
+shell_palettes_cinema-edge,"Verde azulado cielo"
+shell_palettes_cinema-fight,"Naranja boxeo"
+shell_palettes_cinema-holiday,"Naranja Marte"
+shell_palettes_cinema-lap,"Amarillo Saturno"
+shell_palettes_cinema-lost,"Gris desconectado"
+shell_palettes_cinema-party,"Dorado banquete"
+shell_palettes_cinema-pilot,"Gris piloto"
+shell_palettes_cinema-restore,"Rosa primer amor"
+shell_palettes_cinema-snow,"Azul nieve"
+shell_palettes_cinema-star,"Verde azulado estelar"
+shell_palettes_cinema-steak,"Cobre cálido"
+shell_palettes_cinema-wolf,"Verde crédito"
+shell_palettes_cinema-gold,"Blanco dorado de cine"
+shell_shapes_luna,"Carcasa ovalada curva"
+shell_shapes_air,"Carcasa ligera biselada"
+shell_shapes_sprout,"Carcasa con doble protección lateral"
+shell_shapes_chord,"Carcasa unibody empotrada"
+shell_shapes_tide,"Media cubierta aerodinámica"
+shell_shapes_purr,"Carcasa de doble muesca"
+shell_palettes_case-luna,"Cian–Azul"
+shell_palettes_case-air,"Rojo coral"
+shell_palettes_case-sprout,"Verde pasto"
+shell_palettes_case-chord,"Morado rosa"
+shell_palettes_case-tide,"Cobalto bicolor"
+shell_palettes_case-purr,"Amarillo ámbar"
+shell_shapes_xbd-bastion,"Carcasa con pestillo reforzado"
+shell_shapes_xbd-cryo,"Carcasa con amortiguador anular"
+shell_shapes_xbd-bypass,"Carcasa de circuito expuesto"
+shell_shapes_xbd-veil,"Carcasa con esquineros desfasados"
+shell_palettes_xbd-cordon,"Alerta negro–amarillo"
+shell_palettes_xbd-livewire,"Alerta carbón–rojo"
+shell_palettes_xbd-toxin,"Morado oscuro–verde fluorescente"
+shell_palettes_xbd-breach,"Azul marino–naranja industrial"
+shell_palettes_xbd-cryobank,"Rojo oscuro–cian hielo"
+shell_palettes_xbd-incinerate,"Carbón–naranja ardiente"
+shell_palettes_xbd-leak,"Verde oscuro–amarillo de alerta"
+shell_palettes_xbd-blackout,"Morado profundo–rosa neón"
+shell_screens_xbd-dropout,"Caída"
+shell_screens_xbd-alias,"Alias"
+shell_screens_xbd-caution,"Precaución"
+shell_screens_xbd-cipher,"Cifrado"
+shell_screens_xbd-spike,"Pico"
+shell_screens_xbd-sever,"Corte"
+shell_unlock_purchase,"Comprar apariencia"
+shell_unlock_sales,"Ventas de danzas cerebrales"
+shell_unlock_market,"Pedido exclusivo"
+shell_unlock_upper,"Reputación en el distrito superior"
+shell_unlock_black,"Reputación en el mercado negro"
+shell_unlock_balance,"Saldo / precio: {0} / {1}"
+shell_unlock_progress,"Actual / meta: {0} / {1}"
+shell_unlock_ready,"Listo para desbloquear"
+shell_unlock_not_ready,"Requisito no cumplido"
+shell_unlock_cancel,"Cancelar"
+shell_unlock_buy,"Comprar"
+shell_unlock_claim,"Desbloquear"
+market_shell_compact_title,"Exhibición de carreras"
+market_shell_compact_desc,"Nuestra exhibición de carreras necesita grabaciones para que los visitantes revivan los mejores momentos. Necesitamos {1} danzas cerebrales de [{0}] con [{2}]. Hay una recompensa generosa."
+market_shell_tide_title,"Exhibición submarina"
+market_shell_tide_desc,"Nuestros invitados pidieron específicamente vivir el mundo submarino. Necesitamos {1} danzas cerebrales de [{0}], todas con [{2}]."
+market_shell_cyan_title,"Exhibición de experiencias en la nieve"
+market_shell_cyan_desc,"A nuestra exhibición todavía le faltan {1} danzas cerebrales de [{0}]. Esta vez el jefe insiste en que tengan [{2}]."
+market_shell_crimson_title,"Exhibición de experiencias emocionales"
+market_shell_crimson_desc,"Queremos grabaciones que de verdad sumerjan al público. Necesitamos {1} danzas cerebrales de [{0}] con [{2}]."
+market_shell_pulse_title,"Exhibición de espectáculos en escenario"
+market_shell_pulse_desc,"Prepáranos {1} danzas cerebrales de [{0}], por favor. Deben tener [{2}]."
+market_shell_ripple_title,"Exhibición de experiencias espaciales"
+market_shell_ripple_desc,"La exhibición de tecnología necesita {1} danzas cerebrales de [{0}] con [{2}]."
+market_shell_reward,"Desbloqueo de apariencia para la impresora de carcasas: {0}"
+market_shell_sample,"Danza cerebral de [{0}] que no sea de cine (con [{1}])"
+shell_hint_market_unique,"Completar pedido exclusivo: {0}"
+shell_screens_prompt,"Terminal"
+shell_screens_rocket,"Cohete"
+shell_screens_headset,"Audífonos"
+shell_screens_gem,"Diamante azul"
+shell_screens_mask,"Máscara"
+shell_screens_hourglass,"Reloj de arena"
+shell_screens_cherry,"Cereza"
+shell_screens_ghost,"Fantasma"
+shell_screens_flame,"Llama"
+shell_screens_saucer,"Platillo"
+shell_screens_key,"Llave"
+shell_screens_loop,"Infinito"
+shell_palettes_dual-pearl-teal,Blanco perla / Celadón
+shell_palettes_dual-navy-brass,Azul marino / Latón
+shell_palettes_dual-sage-cream,Salvia / Crema
+shell_palettes_dual-wine-silver,Vino / Plata
+shell_palettes_dual-graphite-gold,Grafito / Oro viejo
+shell_palettes_dual-ink-cyan,Negro tinta / Azul hielo
+shell_screens_case-crescent,Luna y estrella
+shell_screens_case-comet,Cometa
+shell_screens_case-sprig,Ramita
+shell_screens_case-pulse,Pulso
+shell_screens_case-wave,Ola
+shell_screens_case-cat,Gato
+bd_machine_printer_manual_title,Instrucciones de la impresora de carcasas de danzas cerebrales
+bd_machine_printer_manual_body,"Inserta una danza cerebral terminada que no sea de cine y conecta la energía.\nElige carcasa, paleta y diseño de pantalla; luego empieza a imprimir.\nLa impresión se hace de noche y conserva la grabación. Admite módulos."
+
+content_screen-tearing,"Imagen desgarrada"
+content_audio-distortion,"Audio distorsionado"
+content_color-shift,"Desfase de color"
+content_motion-stutter,"Movimiento entrecortado"
+content_sensory-mismatch,"Desfase sensorial"
+content_screen-shake,"Imagen temblorosa"
+cheap_tape_seller_name,"Proveedor de danzas cerebrales baratas"
+cheap_tape_seller_offer,"Tengo unas danzas cerebrales que nadie quiso. El contenido está bien, pero la edición es un desastre. Si sabes de esto, podrías arreglarlas. Llévate todo el lote y te doy mejor precio."
+edit_chip_repair_desc,"También quita estos defectos si los tiene: {0}."
+
+# Handbook: faults and refurbishment / repair reference
+bd_handbook_p6_heading,"Defectos y reparación"
+bd_handbook_p6_source,"Discos defectuosos y reparación"
+bd_handbook_p6_source_body,"Las danzas cerebrales de distintas fuentes tienen distintos defectos. Un disco puede tener varios defectos."
+bd_handbook_p6_work_body,"<b>Los defectos bajan el valor estimado de una danza cerebral</b>. Se pueden reparar con una editora de danzas cerebrales."
+bd_handbook_p6_use_body,"Inserta el chip adecuado y el disco en la editora. Al terminar la edición, <b>se quitan los defectos correspondientes y se reemplazan por la etiqueta de edición correspondiente</b>."
+bd_handbook_p7_heading,"Cómo reparar defectos"
+bd_handbook_p7_col_chip,"Chip de edición"
+bd_handbook_p7_col_fault,"Defectos que repara"
+bd_handbook_p7_note,"Las <b>carcasas blancas</b> identifican los chips de edición funcionales. <b>Salvo el de reducción de ruido</b>, estos chips también se pueden usar directo en discos sin defectos. Las etiquetas de edición iguales <b>no se acumulan</b>."
+bd_handbook_p7_footage_faults,"Baja calidad de imagen\nImagen desgarrada"
+bd_handbook_p7_sensory_faults,"Mala calidad\nDesfase sensorial"
+bd_handbook_p3_master_label,"Maestra sin editar"
+bd_handbook_p3_product_label,"Disco terminado"
+bd_handbook_p4_install_label,"Editora: poner chip de renta"
+bd_handbook_p4_rental_label,"Solo renta"
+bd_handbook_p4_daily_label,"El cliente paga a diario"
+bd_handbook_p4_remove_label,"Editora: quitar chip de renta"
+bd_handbook_p4_ordinary_label,"Disco normal"
+rental_management_title,"Rentas de danzas cerebrales"
+rental_management_count,"Registros actuales {0}"
+rental_management_total,"Renta recibida {0} créditos"
+rental_management_days,"{0}d rentada"
+rental_management_value,"Valor base"
+rental_management_daily,"{0}/día"
+rental_management_received,"Pagado {0}"
+rental_management_tracked,"Con rastreo"
+rental_management_untracked,"Sin rastreo"
+rental_management_active,"Rentada"
+rental_management_pickup,"Esperando recogida"
+rental_management_review,"Revisar"
+rental_management_empty,"No hay rentas actuales."
+rental_management_unavailable,"Registros de renta no disponibles."
+rental_terminal_option_section,Braindance Expansion
+rental_terminal_show,Mostrar la terminal de gestión de danzas cerebrales
+rental_edit_third_party,Primero quita el chip de renta que ya tiene.
+reader_rental_third_party,Se detectó un chip de renta de otra tienda. Tu tienda no puede cobrar la renta. Primero quita el chip de renta que ya tiene.
+rental_management_lost,Conexión perdida
+rental_management_tracking,Rastreando
+rental_management_seized,Decomisada por Seguridad
+
+# Surplus Value story and news
+story_sv_mia,"Mia"
+story_sv_resident,"Residente del distrito inferior"
+story_sv_nails,"Nails"
+story_sv_estimate,"¿Compras manos mecánicas de segunda mano?\nMe refiero a la que traigo puesta.\nMi casero subió la renta. Ha sido muy considerado. Me dio una semana para decidir si me salgo."
+story_sv_estimate_retry,"¿Necesitas verla otra vez?"
+story_sv_estimate_again,"Déjame verla otra vez."
+story_sv_estimate_decline,"Perdón, no te puedo dar un estimado."
+story_sv_quote0,"¿Nada más? Pagué ochocientos créditos nomás para que me la pusieran."
+story_sv_quote1,"Todavía me falta un poco. A lo mejor el casero me espera unos días más."
+story_sv_quote2,"Ciento sesenta. Eso es justo... No importa."
+story_sv_quote3,"Bueno, al menos con eso cubro la renta de este mes."
+story_sv_quote4,"¿En serio? Qué maravilla. Hasta me sobraría para algo de comida."
+story_sv_estimate_end,"Lo tengo que pensar. Si la vendo, no voy a poder trabajar fuera de la estación."
+story_sv_listen,"Escuchar"
+story_sv_voice,"Una mujer habla justo antes de que empiece la grabación. Su voz se te hace conocida."
+story_sv_clip,"Disculpe. Ya pasó una hora.\n¿Ya me puedo levantar?"
+story_sv_clip_noise,"[...El resto es pura estática.]"
+story_sv_recognize,"Suena como Mia."
+story_sv_hint,"Tal vez debería enseñarle esta danza cerebral a alguien de Seguridad."
+story_sv_warning,"Hallan cuerpo mutilado en estación de residuos"
+story_sv_warning_body,"Ayer, un chatarrero encontró un cuerpo mutilado en una estación de residuos de este sector. A la víctima le habían quemado el cerebro. Todavía no ha sido identificada. Seguridad sospecha que la usaron para grabar una danza cerebral ilegal antes de morir.\nSeguridad pide a los residentes tomar precauciones y no comprar danzas cerebrales negras de origen desconocido. Si sospechas que un disco contiene una danza cerebral negra, contacta de inmediato a Seguridad para ayudar con la investigación."
+story_sv_rescue,"Seguridad descubre estudio ilegal de danzas cerebrales en el distrito de carga"
+story_sv_rescue_body,"Ayer, Seguridad rescató a varias personas desaparecidas en una clínica abandonada del distrito de carga. Atraparon a pandilleros grabando danzas cerebrales ilegales y haciendo vivisecciones. Antes ya habían arrestado en este sector a un presunto vendedor de danzas cerebrales negras.\nLos oficiales encontraron órganos y prótesis listos para venderse. Se cree que algunas víctimas seguían vivas cuando les sacaron los órganos. Todo se grabó y se vendió como danza cerebral."
+story_sv_missing,"Descubren cuerpos mutilados en el tiradero"
+story_sv_missing_body,"Unos chatarreros encontraron varios cuerpos mutilados en el tiradero. Les faltaba la mayoría de los órganos y todas las prótesis removibles. Las víctimas eran casi irreconocibles.\nUna de ellas fue identificada como trabajadora temporal del distrito de carga. Las demás aún no han sido identificadas."
+story_sv_sv_shop_1_a,"Hola. Quiero comprar algo de comer."
+story_sv_sv_shop_1_b,"Acabo de terminar un turno de doce horas. Me muero de hambre. Cuesta mucho trabajo nomás seguir vivo."
+story_sv_sv_shop_1_yes,"Gracias. Creo que me lo como camino a casa."
+story_sv_sv_shop_1_none,"Ah... No pasa nada. Creo que la estación de raciones sigue abierta."
+story_sv_sv_shop_2_a,"¿Tienes artículos para el hogar baratos?"
+story_sv_sv_shop_2_b,"Mi hermana compraba todas estas cosas. No tenía idea de cuánto costaba una botella de detergente hasta que me salí de la casa."
+story_sv_sv_shop_2_yes,"Me llamo Mia. Gracias. Creo que voy a venir seguido."
+story_sv_sv_shop_2_none,"Tenme en cuenta si te llega algo más barato. Me llamo Mia."
+story_sv_sv_shop_3_a,"Tengo {0} créditos. ¿Me alcanza para dos comidas? Mi compañero Duan me cubrió el turno anoche."
+story_sv_sv_shop_3_b,"Le prometí invitarle la comida. Ojalá no traiga tanta hambre."
+story_sv_sv_shop_3_yes,"Esta es para Duan. Qué curioso. Lo que nos pagan por una caminata espacial alcanza justo para dos comidas."
+story_sv_sv_shop_3_one,"Esta es para Duan. Creo que yo puedo aguantar hasta que acabe mi turno."
+story_sv_sv_shop_3_none,"Debí preguntar el precio antes de invitarlo."
+story_sv_sv_shop_7_a,"Tengo buenas noticias. Bueno, buenas para mí. No tengo que vender mi mano mecánica."
+story_sv_sv_shop_7_b,"Conseguí un trabajo grabando una danza cerebral. Pagan 1,200 créditos por una sola sesión."
+story_sv_sv_shop_7_c,"Duan fue esta mañana. A mí me programaron para esta tarde."
+story_sv_sv_shop_7_ask,"¿Qué quieren que hagas?"
+story_sv_sv_shop_7_job,"Según esto, nomás tengo que acostarme en una cama. Solo una hora. ¿Puedes creerlo? Eso no lo gano ni en un mes de estar parada."
+story_sv_sv_shop_7_luck,"Buena suerte."
+story_sv_sv_shop_7_dinner,"Gracias. Creo que ahora sí me alcanza para una cena decente."
+story_sv_sv_shop_7_food,"Ah, casi se me olvida. Quiero algo de comida extra. Lo que sea.\nCuando Duan regrese, vamos a celebrar. ¡Los dos conseguimos buenos trabajos!"
+story_sv_sv_shop_20_ask,"Hola. ¿Vino Mia hoy?"
+story_sv_sv_shop_20_sister,"Soy su hermana. Quedamos de vernos aquí en tu tienda para comprar comida juntas. Pero no llegó."
+story_sv_sv_shop_20_message,"Me dijo que compra aquí seguido. Si la ves, dile por favor que la espero en casa."
+story_sv_sv_shop_20_thanks,"Gracias."
+story_sv_sv_shop_22_a,"Hola. ¿Tienes algo de comer?"
+story_sv_sv_shop_22_b,"Quiero dos porciones. De preferencia algo que dure un tiempo."
+story_sv_sv_shop_22_yes,"Gracias."
+story_sv_sv_shop_22_none,"No pasa nada. Busco en otro lado."
+story_sv_sv_shop_22_ask,"Por cierto, la última vez vine a buscar a mi hermana menor."
+story_sv_sv_shop_22_mia,"Mia. ¿La has visto desde entonces?"
+story_sv_sv_shop_22_missing,"Lleva mucho tiempo desaparecida."
+story_sv_sv_rec_offer,"Hace rato que quiero preguntarte algo. ¿Compras danzas cerebrales que graba la gente común?\nMañana voy a salir de la estación. Igual veo algo fuera de lo normal.\nO podría probar la nueva cámara de gravedad. Todavía les falta una persona.\nSolo hay un problema. Tengo que dejar un depósito para rentar la grabadora. ¿Me podrías pagar por adelantado?"
+story_sv_sv_rec_quote,"{0} — Pagar {1} créditos por adelantado"
+story_sv_sv_rec_light_yes,"Es mi primera grabación. Estoy un poco nerviosa."
+story_sv_sv_rec_gravity_yes,"Genial. Aunque creo que mejor no desayuno."
+story_sv_sv_rec_decline,"Solo compro grabaciones maestras terminadas."
+story_sv_sv_rec_no,"Está bien. Supongo que si me alcanzara para rentar la grabadora, no necesitaría el trabajo."
+story_sv_sv_rec_failed,"Vuelvo otro día."
+story_sv_sv_rec_light_done,"Estuvo cerca. Por esta deberías sacar buen precio."
+story_sv_sv_rec_gravity_done,"Se pone todo negro un rato, ¿verdad? Estaba tan cansada que casi me quedo dormida. Perdón."
+story_sv_sv_rec_take,"Tomar la grabación maestra."
+story_sv_sv_rec_thanks,"Gracias."
+story_sv_sv_rec_full,"Mañana te la traigo."
+story_sv_sv_nail_gang,"Pandillero"
+story_sv_sv_nail_8,"Me dicen que compras danzas cerebrales. ¿Y danzas cerebrales negras?\nDime Nails. Mira lo que te traje hoy."
+story_sv_sv_nail_look,"A ver qué traes."
+story_sv_sv_nail_pass,"No me interesa."
+story_sv_sv_nail_8_yes,"Tengo cosas mejores. A mi proveedor no le gusta hacer negocios con desconocidos.\nSi esto es lo tuyo, puedo volver."
+story_sv_sv_nail_8_none,"Bueno, a lo mejor te gusta el siguiente lote."
+story_sv_sv_nail_9,"Nadie más ha visto estas. Eres mi primer cliente."
+story_sv_sv_nail_hand,"¿De paso le echas un ojo a esta mano protésica? Todavía funciona."
+story_sv_sv_nail_9_yes,"Es la cantidad correcta. Nos vemos la próxima."
+story_sv_sv_nail_9_none,"Va."
+story_sv_sv_nail_12,"Un cliente mío dejó un depósito y nunca vino a recoger.\nPensé que te podría interesar su pedido."
+story_sv_sv_nail_remember,"Si vuelve, asegúrate de que la mercancía que traiga siga en el mostrador.\nLuego presiona el botón de alarma debajo del mostrador."
+story_sv_sv_nail_wait,"Espera. No aprietes ese botón.\n¿Quién crees que surte a los que te venden danzas cerebrales negras?\nDéjame ir. Vengo cada dos semanas. Tú escoges primero. Ellos se quedan con lo que sobre. Te puedo dar mejor descuento."
+story_sv_sv_nail_accept,"Acepto tus condiciones."
+story_sv_sv_nail_promise,"Bien. La próxima semana te traigo el primer lote."
+story_sv_sv_nail_continue,"Activar la alarma de todos modos"
+story_sv_sv_nail_arrest,"Te vas a arrepentir."
+story_sv_sv_nail_half,"Danzas cerebrales recién hechas. Como te prometí.\nTe las dejo a mitad de precio."
+story_sv_sv_nail_21,"Traigo otras dos. ¿Quieres verlas?"
+story_sv_sv_nail_21_yes,"Sabía que te iba a interesar."
+story_sv_sv_nail_21_none,"No pasa nada. Tengo otros clientes."
+story_sv_sv_nail_23,"Traigo otro lote. ¿Te interesa?"
+story_sv_sv_sec_yes,"Gracias. Que tengas buen día."
+story_sv_sv_sec_none,"Creo que las otras tiendas siguen abiertas."
+story_sv_sv_sec_disc,"Un momento. Algo anda mal con esa danza cerebral. Déjame verla."
+story_sv_sv_sec_source,"Esta es una danza cerebral negra. ¿De dónde la sacaste?"
+story_sv_sv_sec_nails,"Me la vendió un tipo que se hace llamar Nails."
+story_sv_sv_sec_before,"¿Ya había venido antes?"
+story_sv_sv_sec_voice,"Creo que conozco a la mujer que grabó esta danza cerebral."
+story_sv_sv_sec_name,"¿Cómo se llama?"
+story_sv_sv_sec_mia,"Mia. Venía a comprar aquí muy seguido."
+story_sv_sv_sec_again,"Lo anoto. Ahora dime quién te vendió el disco."
+story_sv_sv_sec_refuse,"Prefiero no contestar."
+story_sv_sv_sec_right,"Tienes derecho a guardar silencio."
+story_sv_sv_sec_twice,"Dos veces. Creo que va a volver."
+story_sv_sv_sec_counter,"Si vuelve, asegúrate de que lo que traiga se quede en el mostrador."
+story_sv_sv_sec_alarm,"Luego presiona el botón de alarma debajo del mostrador."
+story_sv_sv_sec_inspect,"Ahora hazte a un lado, por favor. Voy a hacer una inspección completa."
+story_sv_sv_ret_hello,"Hola. ¿Te acuerdas de mí?\n¿Tienes manos mecánicas de segunda mano? Necesito una mano derecha. No podré pagar hasta que vuelva a trabajar."
+story_sv_sv_ret_ask,"¿Qué le pasó a la que tenías?"
+story_sv_sv_ret_work,"¿Te acuerdas del trabajo que te conté? Eran de las Garras Rojas. Me la quitaron en cuanto llegué. Pensé que me la devolverían después de la grabación.\nDuan todavía estaba ahí cuando llegué. Estaba acostado en la cama junto a la mía. Los dos estábamos amarrados.\nLe estaban sacando los órganos. Duan estaba vivo. El que grababa les pidió que subieran las luces. Dijo que no veía nada.\nSeguridad nos rescató después... pero Duan ya estaba muerto. Yo casi termino en esa mesa también.\nPerdón. Vine a comprar algo. ¿Tienes algo que me sirva?"
+story_sv_sv_ret_show,"Poner la mano mecánica en el mostrador."
+story_sv_sv_ret_wait,"Puedo esperar un momento."
+story_sv_sv_ret_found,"Espera. ¡Esa es mi mano!\n¿Dónde la encontraste?"
+story_sv_sv_ret_give,"Alguien me la vendió. Tómala. Es tuya."
+story_sv_sv_ret_thanks,"¿O sea que no tengo que pagar?\nGracias. Creo que mañana ya puedo volver a trabajar."
+story_sv_sv_ret_sorry,"Lo siento. No puedo ayudarte."
+story_sv_sv_ret_bye,"Entiendo. Gracias por escucharme."
+story_sv_sv_ret_reward,"Ayer limpiamos un cargador viejo. Logré sacar unas piezas a escondidas.\nEstos núcleos no se ven seguido. Y tampoco lo puedo vender.\nAsí que quiero que te lo quedes, como agradecimiento."
+story_sv_sv_ret_take,"Tomar el módulo."
+story_sv_sv_ret_accepted,"Me alegra que te sirva. Adiós."
+story_sv_sv_ret_keep,"Quédatelo, Mia."
+story_sv_sv_ret_kept,"Está bien. Al menos déjame darte las gracias otra vez."
+story_sv_sv_ret_later,"Lo intento otro día."
+story_sv_sv_ret_retry,"Te lo traigo otro día."

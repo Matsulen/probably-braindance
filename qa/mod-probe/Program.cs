@@ -26,6 +26,7 @@ if (!string.IsNullOrEmpty(Convert.ToString(field("Error"))) || show(field("HardF
     show(field("Pending")).Length!=0 || show(dif).Length!=0)
     throw new InvalidOperationException("Game scanner or capability check failed");
 var mod=AssemblyLoadContext.Default.LoadFromAssemblyPath(dlls.Single());
+LocalizationChecks.VerifyStoryResolver(native, mod, root);
 var cfg=mod.GetType("BraindanceExpansion.Balance")!;
 var price=mod.GetType("BraindanceExpansion.BetterFeelCheckout")!;
 var rng=native.GetType("RNG")!.GetMethod("CalculatePercentageOff",flags)!;

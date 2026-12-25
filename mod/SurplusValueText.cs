@@ -7,12 +7,22 @@ namespace BraindanceExpansion
         internal static string L(string key, params object[] args)
         {
             var locale = LocHelper.GetCurrentLocaleCode();
-            // Additional story locales use the native mod localization table.
-            if (locale == "ja" || locale == "ru" || locale == "ko")
+            return ForLocale(locale, key, args);
+        }
+
+        // Use the game's loaded CSV tables for any locale, including community packs.
+        // A missing or malformed optional translation must not interrupt the story.
+        internal static string ForLocale(string locale, string key, params object[] args)
+        {
+            string localizedKey = "story_sv_" + key;
+            var loaded = ModLoader.Mods.Find(mod => mod.Manifest.ID == ExpansionMod.Id);
+            if (!string.IsNullOrEmpty(locale) && loaded != null &&
+                loaded.Localization.TryGetValue(locale, out var table) &&
+                table.TryGetValue(localizedKey, out var translated) &&
+                !string.IsNullOrWhiteSpace(translated))
             {
-                var localizedKey = "story_sv_" + key;
-                var localized = ExpansionMod.L(localizedKey, args);
-                if (localized != localizedKey) return localized;
+                try { return args.Length == 0 ? translated : string.Format(translated, args); }
+                catch (FormatException) { /* Fall back to the original dialogue. */ }
             }
             bool zh = locale?.StartsWith("zh", StringComparison.OrdinalIgnoreCase) == true;
             string value = Common(key, zh) ?? SurplusValueShopping.Text(key, zh) ?? SurplusValueRecording.Text(key, zh) ??

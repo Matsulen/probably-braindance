@@ -35,7 +35,7 @@ $files = Get-ChildItem -LiteralPath "$raw" -File -Recurse -Force
 foreach ($file in $files) {
     $rel = [IO.Path]::GetRelativePath("$raw", $file.FullName).Replace("\","/")
     if ($rel -in $notes) { continue }
-    if ($rel -notmatch '^(BraindanceExpansion\.dll|manifest\.xml|Config/Balance\.cfg|Localization/(zh|en|ja|ru)\.csv|(Books|Data)/.+\.json|Textures/.+\.png)$') {
+    if ($rel -notmatch '^(BraindanceExpansion\.dll|manifest\.xml|Config/Balance\.cfg|Localization/(zh|en|ja|ru|es)\.csv|(Books|Data)/.+\.json|Textures/.+\.png)$') {
         throw "Review unexpected resource before packaging: $rel"
     }
     $target = Join-Path "$package" "$rel"
@@ -43,7 +43,7 @@ foreach ($file in $files) {
     Copy-Item -LiteralPath "$($file.FullName)" -Destination "$target"
 }
 Copy-Item -LiteralPath "$root\release\preview.png" -Destination "$package\preview.png"
-foreach ($file in @("Config\Balance.cfg","Localization\zh.csv","Localization\en.csv","Localization\ja.csv","Localization\ru.csv","manifest.xml")) {
+foreach ($file in @("Config\Balance.cfg","Localization\zh.csv","Localization\en.csv","Localization\ja.csv","Localization\ru.csv","Localization\es.csv","manifest.xml")) {
     if ((Get-FileHash -LiteralPath "$root\mod\$file").Hash -ne (Get-FileHash -LiteralPath "$package\$file").Hash) {
         throw "Source changed during build: $file"
     }

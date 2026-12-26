@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace BraindanceExpansion
@@ -7,7 +8,7 @@ namespace BraindanceExpansion
     [Flags]
     internal enum BetterFeelChips { None = 0, Explicit = 1, Hidden = 2, Both = Explicit | Hidden }
 
-    // A single run-scoped record. Its six slots are physical tape IDs, never recording/revision IDs.
+    // One run-scoped advertising unlock, with independent paid cohorts until one sells out.
     internal sealed class BetterFeelFirstBatch
     {
         internal const int MinimumOrderTapes = 4, MaximumRegularTapes = 6, MaximumBudgetTapes = 2;
@@ -19,12 +20,18 @@ namespace BraindanceExpansion
             Array.Empty<Guid>(), Array.Empty<Guid>(), 0, false, 0, false, BetterFeelChips.None, 0);
 
         private BetterFeelFirstBatch(Guid visit, int boughtDay, Guid[] tapes, Guid[] sold,
-            int lastSale, bool sealedBatch, int introShown, bool introEnded, BetterFeelChips chips, int phoneDue)
+            int lastSale, bool sealedBatch, int introShown, bool introEnded, BetterFeelChips chips, int phoneDue, BetterFeelFirstBatch[]? additional = null)
         {
             Visit = visit; BoughtDay = boughtDay; Tapes = tapes; Sold = sold; LastSale = lastSale;
             Sealed = sealedBatch; IntroShown = introShown; IntroEnded = introEnded; Chips = chips; PhoneDue = phoneDue;
+            Additional = additional ?? Array.Empty<BetterFeelFirstBatch>();
         }
 
+        private BetterFeelFirstBatch[] Additional { get; }
+        internal bool TrackingComplete => IntroDue > 0 || IntroShown > 0;
+        internal bool HasUnsoldTape(Guid tape) => !TrackingComplete && ((Tapes.Contains(tape) && !Sold.Contains(tape)) || Additional.Any(b => b.Tapes.Contains(tape) && !b.Sold.Contains(tape)));
+        private IEnumerable<BetterFeelFirstBatch> Cohorts() => new[] { WithoutAdditional() }.Concat(Additional);
+        private BetterFeelFirstBatch WithoutAdditional() => Additional.Length == 0 ? this : With(additional: Array.Empty<BetterFeelFirstBatch>());
         internal Guid Visit { get; }
         internal int BoughtDay { get; }
         internal Guid[] Tapes { get; }
@@ -37,7 +44,7 @@ namespace BraindanceExpansion
         internal int PhoneDue { get; }
         internal BetterFeelChips Missing => BetterFeelChips.Both & ~Chips;
         internal int IntroDue => Sealed && Tapes.Length > 0 && Sold.Length == Tapes.Length && ValidDay(LastSale)
-            ? LastSale + Balance.Int("betterfeel.ad_intro_delay_days", 1, 1, 365, "第一批超梦全部卖出后，广告代表来访延迟（游戏天）") : 0;
+            ? LastSale + Balance.Int("betterfeel.ad_intro_delay_days", 1, 1, 365, "任意一批购买的超梦全部卖出后，广告代表来访延迟（游戏天）") : 0;
         internal bool MayQueueIntro(int day) => ValidDay(day) && IntroDue > 0 && day >= IntroDue && IntroShown == 0;
         internal bool MayBookPhone => IntroEnded && Missing != BetterFeelChips.None && PhoneDue == 0;
         internal bool MayQueuePhone(int day) => ValidDay(day) && IntroEnded && Missing != BetterFeelChips.None &&
@@ -47,26 +54,66 @@ namespace BraindanceExpansion
 
         private BetterFeelFirstBatch With(Guid? visit = null, int? boughtDay = null, Guid[]? tapes = null,
             Guid[]? sold = null, int? lastSale = null, bool? sealedBatch = null, int? introShown = null,
-            bool? introEnded = null, BetterFeelChips? chips = null, int? phoneDue = null) =>
+            bool? introEnded = null, BetterFeelChips? chips = null, int? phoneDue = null, BetterFeelFirstBatch[]? additional = null) =>
             new BetterFeelFirstBatch(visit ?? Visit, boughtDay ?? BoughtDay, tapes ?? Tapes, sold ?? Sold,
                 lastSale ?? LastSale, sealedBatch ?? Sealed, introShown ?? IntroShown, introEnded ?? IntroEnded,
-                chips ?? Chips, phoneDue ?? PhoneDue);
+                chips ?? Chips, phoneDue ?? PhoneDue, additional ?? Additional);
+
+        // Never merge visits or physical IDs. When one sealed cohort completes,
+        // keep its existing v1 unlock record and discard only obsolete tracking.
+        private static BetterFeelFirstBatch Combine(BetterFeelFirstBatch[] cohorts)
+        {
+            var winner = cohorts.Where(b => b.IntroDue > 0).OrderBy(b => b.LastSale).FirstOrDefault();
+            return winner ?? cohorts[0].With(additional: cohorts.Skip(1).ToArray());
+        }
 
         internal BetterFeelFirstBatch AddPaidTape(Guid visit, Guid tape, int day, int paid)
         {
-            if (!ValidDay(day) || paid <= 0 || visit == Guid.Empty || tape == Guid.Empty || Sealed ||
-                Tapes.Length >= MaximumOrderTapes || Tapes.Contains(tape) || Visit != Guid.Empty && (Visit != visit || day != BoughtDay))
+            if (!ValidDay(day) || paid <= 0 || visit == Guid.Empty || tape == Guid.Empty || TrackingComplete)
                 return this;
-            return With(visit, day, Tapes.Append(tape).ToArray());
+            var cohorts = Cohorts().ToArray();
+            if (cohorts.Any(b => b.Tapes.Contains(tape))) return this;
+            int index = Array.FindIndex(cohorts, b => b.Visit == visit);
+            if (index < 0)
+            {
+                if (cohorts.Any(b => b.Visit != Guid.Empty && !b.Sealed)) return this;
+                var next = Empty.With(visit, day, new[] { tape });
+                if (Visit == Guid.Empty) return next;
+                return With(additional: Additional.Append(next).ToArray());
+            }
+            var batch = cohorts[index];
+            if (batch.Sealed || day != batch.BoughtDay || batch.Tapes.Length >= MaximumOrderTapes) return this;
+            cohorts[index] = batch.With(tapes: batch.Tapes.Append(tape).ToArray());
+            return Combine(cohorts);
         }
 
-        internal BetterFeelFirstBatch CloseSupplyVisit(Guid visit) =>
-            Visit == Guid.Empty || Visit != visit || Sealed ? this : With(sealedBatch: true);
+        internal BetterFeelFirstBatch CloseSupplyVisit(Guid visit)
+        {
+            if (visit == Guid.Empty || TrackingComplete) return this;
+            var cohorts = Cohorts().ToArray();
+            int index = Array.FindIndex(cohorts, b => b.Visit == visit && !b.Sealed);
+            if (index < 0) return this;
+            cohorts[index] = cohorts[index].With(sealedBatch: true);
+            return Combine(cohorts);
+        }
+
+        internal BetterFeelFirstBatch CloseAllSupplyVisits()
+        {
+            var result = this;
+            foreach (var cohort in Cohorts())
+                if (!cohort.Sealed) result = result.CloseSupplyVisit(cohort.Visit);
+            return result;
+        }
 
         internal BetterFeelFirstBatch RecordCashSale(Guid tape, int day, int amount)
         {
-            if (!ValidDay(day) || day < BoughtDay || amount <= 0 || !Tapes.Contains(tape) || Sold.Contains(tape)) return this;
-            return With(sold: Sold.Append(tape).ToArray(), lastSale: Math.Max(LastSale, day));
+            if (!ValidDay(day) || amount <= 0 || !HasUnsoldTape(tape)) return this;
+            var cohorts = Cohorts().ToArray();
+            int index = Array.FindIndex(cohorts, b => b.Tapes.Contains(tape));
+            if (index < 0 || day < cohorts[index].BoughtDay) return this;
+            var batch = cohorts[index];
+            cohorts[index] = batch.With(sold: batch.Sold.Append(tape).ToArray(), lastSale: Math.Max(batch.LastSale, day));
+            return Combine(cohorts);
         }
 
         internal BetterFeelFirstBatch ShowIntro(int day) =>
@@ -116,6 +163,7 @@ namespace BraindanceExpansion
 
         internal string Encode()
         {
+            if (Additional.Length > 0) return "2~" + string.Join("~", Cohorts().Select(b => b.Encode()));
             static string Number(int n) => n.ToString(CultureInfo.InvariantCulture);
             static string Ids(Guid[] ids) => string.Join(",", ids.Select(id => id.ToString("N")));
             return string.Join("|", "1", Visit.ToString("N"), Number(BoughtDay), Ids(Tapes), Ids(Sold),
@@ -126,6 +174,24 @@ namespace BraindanceExpansion
         {
             state = Empty;
             if (raw.Length == 0) return true;
+            if (raw.StartsWith("2~", StringComparison.Ordinal))
+            {
+                var parts = raw.Split('~');
+                if (parts.Length < 3) return false;
+                var cohorts = new List<BetterFeelFirstBatch>();
+                var visits = new HashSet<Guid>();
+                var tapesSeen = new HashSet<Guid>();
+                foreach (var part in parts.Skip(1))
+                {
+                    if (!part.StartsWith("1|", StringComparison.Ordinal) || !TryDecode(part, out var batch) ||
+                        batch.Visit == Guid.Empty || batch.TrackingComplete || !visits.Add(batch.Visit) ||
+                        batch.Tapes.Any(id => !tapesSeen.Add(id))) return false;
+                    cohorts.Add(batch);
+                }
+                if (cohorts.Count(b => !b.Sealed) > 1) return false;
+                state = cohorts[0].With(additional: cohorts.Skip(1).ToArray());
+                return true;
+            }
             static bool Number(string v, out int n) => int.TryParse(v, NumberStyles.None, CultureInfo.InvariantCulture, out n);
             static bool Ids(string str, out Guid[] ids)
             {

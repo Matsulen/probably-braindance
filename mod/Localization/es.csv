@@ -393,7 +393,7 @@ betterfeel_ad_phone_confirm,Claro. Mañana mandamos a alguien con los chips de p
 # 电话提示：已有未完成的广告芯片配送预约
 betterfeel_ad_phone_pending,Ya programaste la entrega de los chips de publicidad.
 # 首批倍感盘卖光后，广告代表首次上门时的介绍；保留 \n 分页／分段
-betterfeel_ad_followup_hello,"Gracias por elegir BetterFeel. Vimos que vendiste todas las danzas cerebrales de tu primer envío. ¡Felicidades!\n\nSi quieres ganar más, prueba nuestros chips de inserción de publicidad.\n\nInserta los anuncios en tus danzas cerebrales y te pagaremos una comisión generosa.\n\nUna cosa más: insertar anuncios en las danzas cerebrales es decisión tuya y no tiene nada que ver con BetterFeel Danzas Cerebrales S.A."
+betterfeel_ad_followup_hello,"Gracias por elegir BetterFeel. Vimos que vendiste todas las danzas cerebrales que nos compraste en uno de los envíos. ¡Felicidades!\n\nSi quieres ganar más, prueba nuestros chips de inserción de publicidad.\n\nInserta los anuncios en tus danzas cerebrales y te pagaremos una comisión generosa.\n\nUna cosa más: insertar anuncios en las danzas cerebrales es decisión tuya y no tiene nada que ver con BetterFeel Danzas Cerebrales S.A."
 # 电话预约的广告芯片送货代表进店问候
 betterfeel_ad_followup_phone_hello,Aquí están los chips de inserción de anuncios de los que hablamos por teléfono.
 # 首次推销广告芯片时的组合折扣说明；保留 \n 分页／分段

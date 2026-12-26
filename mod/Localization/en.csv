@@ -392,7 +392,7 @@ betterfeel_ad_phone_confirm,Of course. We’ll send someone with the advertising
 # 电话提示：已有未完成的广告芯片配送预约
 betterfeel_ad_phone_pending,You’ve already scheduled delivery of the advertising chips.
 # 首批倍感盘卖光后，广告代表首次上门时的介绍；保留 \n 分页／分段
-betterfeel_ad_followup_hello,"Thank you for choosing BetterFeel. We’ve seen that you sold every braindance from your first shipment. Congratulations!\n\nIf you’d like to earn more, try our advertising insertion chips.\n\nInsert the ads into your braindances and we’ll pay you a generous commission.\n\nOne more thing: inserting ads into braindances is your decision alone and has nothing to do with BetterFeel Braindance Ltd."
+betterfeel_ad_followup_hello,"Thank you for choosing BetterFeel. We’ve seen that you sold every braindance you purchased from us in one shipment. Congratulations!\n\nIf you’d like to earn more, try our advertising insertion chips.\n\nInsert the ads into your braindances and we’ll pay you a generous commission.\n\nOne more thing: inserting ads into braindances is your decision alone and has nothing to do with BetterFeel Braindance Ltd."
 # 电话预约的广告芯片送货代表进店问候
 betterfeel_ad_followup_phone_hello,Here are the ad insertion chips we spoke about on the phone.
 # 首次推销广告芯片时的组合折扣说明；保留 \n 分页／分段

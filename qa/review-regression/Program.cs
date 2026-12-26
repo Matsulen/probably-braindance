@@ -1526,6 +1526,58 @@ Check(ReferenceEquals(clientList[dealerId],originalMerchant) && nativeEntries.Se
     Check(Get(given)=="4" && Cash()==credits && Bag(inventory).Count==0,"real load and retry callbacks respect a redeemed book after removal");
 }
 
+// Exercise the shipped purchase/sale Harmony callbacks for a later cohort, not just codec methods.
+{
+    const string batchTracker="BetterFeelBatchTracking", batchKey="betterfeel_first_batch_v1";
+    var prior=Get(batchKey); var cash=Cash();
+    var oldClient=N("PlayerStore").GetField("currentClientInstance",flags)!.GetValue(store);
+    var oldDay=(int)N("StoreStation").GetField("dayCounter",flags)!.GetValue(station)!;
+    var batchType=M("BetterFeelFirstBatch");
+    object Ledger(){object?[] a={null};if(!(bool)Static(batchTracker,"TryRead",a))throw new Exception("ledger read failed");return a[0]!;}
+    bool Unsold(Guid id)=>(bool)Apply(batchType,"HasUnsoldTape",Ledger(),id)!;
+    try
+    {
+        Enable(batchTracker); Put(batchKey,""); Set(store,"currentClientInstance",visit);
+        Guid older=Guid.Empty, newerA=Guid.Empty, newerB=Guid.Empty;
+        object? laterA=null,laterB=null;
+        for(int i=0;i<7;i++)
+        {
+            int day=10+i; Set(station,"dayCounter",day);
+            var supplier=Un(N("StoreClient")); Set(visit,"storeClient",supplier);
+            Static(batchTracker,"BeginSupplierVisit",supplier,store);
+            var stock=new List<(object Item,Guid Id)>();
+            for(int j=0;j<(i==6?2:1);j++)
+            {
+                var id=Guid.NewGuid();
+                // Create distinct physical originals through the existing native tape fixture.
+                var tape=Apply(M("PrimaryDefinition"),"CreateLegalFinished",Static("ConfirmedThemeCatalog","Find","vacation"),id,Guid.NewGuid(),2,150,null,false)!;
+                var disc=InCase(tape,150,false);
+                Static(batchTracker,"MarkStock",supplier,disc,id);
+                object?[] buy={store,disc,null};Static(batchTracker+"+NativeCashBuy","Prefix",buy);
+                Check(buy[2]!=null,"supplier purchase hook tracks paid cohort "+(i+1));
+                Static(batchTracker+"+CaptureNativeQuote","Prefix",store,disc,135);
+                Set(store,"playerCash",Cash()-135);Tag(disc,"IS_OWNED_TAG",true);
+                Static(batchTracker+"+NativeCashBuy","Postfix",store,buy[2]);Static(batchTracker+"+NativeCashBuy","Finalizer",buy[2]);
+                Check(Unsold(id),"purchase hook records paid original");stock.Add((disc,id));
+            }
+            // Delegate is the precise callback registered by BeginSupplierVisit.
+            var dismiss=N("StoreClient").GetField("OnDismiss",flags)!.GetValue(supplier) as Delegate;
+            if(dismiss==null)throw new Exception("supplier dismissal callback missing");dismiss.DynamicInvoke();
+            if(i==0)older=stock[0].Id;
+            if(i==6){(laterA,newerA)=stock[0];(laterB,newerB)=stock[1];}
+        }
+        Check(Unsold(older)&&Unsold(newerA)&&Unsold(newerB),"all independent supplier visits survive persistent ledger reads");
+        Set(station,"dayCounter",20);Set(visit,"storeClient",seller);
+        void Sell(object disc,int paid){object?[] sale={store,disc,null};Static(batchTracker+"+NativeCashSell","Prefix",sale);
+            Check(sale[2]!=null,"later paid original recognized in native sale prefix");
+            Static(batchTracker+"+CountThePaidSale","Postfix",disc,seller,paid);Static(batchTracker+"+NativeCashSell","Finalizer",sale[2]);}
+        Sell(laterA!,0);Check(Unsold(newerA),"zero payment does not mark later cohort sold");
+        Sell(laterA!,150);Check(!Unsold(newerA)&&Unsold(newerB)&&(int)Read(Ledger(),"IntroDue")==0,"one sale from later two-disc cohort is insufficient");
+        Sell(laterB!,150);Check((int)Read(Ledger(),"IntroDue")==21 && !(bool)Apply(batchType,"MayQueueIntro",Ledger(),20)! && (bool)Apply(batchType,"MayQueueIntro",Ledger(),21)!,"native sale callbacks unlock following day despite unsold earlier cohorts");
+    }
+    finally{Put(batchKey,prior);Set(store,"playerCash",cash);Set(station,"dayCounter",oldDay);Set(store,"currentClientInstance",oldClient);Set(visit,"storeClient",seller);}
+}
+
 // The two cash-only channels use the same physical ID. No sale is inferred from
 // an item disappearing, a zero-price transfer, or a later withdrawal of machine cash.
 {

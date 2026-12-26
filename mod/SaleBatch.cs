@@ -69,8 +69,7 @@ namespace BraindanceExpansion
                 var tape = ExpansionMod.ReadTape(__0);
                 if (tape?.Role != TapeRole.Finished) return;
                 if (!RentalRules.CanStartLease(tape.Content.IsRental, tape.Content.RentalThirdParty) &&
-                    !(BetterFeelBatchTracking.TryRead(out var first) && Array.IndexOf(first.Tapes, tape.Instance) >= 0 &&
-                      Array.IndexOf(first.Sold, tape.Instance) < 0)) return;
+                    !(BetterFeelBatchTracking.TryRead(out var first) && first.HasUnsoldTape(tape.Instance))) return;
                 __result = false;
                 batch.retained = true;
             }

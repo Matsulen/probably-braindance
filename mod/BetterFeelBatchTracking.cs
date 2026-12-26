@@ -106,10 +106,10 @@ namespace BraindanceExpansion
         {
             ResetVolatile();
             // Visits and their stock tables are not serialized by the game. If a save
-            // was written after the first paid purchase but before dismissal, freeze the
+            // was written after a paid purchase but before dismissal, freeze the
             // known paid tape set, never add goods from the next supplier instance.
             if (!PlayerStore.HasInstance || !TryRead(out var state)) return;
-            Change(state, state.CloseSupplyVisit(state.Visit));
+            Change(state, state.CloseAllSupplyVisits());
         }
 
         internal static bool TryRead(out BetterFeelFirstBatch state)
@@ -145,7 +145,7 @@ namespace BraindanceExpansion
         internal static void BeginSupplierVisit(StoreClient client, PlayerStore store)
         {
             if (!enabled || Day <= 0 || !ReferenceEquals(store.currentClientInstance?.GetClientBlueprint(), client) ||
-                !TryRead(out var started) || started.Sealed || visits.TryGetValue(client, out _)) return;
+                !TryRead(out var started) || started.TrackingComplete || visits.TryGetValue(client, out _)) return;
             var visit = new SupplyVisit(store, Day);
             visits.Add(client, visit);
             client.OnDismiss += () =>
@@ -199,7 +199,7 @@ namespace BraindanceExpansion
             {
                 __state = null;
                 if (!enabled || __0 == null || !IsOwnTape(__0) || GeneralHelper.IsItemOwned(__0) ||
-                    !TryRead(out var saved) || saved.Sealed) return;
+                    !TryRead(out var saved) || saved.TrackingComplete) return;
                 var actual = __instance.currentClientInstance?.GetClientBlueprint();
                 if (actual == null || !visits.TryGetValue(actual, out var visit) || !ReferenceEquals(visit.Store, __instance) ||
                     visit.Run != __instance.runID || visit.Day != Day || !visit.Offered.TryGetValue(__0, out var physical) ||
@@ -259,7 +259,7 @@ namespace BraindanceExpansion
                 var buyer = __instance.currentClientInstance?.GetClientBlueprint();
                 var tape = ExpansionMod.ReadTape(__0);
                 if (buyer == null || tape == null || !TryRead(out var state) ||
-                    Array.IndexOf(state.Tapes, tape.Instance) < 0 || Array.IndexOf(state.Sold, tape.Instance) >= 0) return;
+                    !state.HasUnsoldTape(tape.Instance)) return;
                 outgoing = __state = new Outgoing(outgoing, __0, tape.Instance, __instance, buyer, Day);
             }
 

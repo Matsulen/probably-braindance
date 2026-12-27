@@ -2,6 +2,21 @@ using BraindanceExpansion;
 
 internal static class BetterFeelCheckoutChecks
 {
+    // These fixtures pay the listed price. The live merchant checks the game's
+    // actual negotiated amount and receipts before using this same transition.
+    internal static BetterFeelFirstBatch PayListPrice(this BetterFeelFirstBatch state,
+        BetterFeelChips choice, bool introductory, int day, int amount) =>
+        state.PayListPrice(choice, introductory, day, state.PhoneDue, BetterFeelChips.None, amount);
+
+    private static BetterFeelFirstBatch PayListPrice(this BetterFeelFirstBatch state,
+        BetterFeelChips choice, bool introductory, int day, int originalPhoneDue,
+        BetterFeelChips alreadyPaid, int amount)
+    {
+        int expected = BetterFeelCheckout.ExpectedPrice(state, choice, introductory, day, originalPhoneDue, alreadyPaid);
+        if (expected <= 0 || expected != amount) return state;
+        return state.RecordVerifiedNativeChipSale(choice, introductory, day, originalPhoneDue, alreadyPaid);
+    }
+
     internal static void Run(Action<bool,string> check)
     {
         const int introDay = 8;
@@ -28,29 +43,29 @@ internal static class BetterFeelCheckoutChecks
               !BetterFeelCheckout.ExactPayment(400, 400, 360) &&
               !BetterFeelCheckout.ExactPayment(0, 0, 0),
             "only exact actual cash debits qualify for native receipt tracking");
-        var bulk = intro.RecordNativeChipSale(BetterFeelChips.Both, true, introDay, 0, BetterFeelChips.None, 360);
+        var bulk = intro.PayListPrice(BetterFeelChips.Both, true, introDay, 0, BetterFeelChips.None, 360);
         check(bulk.Chips == BetterFeelChips.Both && bulk.IntroEnded && !bulk.MayBookPhone &&
-              ReferenceEquals(bulk, bulk.RecordNativeChipSale(BetterFeelChips.Both, true, introDay, 0, BetterFeelChips.None, 360)) &&
-              ReferenceEquals(intro, intro.RecordNativeChipSale(BetterFeelChips.Both, true, introDay, 0, BetterFeelChips.None, 400)),
+              ReferenceEquals(bulk, bulk.PayListPrice(BetterFeelChips.Both, true, introDay, 0, BetterFeelChips.None, 360)) &&
+              ReferenceEquals(intro, intro.PayListPrice(BetterFeelChips.Both, true, introDay, 0, BetterFeelChips.None, 400)),
             "exact wholesale persists both purchases once and wrong payment cannot close the bookmark");
-        var one = intro.RecordNativeChipSale(BetterFeelChips.Explicit, true, introDay, 0, BetterFeelChips.None, 100);
+        var one = intro.PayListPrice(BetterFeelChips.Explicit, true, introDay, 0, BetterFeelChips.None, 100);
         check(one.Chips == BetterFeelChips.Explicit && one.MayBookPhone &&
-              ReferenceEquals(intro, intro.RecordNativeChipSale(BetterFeelChips.Explicit, true, introDay, 0, BetterFeelChips.None, 90)) &&
-              ReferenceEquals(one, one.RecordNativeChipSale(BetterFeelChips.Hidden, true, introDay + 1, 0, BetterFeelChips.Explicit, 300)),
+              ReferenceEquals(intro, intro.PayListPrice(BetterFeelChips.Explicit, true, introDay, 0, BetterFeelChips.None, 90)) &&
+              ReferenceEquals(one, one.PayListPrice(BetterFeelChips.Hidden, true, introDay + 1, 0, BetterFeelChips.Explicit, 300)),
             "one native purchase closes the discount and leaves the other chip for a future appointment unless still at desk");
-        var secondAtDesk = one.RecordNativeChipSale(BetterFeelChips.Hidden, true, introDay, 0, BetterFeelChips.Explicit, 300);
+        var secondAtDesk = one.PayListPrice(BetterFeelChips.Hidden, true, introDay, 0, BetterFeelChips.Explicit, 300);
         check(secondAtDesk.Chips == BetterFeelChips.Both && !secondAtDesk.MayBookPhone,
             "taking a second item through separate native checkout on the same live visit pays its regular price");
         int phoneDay = introDay + 1;
         var phone = intro.EndIntro(introDay).BookPhone(introDay);
-        var phoneSingle = phone.RecordNativeChipSale(BetterFeelChips.Hidden, false, phoneDay, phoneDay, BetterFeelChips.None, 300);
-        var phoneBoth = phoneSingle.RecordNativeChipSale(BetterFeelChips.Explicit, false, phoneDay, phoneDay, BetterFeelChips.Hidden, 100);
+        var phoneSingle = phone.PayListPrice(BetterFeelChips.Hidden, false, phoneDay, phoneDay, BetterFeelChips.None, 300);
+        var phoneBoth = phoneSingle.PayListPrice(BetterFeelChips.Explicit, false, phoneDay, phoneDay, BetterFeelChips.Hidden, 100);
         check(phoneSingle.PhoneDue == 0 && phoneSingle.Missing == BetterFeelChips.Explicit &&
               phoneBoth.Chips == BetterFeelChips.Both && !phoneBoth.MayBookPhone &&
-              ReferenceEquals(phoneSingle, phoneSingle.RecordNativeChipSale(BetterFeelChips.Explicit, false, phoneDay, 0, BetterFeelChips.Hidden, 100)),
+              ReferenceEquals(phoneSingle, phoneSingle.PayListPrice(BetterFeelChips.Explicit, false, phoneDay, 0, BetterFeelChips.Hidden, 100)),
             "phone deliveries keep regular prices, can place both real goods, and cannot continue without exact live appointment");
         var bookedRemainder = one.BookPhone(introDay);
-        var paidRemainder = bookedRemainder.RecordNativeChipSale(BetterFeelChips.Hidden, false, phoneDay, phoneDay,
+        var paidRemainder = bookedRemainder.PayListPrice(BetterFeelChips.Hidden, false, phoneDay, phoneDay,
             BetterFeelChips.None, 300);
         check(paidRemainder.Chips == BetterFeelChips.Both &&
               BetterFeelFirstBatch.TryDecode(paidRemainder.Encode(), out var persisted) && persisted.Chips == BetterFeelChips.Both,
@@ -82,9 +97,9 @@ internal static class BetterFeelCheckoutChecks
             check(BetterFeelCheckout.NativeLinePrice(BetterFeelChips.Explicit, true) == 99 &&
                   BetterFeelCheckout.NativeLinePrice(BetterFeelChips.Hidden, true) == 279 &&
                   BetterFeelCheckout.IntroPairPrice == 377 &&
-                  intro.RecordNativeChipSale(BetterFeelChips.Both, true, introDay, 0, BetterFeelChips.None, 377).Chips ==
+                  intro.PayListPrice(BetterFeelChips.Both, true, introDay, 0, BetterFeelChips.None, 377).Chips ==
                       BetterFeelChips.Both &&
-                  ReferenceEquals(intro, intro.RecordNativeChipSale(BetterFeelChips.Both, true, introDay, 0, BetterFeelChips.None, 378)),
+                  ReferenceEquals(intro, intro.PayListPrice(BetterFeelChips.Both, true, introDay, 0, BetterFeelChips.None, 378)),
                 "cash debit uses the discounted basket even when the two native notifications sum to one credit more");
             Balance.Load("items.chip_explicit_ad_price=1000000\nitems.chip_hidden_ad_price=1000000\nbetterfeel.first_pair_discount=95");
             check(BetterFeelCheckout.IntroPairPrice == 100000 &&

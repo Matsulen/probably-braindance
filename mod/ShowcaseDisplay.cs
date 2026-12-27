@@ -14,6 +14,8 @@ namespace BraindanceExpansion
         private static ModLog? log;
         private static bool warned;
 
+        internal static bool IsBillboardAdapter(MethodInfo method) => method.DeclaringType?.Namespace == BillboardId;
+
         internal static void Reset(ModLog? logger = null)
         {
             ShowcaseCacheGuard.Reset();

@@ -97,6 +97,7 @@ internal static class RoughCutChecks
             Tape.Edit(finished, EditKind.Denoise, Guid.NewGuid())?.Content.HasNoise == false &&
             Tape.Edit(raw, EditKind.Denoise, Guid.NewGuid()) == null,
             "a noisy master must be rough-cut before it can be copied or denoised");
+        var randomPool = EditorCommerceRules.Machines.Concat(EditorCommerceRules.NormalChips).ToArray();
         check(EditorServiceRules.StarterChipId(false) == "braindance_edit_chip_test" &&
             EditorServiceRules.StarterChipId(true) == EditorCommerceRules.RoughCutChipId &&
             EditorServiceRules.PendingGifts(true, 3, EditorPlan.LegacyCutter) == StarterGift.Handbook &&
@@ -106,12 +107,12 @@ internal static class RoughCutChecks
             EditorCommerceRules.RegisteredChips.Contains(EditorCommerceRules.AutoRoughCut) &&
             EditorCommerceRules.AutoRoughCut.Price == 500 &&
             EditorCommerceRules.IsRoughCutChip(EditorCommerceRules.AutoRoughCut.Id) &&
-            !EditorCommerceRules.JacksonProducts.Contains(EditorCommerceRules.AutoRoughCut) &&
+            !randomPool.Contains(EditorCommerceRules.AutoRoughCut) &&
             !EditorCommerceRules.RetiredStock(_ => 0).Contains(EditorCommerceRules.AutoRoughCut) &&
             EditorCommerceRules.RegisteredChips.Contains(EditorCommerceRules.BiancaReward) &&
-            !EditorCommerceRules.JacksonProducts.Contains(EditorCommerceRules.BiancaReward) &&
+            !randomPool.Contains(EditorCommerceRules.BiancaReward) &&
             !EditorCommerceRules.RetiredStock(_ => 0).Contains(EditorCommerceRules.BiancaReward) &&
-            !EditorCommerceRules.JacksonProducts.Contains(EditorCommerceRules.RoughCutStarter) &&
+            !randomPool.Contains(EditorCommerceRules.RoughCutStarter) &&
             !EditorCommerceRules.RetiredStock(_ => 0).Contains(EditorCommerceRules.RoughCutStarter),
             "the starter chip keeps the existing entitlement bit and stays outside the randomized retail pools");
         check(SpriteKeys.RoughCutChipSprite == "edit-chip-e-rough-cut" &&

@@ -41,7 +41,6 @@ namespace BraindanceExpansion
             NativeSaveCompatibility.Log = log;
             BraindanceStorageLoad.CheckLayout(log);
             ModHook.OnGameLoadedEarly += NativeSaveCompatibility.RestoreAfterLoad;
-            NativeCategory.Subscribe(log);
             BraindanceSpecialization.Enable(log);
             BraindanceMachineView.Enable();
             BraindanceMachineManual.Enable(log);
@@ -215,7 +214,6 @@ namespace BraindanceExpansion
             ShellPrinter.CloseChoice();
             ModHook.OnGameLoadedEarly -= NativeSaveCompatibility.RestoreAfterLoad;
             BraindanceMarketNews.Disable();
-            NativeCategory.Unsubscribe();
         }
 
         private static void Register(ModItemDirectory dir)
@@ -297,7 +295,7 @@ namespace BraindanceExpansion
                 return string.Format(localize("edit_chip_replace_desc"), effect, Label("content_" + replaced));
             string normal = string.Format(localize("edit_chip_desc"), effect);
             var repairs = FaultCatalog.RepairedBy(chip.Edit);
-            if (repairs.Length == 0) return normal;
+            if (repairs.Count == 0) return normal;
             var labels = string.Join(localize("tape_list_sep"), repairs.Select(id => Label("content_" + id)));
             return normal + "\n" + string.Format(localize("edit_chip_repair_desc"), labels);
         }

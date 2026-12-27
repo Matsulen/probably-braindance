@@ -79,12 +79,30 @@ namespace BraindanceExpansion
 
         // Let the native caller select the available slots from this ordered list.
         // Update only our category; existing rows retain their order, including ties.
-        internal static void MergeCategoryScore(List<KeyValuePair<string, int>> rows, string category, int score)
+        internal static List<KeyValuePair<string, int>> MergeCategoryScore(
+            List<KeyValuePair<string, int>> rows, string category, int score)
         {
-            rows.RemoveAll(row => row.Key == category);
-            if (score <= 0) return;
-            int index = rows.FindIndex(row => row.Value < score);
-            rows.Insert(index < 0 ? rows.Count : index, new KeyValuePair<string, int>(category, score));
+            // A price provider may return a shared list. Never remove or insert in it.
+            if (score <= 0)
+            {
+                int i = 0;
+                while (i < rows.Count && rows[i].Key != category) i++;
+                if (i == rows.Count) return rows;
+            }
+            var result = new List<KeyValuePair<string, int>>(rows.Count + 1);
+            bool pending = score > 0;
+            foreach (var row in rows)
+            {
+                if (row.Key == category) continue;
+                if (pending && row.Value < score)
+                {
+                    result.Add(new KeyValuePair<string, int>(category, score));
+                    pending = false;
+                }
+                result.Add(row);
+            }
+            if (pending) result.Add(new KeyValuePair<string, int>(category, score));
+            return result;
         }
     }
 }

@@ -116,7 +116,8 @@ internal static class ReviewChecks
             "native tooltip routes precisely its description line to the colored chip renderer");
 
         (string Text, int? Color)[] ChipSlices(string text, string? sourceLabel, int sourceValue, int effectValue) =>
-            ((IEnumerable)Call(chipTooltip,"Slices",text,sourceLabel,sourceValue,effectValue)!)
+            ((IEnumerable)Call(chipTooltip,"Slices",text,
+                sourceLabel == null ? Array.Empty<(string,int)>() : new[]{(sourceLabel,sourceValue)},effectValue)!)
             .Cast<ValueTuple<string,int?>>().Select(s=>(s.Item1,s.Item2)).ToArray();
         var longTooltip = ChipSlices("将超梦的[真实疼痛]替换为[痛觉削弱]。无法对没有[真实疼痛]的超梦使用。","真实疼痛",225,200);
         check(longTooltip.Where(x=>x.Color.HasValue).Select(x=>(x.Text,x.Color!.Value))
@@ -130,6 +131,10 @@ internal static class ReviewChecks
             ChipSlices("[Rental Only]",null,0,0).Single().Color==0x9BAFC1 &&
             ChipSlices("Unmatched [",null,0,100).Single().Color==null,
             "negative/positive and neutral effects use the prior palette and malformed brackets remain plain");
+        var repairSlices = ((IEnumerable)Call(chipTooltip,"Slices","[修复] [失真] [撕裂] [失真]",
+            new[]{("失真",-100),("撕裂",-75)},150)!).Cast<ValueTuple<string,int?>>();
+        check(repairSlices.Where(x=>x.Item2.HasValue).Select(x=>x.Item2).SequenceEqual(
+            new int?[]{0x8FCC9A,0xE7A087,0xE7A087,0xE7A087}), "multiple repaired faults use their own colors on repeated labels");
         var serviceCalls=Instructions(N("StoreClientManager").GetMethod("HandleServiceClient",F)!)
             .Cast<object>().Select(i=>Read(i,"operand")).OfType<MethodInfo>().ToArray();
         foreach(var (patch,referralFactory) in new[]{("ReferredThief","CreateCriminalBuyerThief"),("ReferredMercenary","CreateCriminelMerc")})
@@ -464,6 +469,10 @@ internal static class ReviewChecks
             var rows=File.ReadAllLines(Path.Combine(root,"Localization",language+".csv"));
             string Local(string key)=>(string)Call(loader,"ParseCsvValue",rows.Single(s=>
                 s.StartsWith(key+",",StringComparison.Ordinal))[(key.Length+1)..])!;
+            check(new[]{"shell_styles","shell_favorites","shell_favorite_empty","shell_favorite_undo"}
+                .All(key=>!string.IsNullOrWhiteSpace(Local(key))) &&
+                string.Format(Local("shell_favorite_count"),19).Contains("19"),
+                language+" printer favorites controls, empty state, undo and formatted count");
             var chips=catalog.Select(c=>{
                 string Get(string prop)=>c.GetType().GetProperty(prop,F)!.GetValue(c)!.ToString()!;
                 return new {label=Get("Label"),name=Local(Get("Label")),edit=Get("Edit"),description=(string)Call(M("ExpansionMod"),

@@ -40,35 +40,43 @@ namespace BraindanceExpansion
             RenderHandler.ColorPalette background, RenderHandler.ColorPalette underlineColor,
             RenderHandler.ColorPalette strikeColor, GameItem item)
         {
-            if (!EditorCommerceRules.TryGetChip(item.identifier, out var chip) || text.IndexOf('[') < 0)
+            if (item == null || !EditorCommerceRules.TryGetChip(item.identifier, out var chip) ||
+                string.IsNullOrEmpty(text) || text.IndexOf('[') < 0)
                 return builder.AddLine(text, skipEmpty, color, bold, italic, underline, strike, background, underlineColor, strikeColor);
 
-            var source = ExpandedTraits.RequiredExtra(chip.Edit);
-            if (chip.Edit == EditKind.Denoise) source = RecordingContent.Noise;
-            var sourceLabel = source == null ? null : ExpansionMod.L("content_" + source);
+            var labels = TraitLabels(chip.Edit);
             int delta = chip.Edit == EditKind.ExplicitAdvertising ? TapeMarketRules.ExplicitAdPercent - 100 :
                 TapeMarketRules.EditValue(chip.Edit);
-            var repaired = new Dictionary<string, int>(StringComparer.Ordinal);
-            foreach (var id in FaultCatalog.RepairedBy(chip.Edit))
-                repaired[ExpansionMod.L("content_" + id)] = TapeMarketRules.TraitValue(id);
             foreach (var line in text.Split('\n'))
             {
-                foreach (var slice in Slices(line, sourceLabel, source == null ? 0 : TapeMarketRules.TraitValue(source), delta))
-                {
-                    int? selected = slice.Color;
-                    if (slice.Text.Length > 2 && slice.Text[0] == '[' && slice.Text[slice.Text.Length - 1] == ']' &&
-                        repaired.TryGetValue(slice.Text.Substring(1, slice.Text.Length - 2), out int faultValue))
-                        selected = ReaderReport.TraitColor(faultValue);
-                    builder.Add(slice.Text, selected.HasValue ? (RenderHandler.ColorPalette)selected.Value : color,
+                foreach (var slice in Slices(line, labels, delta))
+                    builder.Add(slice.Text, slice.Color.HasValue ? (RenderHandler.ColorPalette)slice.Color.Value : color,
                         "", bold, italic, underline, strike, background, underlineColor, strikeColor);
-                }
                 builder.NextLine();
             }
             return builder;
         }
 
-        internal static IEnumerable<(string Text, int? Color)> Slices(string text, string? sourceLabel,
-            int sourceValue, int effectValue)
+        // A chip usually names zero to two other traits. Resolve them once per tooltip,
+        // including noise for the denoise chip, in the currently selected language.
+        private static (string Label, int Value)[] TraitLabels(EditKind edit)
+        {
+            var source = ExpandedTraits.RequiredExtra(edit);
+            var repairs = FaultCatalog.RepairedBy(edit);
+            int count = repairs.Count + (source == null ? 0 : 1);
+            if (count == 0) return Array.Empty<(string, int)>();
+            var labels = new (string, int)[count];
+            int at = 0;
+            if (source != null) labels[at++] = Resolve(source);
+            for (int i = 0; i < repairs.Count; i++) labels[at++] = Resolve(repairs[i]);
+            return labels;
+
+            static (string, int) Resolve(string id) =>
+                (ExpansionMod.L("content_" + id), TapeMarketRules.TraitValue(id));
+        }
+
+        internal static IEnumerable<(string Text, int? Color)> Slices(string text,
+            (string Label, int Value)[] labels, int effectValue)
         {
             for (int start = 0; start < text.Length;)
             {
@@ -77,9 +85,12 @@ namespace BraindanceExpansion
                 int close = text.IndexOf(']', open + 1);
                 if (close < 0) { yield return (text.Substring(start), null); yield break; }
                 if (open != start) yield return (text.Substring(start, open - start), null);
-                string label = text.Substring(open + 1, close - open - 1);
-                yield return (text.Substring(open, close - open + 1),
-                    ReaderReport.TraitColor(label == sourceLabel ? sourceValue : effectValue));
+                int value = effectValue;
+                int length = close - open - 1;
+                foreach (var trait in labels)
+                    if (trait.Label.Length == length && string.CompareOrdinal(text, open + 1, trait.Label, 0, length) == 0)
+                        value = trait.Value;
+                yield return (text.Substring(open, length + 2), ReaderReport.TraitColor(value));
                 start = close + 1;
             }
         }

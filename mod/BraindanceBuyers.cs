@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
 using HarmonyLib;
@@ -89,7 +90,7 @@ namespace BraindanceExpansion
         private static bool IsTape(GameItem item) => item != null &&
             (item.identifier == ExpansionMod.MasterId || item.identifier == ExpansionMod.CarrierId);
 
-        private static bool IsPlayer(GameItem item) => item != null && PlayerCatalog.All.Any(p => p.Id == item.identifier);
+        private static bool IsPlayer(GameItem item) => SupplyBalance.IsPlayerId(item?.identifier);
 
         private static bool Register(string id, Func<StoreClient> owner)
         {
@@ -106,103 +107,106 @@ namespace BraindanceExpansion
             if (d != null && d.TryGetValue(id, out var saved) && ReferenceEquals(saved, owner)) d.Remove(id);
         }
 
-        [ThreadStatic] private static RankingCall? ranking;
-
-        private sealed class RankingCall
-        {
-            internal readonly RankingCall? Parent = ranking;
-            internal bool Ranked;
-            internal readonly List<GameItem>? Live;
-
-            internal RankingCall()
-            {
-                var showcase = EmporiumEntry.Instance?.showcaseElement;
-                if (showcase != null) Live = ShowcaseDisplay.WithBillboards(showcase);
-            }
-        }
-
-        // Scope the native price query to this caller. Both the clientele panel
-        // and opening-day selection call it. Restore the outer scope on errors.
-        [HarmonyPatch(typeof(ShowcaseHelper), "GetDisplayCaseType")]
-        private static class ShowcaseRankingScope
-        {
-            // A bool prefix runs only if earlier prefixes allow the original.
-            // A void prefix with only __state may run even after a veto.
-            [HarmonyPriority(Priority.Last)]
-            private static bool Prefix(out RankingCall? __state)
-            {
-                __state = enabled ? new RankingCall() : null;
-                if (__state != null) ranking = __state;
-                return true;
-            }
-
-            private static void Postfix(RankingCall? __state, List<string> __result)
-            {
-                // A cached empty list makes vanilla skip GetTypesByValue entirely.
-                // Re-enter the same scoped ranking once, only for a live BD display.
-                if (__state == null || __state.Ranked || __result == null ||
-                    __result.Count != 0 || !enabled) return;
-                var live = __state.Live;
-                if (live == null || !live.Exists(IsMedia)) return;
-                var store = PlayerStore.Instance;
-                var rows = RankDisplay(store, live, TypeHelper.MAJOR_TYPES_LIST);
-                int count = Math.Min(store.GetShowcaseTypeVisitorCount(), rows.Count);
-                for (int i = 0; i < count; i++)
-                    if (rows[i].Value > 0) __result.Add(rows[i].Key);
-            }
-
-            private static Exception? Finalizer(Exception? __exception, RankingCall? __state)
-            {
-                if (__state != null) ranking = __state.Parent;
-                return __exception;
-            }
-        }
-
-        private static bool IsMedia(GameItem item) => IsTape(item) || IsPlayer(item);
-
-        // Hook this one call site, not every PlayerStore query. Other mods may copy,
-        // extend, reorder or filter the category list, or run their own price query
-        // during the forecast. None of those queries identify the showcase.
+        // Both the forecast and the opening queue use this method. Keep every original
+        // call intact: other extensions may wrap the stock reads or the price query.
         [HarmonyPatch(typeof(ShowcaseHelper), nameof(ShowcaseHelper.GetDisplayCaseType))]
         private static class AddBraindanceToNativeRanking
         {
-            [HarmonyPriority(Priority.First)]
-            private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+            private struct Display
             {
-                var query = AccessTools.Method(typeof(PlayerStore), nameof(PlayerStore.GetTypesByValue),
+                internal List<GameItem>? Live;
+                internal bool Resolved;
+            }
+
+            // The game reads once for the empty check and again for ranking. A local
+            // belongs to this invocation, including nested calls and exceptional exits.
+            private static List<GameItem> Observe(List<GameItem> items, ref Display display)
+            {
+                if (!enabled) return items;
+                if (!display.Resolved && EmporiumEntry.Instance?.showcaseElement is GameInventory showcase)
+                {
+                    display.Live = ShowcaseDisplay.WithBillboards(showcase);
+                    display.Resolved = true;
+                }
+                var live = display.Live;
+                if (live != null && !SameItems(live, items) && (live.Exists(IsMedia) || items.Exists(IsMedia)))
+                    items = live;
+                return items;
+            }
+
+            private static bool SameItems(List<GameItem> live, List<GameItem> items)
+            {
+                if (live.Count != items.Count) return false;
+                for (int i = 0; i < items.Count; i++)
+                    if (!ReferenceEquals(live[i], items[i])) return false;
+                return true;
+            }
+
+            private static List<KeyValuePair<string, int>> IncludeMedia(
+                List<KeyValuePair<string, int>> rows, List<GameItem> items)
+            {
+                if (!enabled || items == null || rows == null) return rows!;
+                int score = DisplayTotal(items, item => item.GetNegociatedValue());
+                return ShowcaseRanking.MergeCategoryScore(rows, NativeCategory.Type, score);
+            }
+
+            // Accept the native instance method or a static adapter taking the same
+            // receiver and arguments. Never identify a display by its category count.
+            private static bool Matches(MethodInfo method, MethodInfo original)
+            {
+                if (original == null) return false;
+                if (method == original) return true;
+                if (!method.IsStatic || method.ReturnType != original.ReturnType) return false;
+                var args = method.GetParameters();
+                var expected = original.GetParameters();
+                if (args.Length != expected.Length + 1 || args[0].ParameterType != original.DeclaringType) return false;
+                for (int i = 0; i < expected.Length; i++)
+                    if (args[i + 1].ParameterType != expected[i].ParameterType) return false;
+                return true;
+            }
+
+            // See stock filters already inserted by other transpilers, without taking
+            // ownership of either the query or the returned list.
+            [HarmonyPriority(Priority.Last)]
+            private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions, ILGenerator generator)
+            {
+                var read = AccessTools.PropertyGetter(typeof(GameInventory), nameof(GameInventory.childItems));
+                var rank = AccessTools.Method(typeof(PlayerStore), nameof(PlayerStore.GetTypesByValue),
                     new[] { typeof(List<GameItem>), typeof(List<string>) });
-                var wrapper = AccessTools.Method(typeof(BraindanceBuyers), nameof(RankDisplay));
+                var observe = AccessTools.Method(typeof(AddBraindanceToNativeRanking), nameof(Observe));
+                var include = AccessTools.Method(typeof(AddBraindanceToNativeRanking), nameof(IncludeMedia));
+                var display = generator.DeclareLocal(typeof(Display));
+                var stock = generator.DeclareLocal(typeof(List<GameItem>));
+                var categories = generator.DeclareLocal(typeof(List<string>));
                 foreach (var code in instructions)
                 {
-                    if (query != null && (code.opcode == OpCodes.Callvirt || code.opcode == OpCodes.Call) &&
-                        query.Equals(code.operand))
+                    var method = code.opcode == OpCodes.Call || code.opcode == OpCodes.Callvirt
+                        ? code.operand as MethodInfo : null;
+                    if (method != null && Matches(method, rank))
                     {
-                        code.opcode = OpCodes.Call;
-                        code.operand = wrapper;
+                        // Stack: store, stock, category list. Save the actual stock after
+                        // upstream filtering, then restore the exact original arguments.
+                        yield return new CodeInstruction(OpCodes.Stloc, categories);
+                        yield return new CodeInstruction(OpCodes.Dup);
+                        yield return new CodeInstruction(OpCodes.Stloc, stock);
+                        yield return new CodeInstruction(OpCodes.Ldloc, categories);
+                        yield return code;
+                        yield return new CodeInstruction(OpCodes.Ldloc, stock);
+                        yield return new CodeInstruction(OpCodes.Call, include);
+                        continue;
                     }
                     yield return code;
+                    // Repair only the physical read or its billboard replacement. An
+                    // unrelated inventory adapter owns the contents of its own snapshot.
+                    if (method == null || !Matches(method, read) ||
+                        (method != read && !ShowcaseDisplay.IsBillboardAdapter(method))) continue;
+                    yield return new CodeInstruction(OpCodes.Ldloca, display);
+                    yield return new CodeInstruction(OpCodes.Call, observe);
                 }
             }
         }
 
-        private static List<KeyValuePair<string, int>> RankDisplay(PlayerStore store, List<GameItem> items, List<string> types)
-        {
-            var call = ranking;
-            if (!enabled || call == null || call.Ranked) return store.GetTypesByValue(items, types);
-            call.Ranked = true;
-            var live = call.Live;
-            if (live != null && !live.SequenceEqual(items) &&
-                (live.Exists(IsMedia) || items.Exists(IsMedia))) items = live;
-
-            // Keep the native query and its patches. Never write back to a foreign
-            // mod's cached rows or change the global category list.
-            var rows = store.GetTypesByValue(items, types);
-            int score = ScoreForForecast(Qualifying(items), item => item.GetNegociatedValue());
-            if (score <= 0 && !rows.Exists(row => row.Key == NativeCategory.Type)) return rows;
-            var merged = new List<KeyValuePair<string, int>>(rows);
-            ShowcaseRanking.MergeCategoryScore(merged, NativeCategory.Type, score);
-            return merged;
-        }
+        private static bool IsMedia(GameItem item) => IsTape(item) || IsPlayer(item);
 
         [HarmonyPatch(typeof(ShowcaseHelper), nameof(ShowcaseHelper.CreateClientByStockType))]
         private static class BraindanceClientType
@@ -212,7 +216,10 @@ namespace BraindanceExpansion
                 if (!enabled || __0 != NativeCategory.Type) return true;
                 var showcase = EmporiumEntry.Instance?.showcaseElement;
                 if (showcase == null || StoreStation.Instance == null) return false;
-                var visitor = ShowcaseRanking.PickOrdinaryBuyer(DisplayTotal(Qualifying(ShowcaseDisplay.Items(showcase))), StoreStation.GetDayCounter());
+                // Same valuation flags as ShowcaseHelper.GetTypeTotalValue, distinct from the ranking price.
+                int total = DisplayTotal(ShowcaseDisplay.Items(showcase),
+                    item => item.GetCurrentValue(false, true, true, false, 0L));
+                var visitor = ShowcaseRanking.PickOrdinaryBuyer(total, StoreStation.GetDayCounter());
                 if (visitor == OrdinaryId && !Register(OrdinaryId, OrdinaryFactory) ||
                     visitor == HobbyistId && !Register(HobbyistId, HobbyistFactory) ||
                     visitor == UpperId && !Register(UpperId, UpperFactory)) return false;
@@ -221,35 +228,20 @@ namespace BraindanceExpansion
             }
         }
 
-        private static List<GameItem> Qualifying(List<GameItem> items) =>
-            items.Where(item => item != null && GeneralHelper.IsItemOwned(item) &&
-                (IsPlayer(item) || (IsTape(item) && TapeMarketRules.MayBuy(ExpansionMod.ReadTape(item), false,
-                    ContrabandHelper.IsContraband(item))))).ToList();
-
-        private static int ScoreForForecast(List<GameItem> qualifying, Func<GameItem, long> price)
+        // A saved disc can predate its category tag. Both paths qualify the actual item.
+        private static int DisplayTotal(List<GameItem> items, Func<GameItem, long> price)
         {
-            // Match the native ranking price, but don't require the redundant category tag
-            // once the item itself has qualified. Some old or modded items lack the tag.
             long total = 0;
-            foreach (var item in qualifying)
+            foreach (var item in items)
             {
+                bool tape = IsTape(item);
+                if ((!tape && !IsPlayer(item)) || !GeneralHelper.IsItemOwned(item)) continue;
+                if (tape && !TapeMarketRules.MayBuy(ExpansionMod.ReadTape(item), false,
+                    ContrabandHelper.IsContraband(item))) continue;
                 total += Math.Min(int.MaxValue, Math.Max(0L, price(item)));
                 if (total >= int.MaxValue) return int.MaxValue;
             }
             return (int)total;
-        }
-
-        private static int DisplayTotal(List<GameItem> qualifying)
-        {
-            long value = 0;
-            foreach (var item in qualifying)
-            {
-                // Exact flags from ShowcaseHelper.GetTypeTotalValue. Avoid an overflowing price mod
-                // unexpectedly converting an exceptionally valuable display into the lowest tier.
-                value += Math.Max(0L, Math.Min(int.MaxValue, item.GetCurrentValue(false, true, true, false, 0L)));
-                if (value >= int.MaxValue) { value = int.MaxValue; break; }
-            }
-            return (int)value;
         }
 
         private static StoreClient CreateShowcaseGuest(bool upper)

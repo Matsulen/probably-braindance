@@ -74,16 +74,23 @@ Check(sample[rental] == 5 && sample[ads] == 2,"migration is idempotent");
 
 var merge = Get("ShowcaseRanking").GetMethod("MergeCategoryScore", flags)!;
 var ranked = new List<KeyValuePair<string,int>> {new("FOOD",600),new("third-party",550),new("HOUSEHOLD_GOOD",490)};
-void Score(int price) => merge.Invoke(null, new object[]{ranked,"BD",price});
+void Score(int price) => ranked = (List<KeyValuePair<string,int>>)merge.Invoke(null, new object[]{ranked,"BD",price})!;
+var sharedRows = ranked;
 Score(550);
+Check(!ReferenceEquals(sharedRows,ranked) && sharedRows.Count==3 && !sharedRows.Any(x=>x.Key=="BD"),
+    "another provider's cached score list stays intact");
 Check(ranked.Select(x=>x.Key).SequenceEqual(new[]{"FOOD","third-party","BD","HOUSEHOLD_GOOD"}),
     "550 Braindance ranks with native and third-party categories, after a tie");
 Score(610);
 Check(ranked.Select(x=>x.Key).SequenceEqual(new[]{"BD","FOOD","third-party","HOUSEHOLD_GOOD"}),
     "updated score changes rank without adding duplicate rows");
+ranked.Add(new("BD",100));
 Score(0);
 Check(ranked.Select(x=>x.Key).SequenceEqual(new[]{"FOOD","third-party","HOUSEHOLD_GOOD"}),
     "empty or ineligible stock does not advertise a Braindance customer");
+var unchanged = ranked;
+Score(0);
+Check(ReferenceEquals(unchanged,ranked), "no copy for an unrelated display");
 ranked.Clear();
 Score(550);
 Check(ranked.Count == 1 && ranked[0].Key == "BD" && ranked[0].Value == 550,
@@ -100,37 +107,13 @@ int Budget(bool upper, int day, Func<int,int> roll) => (int)budget.Invoke(null,n
 Check(Budget(false,0,_=>0)==600 && Budget(false,0,n=>n-1)==750 &&
       Budget(true,0,_=>0)==1200 && Budget(true,0,n=>n-1)==1500 &&
       Budget(false,16,_=>0)==604 && Budget(true,16,_=>0)==1216, "approved tier budget endpoints and native-style date growth");
-var buyers = Get("BraindanceBuyers");
-var enabled = buyers.GetField("enabled", flags)!;
-var scope = buyers.GetNestedType("ShowcaseRankingScope", BindingFlags.NonPublic)!;
-var rankingCall = buyers.GetField("ranking", flags)!;
-var prefix = scope.GetMethod("Prefix", flags)!;
-var finalizer = scope.GetMethod("Finalizer", flags)!;
-enabled.SetValue(null, true);
-try
-{
-    var state = new object?[] { null };
-    prefix.Invoke(null, state);
-    Check(state[0] != null && ReferenceEquals(rankingCall.GetValue(null), state[0]),
-        "real showcase patch opens a ranking scope without comparing snapshots");
-    var nested = new object?[] { null };
-    prefix.Invoke(null, nested);
-    Check(nested[0] != null && !ReferenceEquals(state[0], nested[0]) &&
-        ReferenceEquals(rankingCall.GetValue(null), nested[0]), "nested rankings have independent state");
-    finalizer.Invoke(null, new object?[] { null, nested[0] });
-    Check(ReferenceEquals(rankingCall.GetValue(null), state[0]), "outer scope restored");
-    var sampleError = new InvalidOperationException("fixture");
-    Check(ReferenceEquals(finalizer.Invoke(null, new object?[] { sampleError, state[0] }), sampleError) &&
-        rankingCall.GetValue(null) == null, "showcase scope closes even when native calls fail");
-    var getter = native.GetType("GameGridInventory", true)!.GetProperty("childItems", flags)!.GetMethod!;
-    var gridType = getter.DeclaringType!;
-    var grid = RuntimeHelpers.GetUninitializedObject(gridType);
-    var backingItems = gridType.GetField("items", flags)!;
-    backingItems.SetValue(grid, Activator.CreateInstance(backingItems.FieldType));
-    Check(!ReferenceEquals(getter.Invoke(grid, null), getter.Invoke(grid, null)),
-        "actual game getter returns fresh item snapshots, not a shared list");
-}
-finally { enabled.SetValue(null, false); }
+var getter = native.GetType("GameGridInventory", true)!.GetProperty("childItems", flags)!.GetMethod!;
+var gridType = getter.DeclaringType!;
+var grid = RuntimeHelpers.GetUninitializedObject(gridType);
+var backingItems = gridType.GetField("items", flags)!;
+backingItems.SetValue(grid, Activator.CreateInstance(backingItems.FieldType));
+Check(!ReferenceEquals(getter.Invoke(grid, null), getter.Invoke(grid, null)),
+    "actual game getter returns fresh item snapshots, not a shared list");
 
 var t = Get("RentalSettlement");
 var batch = Activator.CreateInstance(t, nonPublic:true)!;
@@ -331,6 +314,26 @@ object QueueInstructions(IEnumerable<object> ops)
     return list;
 }
 int QueueCall(List<object> ops, string method) => ops.FindIndex(op => Operand(op) is MethodInfo m && m.Name==method);
+// The original price call must remain recognizable to other transpilers, in either order.
+var forecastMethod = native.GetType("ShowcaseHelper",true)!.GetMethod("GetDisplayCaseType",flags)!;
+var forecastCode = getIL.Invoke(null,new object?[]{forecastMethod,null})!;
+var beforeForecast = ((System.Collections.IEnumerable)forecastCode).Cast<object>().ToList();
+var forecastOperands = beforeForecast.Select(Operand).ToArray();
+var forecastPatch = Get("BraindanceBuyers+AddBraindanceToNativeRanking").GetMethod("Transpiler",flags)!;
+var forecastGenerator = new System.Reflection.Emit.DynamicMethod("ForecastCheck",typeof(void),Type.EmptyTypes).GetILGenerator();
+var afterForecast = ((System.Collections.IEnumerable)forecastPatch.Invoke(null,
+    new object[]{forecastCode,forecastGenerator})!).Cast<object>().ToList();
+int CallsInForecast(string name) => afterForecast.Count(op => Operand(op) is MethodInfo m && m.Name==name);
+Check(beforeForecast.SequenceEqual(afterForecast.Where(beforeForecast.Contains)) &&
+    forecastOperands.SequenceEqual(beforeForecast.Select(Operand)), "native forecast instructions and operands preserved");
+Check(CallsInForecast("GetTypesByValue")==1 && CallsInForecast("IncludeMedia")==1 &&
+    QueueCall(afterForecast,"GetTypesByValue") < QueueCall(afterForecast,"IncludeMedia") &&
+    QueueCall(afterForecast,"IncludeMedia") < QueueCall(afterForecast,"GetShowcaseTypeVisitorCount"),
+    "one original ranking call, followed by the media score before the native slot limit");
+Check(CallsInForecast("get_childItems")==2 && CallsInForecast("Observe")==2 &&
+    forecastPatch.DeclaringType!.GetFields(flags).All(f => !f.IsDefined(typeof(ThreadStaticAttribute),false)),
+    "both native snapshots reviewed without thread-static state");
+
 List<object> PatchQueue(IEnumerable<object> ops) => ((System.Collections.IEnumerable)queuePatch.Invoke(null,
     new[]{QueueInstructions(ops)})!).Cast<object>().ToList();
 bool HasBoundary() => (bool)signQueueType.GetProperty("HasNormalQueueBoundary",flags)!.GetValue(null)!;
@@ -408,15 +411,13 @@ Check(mod.GetType("BraindanceExpansion.BlackBuyerWholesale")==null,
     "no player-sell wholesale patches remain");
 var nego = native.GetType("NegociationUIManager",true)!;
 
-var forecast = Get("BuybackSign");
-var labelPrefix = forecast.GetNestedType("SupplierForecastLabel",BindingFlags.NonPublic)!.GetMethod("Prefix",flags)!;
-var signEnabled=forecast.GetField("enabled",flags)!;
-signEnabled.SetValue(null,true);
-try {
-    object[] unrelated = {"FOOD","untouched"};
+var labelPrefix = Get("NativeCategory+DisplayName").GetMethod("Prefix",flags)!;
+foreach (string foreign in new[] {"FOOD","pcc_organ","pcc_kidney_stone","BRAINDANCE_OTHER",""})
+{
+    object[] unrelated = {foreign,"untouched"};
     Check((bool)labelPrefix.Invoke(null,unrelated)! && (string)unrelated[1]=="untouched",
-        "sign translation bypass never touches vanilla category strings");
-} finally { signEnabled.SetValue(null,false); }
+        "category lookup delegates unrelated keys to their original owner: " + foreign);
+}
 Check(File.ReadLines(Path.Combine(modOut,"Localization","zh.csv")).Contains("buyback_sign_forecast_type,超梦") &&
       File.ReadLines(Path.Combine(modOut,"Localization","en.csv")).Contains("buyback_sign_forecast_type,Braindance"),
     "both game languages have a seller forecast label");
@@ -686,6 +687,18 @@ Check(NativeCalls(printerPanel.GetMethod("Refresh",flags)!,"Preview")&&
     NativeCalls(printerPanel.GetMethod("DisposePanel",flags)!,"ReleasePreview")&&
     !NativeCalls(Get("ShellArt").GetMethod("Preview",flags)!,"Resolve"),
     "browsing appearance options uses a single disposable preview instead of retaining every generated texture");
+var pickFavorite=printerPanel.GetMethod("ApplyFavorite",flags)!;
+var renderFavorite=Get("ShellArt").GetMethod("CreateThumbnail",flags)!;
+Check(NativeCalls(pickFavorite,"CanPrintFor") && NativeCalls(pickFavorite,"Refresh") &&
+    !NativeCalls(pickFavorite,"Submit") && !NativeCalls(pickFavorite,"Invoke") &&
+    !NativeCalls(printerPanel.GetMethod("ToggleFavorite",flags)!,"Submit") &&
+    NativeCalls(printerPanel.GetMethod("Submit",flags)!,"Invoke"),
+    "applying and saving a favorite preview do not start a job; the regular confirmation still submits it");
+Check(NativeCalls(renderFavorite,"CreateSprite") && !NativeCalls(renderFavorite,"Resolve") &&
+    NativeCalls(printerPanel.GetMethod("ShowFavorites",flags)!,"ReleaseThumbnails") &&
+    NativeCalls(printerPanel.GetMethod("DisposePanel",flags)!,"ReleaseThumbnails") &&
+    NativeCalls(Get("ShellPrinterPanel+Thumbnail").GetMethod("Release",flags)!,"ReleaseTemporary"),
+    "thumbnail textures are temporary, isolated from inventory art, and released on tab exit and close");
 Check((bool)Get("BraindanceRetiredSprites").GetMethod("IsRetired",flags)!.Invoke(null,new object[]{"braindance_master_tape","bd-shell-gen-example"})!,
     "save decoder skips unavailable generated asset keys before reconstructing cosmetics from tags");
 var printerType=Get("ShellPrinter");

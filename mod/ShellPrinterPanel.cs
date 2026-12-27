@@ -7,7 +7,7 @@ using UnityEngine.UI;
 namespace BraindanceExpansion
 {
     // Uses the same modal paper canvas and point-filtered art as the rough cutter.
-    internal sealed class ShellPrinterPanel : MonoBehaviour
+    internal sealed partial class ShellPrinterPanel : MonoBehaviour
     {
         private const int Width=480, Height=280, PageSize=5;
         private static readonly Color Ink=new Color32(32,30,36,255), Paper=new Color32(238,233,205,255),
@@ -98,6 +98,7 @@ namespace BraindanceExpansion
             if(ReferenceEquals(active,this))active=null;
             var notify=closed;closed=null;
             if(gameObject.activeSelf)gameObject.SetActive(false);
+            ReleaseThumbnails();
             ShellArt.ReleasePreview();
             Destroy(gameObject);
             notify?.Invoke();
@@ -160,7 +161,7 @@ namespace BraindanceExpansion
         private void Arrow(int row,int x,int y,int direction)
         {
             var sprite=Sprite("bd-shell-ui-arrow-"+(direction<0?"left":"right"));
-            var im=Art(face,"PageArrow",x,y,20,20,sprite);
+            var im=Art(editor,"PageArrow",x,y,20,20,sprite);
             Bind(im,im,()=>{if(!Valid())return;int index=StepIndex(Array.IndexOf(options[row],Axis(row)),direction,options[row].Length);if(index>=0){choice=choice.WithAxis(row,options[row][index]);pages[row]=PageFor(index);Refresh();}},"light_click");
         }
         private bool Valid()
@@ -178,22 +179,27 @@ namespace BraindanceExpansion
             Art(face,"Housing",0,0,Width,Height,background);
             var printerIcon=Art(face,"Printer",33,9,26,21,Sprite(ShellPrinter.Id+"_off"));
             CenterArt(printerIcon,new Vector2(0,1),new Vector2(92,-39));
-            Label(face,"Title",ExpansionMod.L("shell_printer"),70,6,240,28,14,Ink,true,true);
+            Label(face,"Title",ExpansionMod.L("shell_printer"),70,6,106,28,14,Ink,true,true);
             Key("Close",435,7,24,24,new Color32(182,89,75,255),"×",DisposePanel,out _,out var closeText);closeText.color=Paper;
             Label(face,"Preview",ExpansionMod.L("shell_preview"),339,48,116,18,11,Cyan,false,true);
             preview=Art(face,"PreviewArt",341,84,112,56,Sprite(original));
-            Label(face,"Work",ExpansionMod.L("shell_work_cost",work),336,160,122,15,10,Paper,false,true);
+            preview.rectTransform.pivot=new Vector2(.5f,.5f);
+            preview.rectTransform.anchoredPosition=new Vector2(794,-224);
+            workLabel=Label(face,"Work",ExpansionMod.L("shell_work_cost",work),336,160,122,15,10,Paper,false,true);
             start=Key("Start",338,187,118,28,Good,ExpansionMod.L("shell_start"),Submit,out startFace,out startText);
-            Key("Reset",338,230,118,23,Muted,ExpansionMod.L("shell_reset"),ResetChoice,out _,out _);
+            Key("Reset",338,230,85,23,Muted,ExpansionMod.L("shell_reset"),ResetChoice,out var resetFace,out _);
+            resetFace.preserveAspect=false;
+            editor=Region(face,"Styles",0,0,Width,Height);
+            BuildFavoriteControls();
             for(int row=0;row<3;row++)
             {
                 int r=row,y=51+r*68;
                 options[r]=ShellCatalog.OptionsFor(Kinds[r],isBlack);pages[r]=PageFor(Array.IndexOf(options[r],Axis(r)));
-                Art(face,"AxisIcon",23,y,15,15,Sprite("bd-shell-ui-"+Kinds[r]));
-                Label(face,"Axis",ExpansionMod.L("shell_axis_"+Kinds[r]),42,y,50,15,10,Paper,true,true);
-                selected[r]=Label(face,"Selected","",94,y,157,15,9,Cyan,true);
-                pageLabel[r]=Label(face,"Page","",254,y,52,15,8,Muted);
-                detail[r]=Label(face,"Unlock","",44,y+53,242,12,8,Amber,true);
+                Art(editor,"AxisIcon",23,y,15,15,Sprite("bd-shell-ui-"+Kinds[r]));
+                Label(editor,"Axis",ExpansionMod.L("shell_axis_"+Kinds[r]),42,y,50,15,10,Paper,true,true);
+                selected[r]=Label(editor,"Selected","",94,y,157,15,9,Cyan,true);
+                pageLabel[r]=Label(editor,"Page","",254,y,52,15,8,Muted);
+                detail[r]=Label(editor,"Unlock","",44,y+53,242,12,8,Amber,true);
                 Arrow(r,22,y+25,-1);Arrow(r,290,y+25,1);
                 for(int slot=0;slot<PageSize;slot++)tiles[r,slot]=BuildTile(r,slot,44+slot*49,y+20);
             }
@@ -201,7 +207,7 @@ namespace BraindanceExpansion
         }
         private Tile BuildTile(int row,int slot,int x,int y)
         {
-            var border=Art(face,"Tile",x,y,46,32,Sprite("bd-shell-ui-tile")??throw new InvalidOperationException("Tile skin missing."));
+            var border=Art(editor,"Tile",x,y,46,32,Sprite("bd-shell-ui-tile")??throw new InvalidOperationException("Tile skin missing."));
             var fill=border;
 
             var art=Art(border.transform,"Option",3,4,40,24);
@@ -263,7 +269,7 @@ namespace BraindanceExpansion
                     if(!Valid())return;
                     if(ShellCatalog.TryClaim(entry,isBlack))
                     {
-                        CloseUnlock();choice=choice.WithAxis(row,id);Refresh();
+                        CloseUnlock();favorites.Reload();choice=choice.WithAxis(row,id);Refresh();
                         if(AudioManager.Exists && entry.Route!="merchant")AudioManager.Instance.Play("module_insert");
                     }
                     else { CloseUnlock();Refresh();int retry=Array.IndexOf(options[row],id);if(retry>=0&&!ShellCatalog.Unlocked(entry)){pages[row]=PageFor(retry);RefreshRow(row);OpenUnlock(row,retry%PageSize);} }
@@ -301,6 +307,7 @@ namespace BraindanceExpansion
             preview.sprite=ShellArt.Preview(choice,vertical,square,original,native);preview.enabled=preview.sprite!=null;preview.preserveAspect=true;
             bool can=ShellCatalog.CanPrintFor(choice,isBlack)&&!choice.Equals(initial);
             start.interactable=can;startFace.color=can?Color.white:(Color)new Color32(155,155,155,255);startText.color=Ink;
+            RefreshFavorites();
         }
         private void RefreshRow(int row)
         {

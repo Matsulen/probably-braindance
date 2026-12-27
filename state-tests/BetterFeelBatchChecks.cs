@@ -117,13 +117,13 @@ internal static class BetterFeelBatchChecks
             "only showing the first actual offer consumes the introductory session");
         check(intro.Quote(BetterFeelChips.Both, true, 10) == 360 &&
             intro.Quote(BetterFeelChips.Explicit, true, 10) == 100 && intro.Quote(BetterFeelChips.Hidden, true, 10) == 300 &&
-            ReferenceEquals(intro, intro.BuyChips(BetterFeelChips.Both, true, 10, 400)),
+            ReferenceEquals(intro, intro.PayListPrice(BetterFeelChips.Both, true, 10, 400)),
             "exact single and bundle prices; a mismatched combined price cannot settle the purchase");
-        var bundle = intro.BuyChips(BetterFeelChips.Both, true, 10, 360);
+        var bundle = intro.PayListPrice(BetterFeelChips.Both, true, 10, 360);
         check(bundle.Chips == BetterFeelChips.Both && bundle.IntroEnded && !bundle.MayBookPhone &&
-            ReferenceEquals(bundle, bundle.BuyChips(BetterFeelChips.Both, true, 10, 360)),
+            ReferenceEquals(bundle, bundle.PayListPrice(BetterFeelChips.Both, true, 10, 360)),
             "buying both settles in one state transition and does not make the phone replenish");
-        var single = intro.BuyChips(BetterFeelChips.Explicit, true, 10, 100);
+        var single = intro.PayListPrice(BetterFeelChips.Explicit, true, 10, 100);
         check(single.Missing == BetterFeelChips.Hidden && single.MayBookPhone, "first single purchase leaves only the other chip by phone");
         check(noHistory.ShowSupplyHint && soldOne.ShowSupplyHint && soldOut.ShowSupplyHint &&
             !intro.ShowSupplyHint && !intro.EndIntro(10).ShowSupplyHint && !single.ShowSupplyHint &&
@@ -133,7 +133,7 @@ internal static class BetterFeelBatchChecks
         check(phone.PhoneDue == 11 && !phone.MayQueuePhone(10) && phone.MayQueuePhone(11) && phone.MayQueuePhone(12) &&
             ReferenceEquals(phone, phone.BookPhone(10)) && phone.Quote(BetterFeelChips.Hidden, false, 11) == 300 &&
             phone.Quote(BetterFeelChips.Explicit, false, 11) == 0 &&
-            phone.BuyChips(BetterFeelChips.Hidden, false, 11, 300).Chips == BetterFeelChips.Both,
+            phone.PayListPrice(BetterFeelChips.Hidden, false, 11, 300).Chips == BetterFeelChips.Both,
             "phone order is one next-day booking, only missing goods, original prices");
         var decline = intro.EndIntro(10).BookPhone(10);
         check(decline.Quote(BetterFeelChips.Both, false, 11) == 400 && decline.EndPhoneVisit().MayBookPhone,

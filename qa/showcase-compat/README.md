@@ -1,17 +1,29 @@
-# 展示柜与灯牌联合回归
+# 展示柜、灯牌与新增商品分类回归
 
-使用本机游戏的 Mono 和 Harmony，在独立进程中加载两个模组。需要 Windows x64、.NET 10 SDK、64 位 Python 3、包含 Data 目录的超梦运行包和灯牌 DLL。测试不启动游戏，不读取玩家存档，不修改游戏或模组文件。输出默认位于本工作树 stage 下的独立目录，嵌入式 Mono 需要纯 ASCII 的测试程序路径。
+在游戏自带的 Mono 中运行独立测试，每组重新启动一个进程。需要 Windows x64、.NET 10 SDK、64 位 Python 3、游戏安装目录及各模组完整运行包。测试只读取程序集和模组数据。输出目录需为纯 ASCII 路径，默认位于本工作树的 stage 下。
 
-在项目根目录运行，替换示例中的本地路径。
+## 运行方式
 
-    & ".\qa\showcase-compat\Test-Showcase.ps1" -GameRoot "D:\Games\Probably Stolen" -ExpansionDll "C:\Lab\braindance_expansion\BraindanceExpansion.dll" -BillboardDll "C:\Lab\PawnshopBillboards.Mod.dll" -Python "C:\Python312\python.exe" -OutputDirectory "C:\Lab\showcase-results"
+在仓库根目录用 PowerShell 7 执行，示例路径按本机安装位置替换。
 
-第一次只启用超梦，之后分别验证超梦先加载、灯牌先加载、灯牌载入前查询过展示柜、旧缓存保护无法使用。每项都在新进程内执行。对照旧包时加上 -Baseline，可跳过只适用于新版的保护失效试验。旧包不符合预期时脚本仍返回失败，保留各组日志。
+    & ".\qa\showcase-compat\Test-Showcase.ps1" -GameRoot "D:\Games\Probably Stolen" -ExpansionDll "C:\Lab\braindance_expansion\BraindanceExpansion.dll" -BillboardDll "C:\Lab\PawnshopBillboards\PawnshopBillboards.Mod.dll" -DonationDll "C:\Lab\probably_chest_cavity\ProbablyDonated.dll" -Python "C:\Python312\python.exe" -OutputDirectory "C:\Lab\showcase-results"
 
-## 核对要点
+省略 `-DonationDll` 可只运行基础组。旧包对照可加 `-Baseline` 跳过仅适用于新版的灯牌缓存保护失效试验。测试失败时保留每组日志，禁止将这些文件、程序集和存档放入源码库或安装包。
 
-- 两个模组的相关补丁由 Harmony 安装到游戏方法。通过原版 GetDisplayCaseType、GetTypesByValue、CreateClientByStockType、GetDisplayCaseCustomer、HandleShowcaseClient 和 AddClient 验证展示、选客、入队。
-- 对照两种变化路径。正常路径实际调用 GameGridInventory.UncheckedAccept 和 Expel，验证增删回调中的 UI。故障注入直接替换测试集合，使缓存落后于实体柜。它验证已知失效状态的恢复能力，不衡量玩家遇到它的频率。
-- BB 为第三方读取返回的物品数，包含灯牌。shelf 为实体柜商品数。输出中的 type_braindance_expansion_media 是界面查找的超梦分类键。普通超梦按原版名额截断，同价时原版在前。
-- 独立测试环境没有 Unity 图形引擎。内存中替代颜色、帧号、渲染及语言表，截取顾客群体的商品区文本。显式指定商店吸引力及名额，关闭无关特性和人物装饰工厂，按原始选客 ID 创建最小顾客。测试不覆盖最终画面、随机客群区、全部模组组合及整天的顾客生成。
-- 正式运行包不包含这些工具。任何兼容性修改都需要另跑完整 Build-Verified 回归。
+## 基础组
+
+- 超梦单独加载、超梦先加载、灯牌先加载、提前查询展示柜后再加载灯牌，以及只依赖灯牌公共接口。只安装各场景相关补丁。
+- 正常移动使用原版 GameGridInventory.UncheckedAccept 和 Expel。同时直接替换测试集合，验证实体柜与灯牌缓存不一致时的恢复。BB 为灯牌查询结果数，shelf 为实体柜物品数。
+- 核对过期商品、上架与撤回、灯牌开关、柜墙重复引用、同价排序、原版名额、其他模组增加分类和主动中止查询。基础组 UI 核对分类键。
+
+## 《可能是捐的》联合组
+
+- B 代表超梦，D 代表《可能是捐的》，A 代表灯牌。按日志标记的顺序装入原始程序集并执行 Harmony.PatchAll。两种双模组顺序各跑两次，三模组的六种排列各跑一次。十轮的固定随机输入从 0.05 递增到 0.95。
+- 使用原版 ModLoader 加载模组翻译，运行 TypeHelper 的分类翻译、ClienteleUIManager 的商品区文本、ShowcaseHelper 的分类和选客、HandleShowcaseClient 和 AddClient。逐项核对标题、顺序、买家 ID 与 clientStack 实际内容。
+- 使用游戏的引荐服务与展示柜升级控制名额。《可能是捐的》使用其内嵌访客规则。验证解锁、首日、当日已处理、同价、售价反转、普通商品竞争、旧分类缺失、重复刷新及异常恢复。
+- 最后三项加装测试用过滤器，分别隐藏超梦、隐藏器官、解除过滤。通过交替安排补丁优先级验证最终进入排序的商品范围。日志中的这些用例为模拟扩展行为。
+- inputs.sha256 保存程序和输入程序集指纹。检查每轮 RESULT、用例数与失败数。游戏或第三方规则有变更时，先核对原始实现再更新期望。
+
+## 测试范围
+
+测试不启动 Unity 客户端，不使用玩家存档。游戏和引擎的图形、时间、语言选择、随机输入及无关特性在进程内替代。模组 DLL 保持原样。使用测试商品及商店状态，按真实选客 ID 构造最小顾客，保留排队与登记逻辑。原版界面通用词显示为本地化键。未验证最终画面、完整人物对白、其他客群和整日营业。另需运行完整 Build-Verified 回归。

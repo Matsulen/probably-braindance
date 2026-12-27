@@ -14,10 +14,7 @@ namespace BraindanceExpansion
 
         internal static void Sync(GameItem item, Tape tape)
         {
-            bool visible = RentalNativeLabel.ClaimedRental(item, tape) && NativeCategory.EnsureRental();
-            bool present = item.IsGameItemType(NativeCategory.RentalType);
-            if (visible && !present) item.SetGameItemType(NativeCategory.RentalType);
-            else if (!visible && present) item.RemoveGameItemType(NativeCategory.RentalType);
+            NativeCategory.Set(item, NativeCategory.RentalType, RentalNativeLabel.ClaimedRental(item, tape));
         }
 
         [HarmonyPatch(typeof(TypeHelper), nameof(TypeHelper.GetTypeColor))]

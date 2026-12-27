@@ -8,7 +8,7 @@ namespace BraindanceExpansion
 {
     internal static class BuybackSign
     {
-        private const string ShowcaseType = "braindance_expansion.ordinary_supplier_sign";
+        internal const string ShowcaseType = "braindance_expansion.ordinary_supplier_sign";
         private const string PreviewPortrait = "maleLower4";
         private static readonly string[] PitchVariants = { "", "_home", "_used" };
         private static readonly Func<StoreClient> SupplierFactory = CreateSupplier;
@@ -290,17 +290,6 @@ namespace BraindanceExpansion
             {
                 if (enabled && IsGuest(__0) && __0.attractedItemId == BuybackRules.SignId)
                     __0.OnArrival += RecordArrival;
-            }
-        }
-
-        [HarmonyPatch(typeof(TypeHelper), nameof(TypeHelper.GetTypeDisplayName))]
-        private static class SupplierForecastLabel
-        {
-            private static bool Prefix(string __0, ref string __result)
-            {
-                if (!enabled || __0 != ShowcaseType) return true;
-                __result = ExpansionMod.L("buyback_sign_forecast_type");
-                return false;
             }
         }
 

@@ -82,23 +82,32 @@ namespace BraindanceExpansion
             Array.AsReadOnly(Chips.Concat(new[] { RoughCutStarter, AutoRoughCut, BiancaReward }).ToArray());
         internal static readonly IReadOnlyList<EditorStockProduct> NormalChips = Array.AsReadOnly(Chips.Where(p => !p.IsAdvertising).ToArray());
         internal static readonly IReadOnlyList<EditorStockProduct> AdvertisingChips = Array.AsReadOnly(Chips.Where(p => p.IsAdvertising).ToArray());
-        internal static readonly IReadOnlyList<EditorStockProduct> JacksonProducts = Array.AsReadOnly(Machines.Concat(NormalChips).ToArray());
 
         private static readonly IReadOnlyDictionary<string, EditorStockProduct> ById =
             RegisteredChips.ToDictionary(x => x.Id, StringComparer.Ordinal);
-        internal static bool TryGetChip(string id, out EditorStockProduct product) => ById.TryGetValue(id, out product!);
+        internal static bool TryGetChip(string? id, out EditorStockProduct product)
+        {
+            if (id != null) return ById.TryGetValue(id, out product!);
+            product = null!;
+            return false;
+        }
+
+        private static readonly IReadOnlyList<EditorStockProduct> UnlicensedMachines =
+            Machines.Where(p => p.Id != "braindance_duplicator").ToArray();
 
         internal static bool JacksonRoll(int trialRoll) => trialRoll >= 0 && trialRoll < JacksonChance;
 
         internal static EditorStockProduct[] JacksonBatch(int trialRoll, Func<int, int> choose, bool copyLicensed = true)
         {
             if (!JacksonRoll(trialRoll)) return Array.Empty<EditorStockProduct>();
-            var chipBatch = DrawNormalChips(2, choose);
-            if (chipBatch.Length != 2 || trialRoll >= Balance.Int("stock.jackson_machine_chance", 5, 0, 100, "杰克逊额外设备同一次抽签的上限（%，仍受芯片库存概率限制）")) return chipBatch;
-            var machines = copyLicensed ? Machines : Machines.Where(p => p.Id != "braindance_duplicator").ToArray();
+            var chips = new List<EditorStockProduct>(3);
+            if (!DrawNormalChips(2, choose, NormalChips.ToList(), chips)) return Array.Empty<EditorStockProduct>();
+            if (trialRoll >= Balance.Int("stock.jackson_machine_chance", 5, 0, 100, "杰克逊额外设备同一次抽签的上限（%，仍受芯片库存概率限制）")) return chips.ToArray();
+            var machines = copyLicensed ? Machines : UnlicensedMachines;
             int device = choose(machines.Count);
             if (device < 0 || device >= machines.Count) return Array.Empty<EditorStockProduct>();
-            return chipBatch.Concat(new[] { machines[device] }).ToArray();
+            chips.Add(machines[device]);
+            return chips.ToArray();
         }
 
         internal static EditorStockProduct[] RetiredStock(Func<int, int> choose, bool copyLicensed = true,
@@ -111,10 +120,9 @@ namespace BraindanceExpansion
                 "退休超梦编辑师未抽到的普通芯片各自额外出现的概率（%）");
             int limit = Math.Max(guaranteed, Math.Min(NormalChips.Count, Balance.Int("stock.retired_editor_max_chips", 7, 0, 8,
                 "退休超梦编辑师每次最多带来的不同芯片数量")));
-            var guaranteedStock = DrawNormalChips(guaranteed, choose);
-            if (guaranteedStock.Length != guaranteed) return Array.Empty<EditorStockProduct>();
-            var chips = new List<EditorStockProduct>(guaranteedStock);
-            var remaining = NormalChips.Where(chip => !chips.Contains(chip)).ToList();
+            var remaining = NormalChips.ToList();
+            var chips = new List<EditorStockProduct>(limit);
+            if (!DrawNormalChips(guaranteed, choose, remaining, chips)) return Array.Empty<EditorStockProduct>();
             while (remaining.Count > 0 && chips.Count < limit && extraChance > 0)
             {
                 int at = choose(remaining.Count);
@@ -125,37 +133,49 @@ namespace BraindanceExpansion
                 if (roll < 0 || roll >= 100) return Array.Empty<EditorStockProduct>();
                 if (roll < extraChance) chips.Add(chip);
             }
-            // Preserve the original assortment size and all extra rolls. Only swap
-            // duplicates of the customer's tools for missing, eligible recipes.
-            if (owned != null && owned.Count != 0)
+            // Failed extra rolls are still eligible replacements. Restore catalog order
+            // before drawing, keeping the same random bounds, draw count and assortment size.
+            if (owned != null && owned.Count > 0)
             {
-                var missing = NormalChips.Where(p => !owned.Contains(p.Id) && !chips.Contains(p)).ToList();
-                for (int i = 0; i < chips.Count && missing.Count > 0; i++)
+                remaining.Clear();
+                for (int i = 0; i < NormalChips.Count; i++)
+                {
+                    var chip = NormalChips[i];
+                    if (!owned.Contains(chip.Id) && !chips.Contains(chip)) remaining.Add(chip);
+                }
+                for (int i = 0; i < chips.Count && remaining.Count > 0; i++)
                 {
                     if (!owned.Contains(chips[i].Id)) continue;
-                    int at = choose(missing.Count);
-                    if (at < 0 || at >= missing.Count) return Array.Empty<EditorStockProduct>();
-                    chips[i] = missing[at];
-                    missing.RemoveAt(at);
+                    int at = choose(remaining.Count);
+                    if (at < 0 || at >= remaining.Count) return Array.Empty<EditorStockProduct>();
+                    chips[i] = remaining[at];
+                    remaining.RemoveAt(at);
                 }
-                // A crowded counter should not bury the only missing chip.
-                chips = chips.OrderBy(chip => owned.Contains(chip.Id)).ToList();
             }
-            return Machines.Where(p => copyLicensed || p.Id != "braindance_duplicator").Concat(chips).ToArray();
+            // Stable partition: the first available counter spaces go to missing recipes.
+            var machines = copyLicensed ? Machines : UnlicensedMachines;
+            var stock = new EditorStockProduct[machines.Count + chips.Count];
+            int next = 0;
+            for (int i = 0; i < machines.Count; i++) stock[next++] = machines[i];
+            foreach (var chip in chips)
+                if (owned == null || !owned.Contains(chip.Id)) stock[next++] = chip;
+            if (owned != null)
+                foreach (var chip in chips)
+                    if (owned.Contains(chip.Id)) stock[next++] = chip;
+            return stock;
         }
 
-        private static EditorStockProduct[] DrawNormalChips(int count, Func<int, int> choose)
+        private static bool DrawNormalChips(int count, Func<int, int> choose,
+            List<EditorStockProduct> pool, List<EditorStockProduct> result)
         {
-            var pool = NormalChips.ToList();
-            var result = new List<EditorStockProduct>(count);
             for (int i = 0; i < count; i++)
             {
                 int at = choose(pool.Count);
-                if (at < 0 || at >= pool.Count) return Array.Empty<EditorStockProduct>();
+                if (at < 0 || at >= pool.Count) return false;
                 result.Add(pool[at]);
                 pool.RemoveAt(at);
             }
-            return result.ToArray();
+            return true;
         }
 
         internal static int RetiredFirstDueOnUnlock(int unlockDay, int firstDue, int lastFulfilledDay) =>

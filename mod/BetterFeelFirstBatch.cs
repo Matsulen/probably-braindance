@@ -137,21 +137,6 @@ namespace BraindanceExpansion
             return BetterFeelCheckout.SinglePrice(choice);
         }
 
-        internal BetterFeelFirstBatch BuyChips(BetterFeelChips choice, bool introductory, int day, int amount)
-        {
-            int quote = Quote(choice, introductory, day);
-            if (quote <= 0 || quote != amount) return this;
-            return With(chips: Chips | choice, introEnded: introductory || IntroEnded, phoneDue: 0);
-        }
-
-        internal BetterFeelFirstBatch RecordNativeChipSale(BetterFeelChips choice, bool introductory, int day,
-            int originalPhoneDue, BetterFeelChips alreadyPaidThisVisit, int actualPaid)
-        {
-            int expected = BetterFeelCheckout.ExpectedPrice(this, choice, introductory, day, originalPhoneDue, alreadyPaidThisVisit);
-            if (expected <= 0 || expected != actualPaid) return this;
-            return RecordVerifiedNativeChipSale(choice, introductory, day, originalPhoneDue, alreadyPaidThisVisit);
-        }
-
         // Called only after the live merchant has verified the native quote, cash debit,
         // physical purchase receipts and custody; a perfume-adjusted price is legitimate.
         internal BetterFeelFirstBatch RecordVerifiedNativeChipSale(BetterFeelChips choice, bool introductory, int day,

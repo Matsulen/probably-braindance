@@ -36,9 +36,21 @@ namespace BraindanceExpansion
             transientPreview=CreateSprite(a,vertical,square,fallback,nativeHorizontal,key);transientKey=key;
             return transientPreview??(loaded.Sprites.TryGetValue(fallback,out var baseSprite)?baseSprite:null);
         }
+        // Owned exclusively by the visible grid, never by the inventory sprite cache.
+        internal static Sprite? CreateThumbnail(ShellAppearance look, bool vertical, bool square, string fallback, string native)
+        {
+            if (look.Empty || !ShellCatalog.Known(look)) return null;
+            return CreateSprite(look, vertical, square, fallback, native, "bd-shell-favorite-preview");
+        }
+        internal static void ReleaseTemporary(Sprite? sprite)
+        {
+            if (sprite == null) return;
+            UnityEngine.Object.Destroy(sprite.texture);
+            UnityEngine.Object.Destroy(sprite);
+        }
         internal static void ReleasePreview()
         {
-            if(transientPreview!=null){UnityEngine.Object.Destroy(transientPreview.texture);UnityEngine.Object.Destroy(transientPreview);}
+            ReleaseTemporary(transientPreview);
             transientPreview=null;transientKey=null;
         }
         internal static string Resolve(ShellAppearance a,bool vertical,bool square,string fallback,string nativeHorizontal)

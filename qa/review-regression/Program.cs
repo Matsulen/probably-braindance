@@ -654,7 +654,40 @@ var sample=Static("Tape","Edit",delivered,Enum.Parse(M("EditKind"),"RoughCut"),G
 var showcase=Grid();
 Set(shop,"<showcaseElement>k__BackingField",showcase);
 {
-    var merch=(IList)N("OutOfStockSignHelper").GetField("Merchants",flags)!.GetValue(null)!;
+    // The doctor's previous purchases and current availability are distinct concepts.
+{
+    const string denoise="braindance_edit_chip_test", rentalRecipe="braindance_rental_chip",
+        remove="braindance_remove_rental_chip", rough="braindance_rough_cut_chip";
+    var stockItems=Bag(Grid());
+    HashSet<string> Available() => (HashSet<string>)Static("EditorCommerce","AvailableChips",stockItems);
+    int Covered() => (int)Static("EditorCommerce","CoveredBasics",stockItems);
+    var recipe=Item("braindance_programmable_edit_chip");
+    Tag(recipe,"braindance_expansion.edit_memory_v1",rentalRecipe+";"+rentalRecipe+";"+rough+";unknown");
+    var starter=Item(denoise);
+    stockItems.Add(starter);
+    stockItems.Add(recipe);
+    stockItems.Add(Item(remove,false));
+    stockItems.Add(null);
+    stockItems.Add(Item(null!));
+    var empty=Item(rough);
+    Set(empty,"unitCount",0);
+    stockItems.Add(empty);
+    Check(Available().SetEquals(new[]{denoise,rentalRecipe}) && Covered()==3,
+        "owned chips and usable recipes count once, ignoring unpaid, empty and unknown stock");
+    stockItems.Clear();
+    Check(Covered()==0 && Available().Count==0,"starter gifts and memory alone do not leave a purchase receipt");
+    var purchase=Item(remove);
+    Tag(purchase,"BOUGHT_PRICE_TAG",500);
+    stockItems.Add(purchase);
+    Check(Covered()==4 && Available().SetEquals(new[]{remove}),"older paid receipt recovered from an owned chip");
+    stockItems.Clear();
+    Check(Covered()==4 && Available().Count==0,"doctor remembers a lost purchase while the retired editor prioritizes it again");
+    Put("editor_basic_chips_bought_v1","0");
+    var nativeInventory=N("HiddenStashHelper").GetMethod("GetAllOwnedItemsWithStash",flags);
+    var bound=M("EditorCommerce").GetField("OwnedWithStash",flags)!.GetValue(null) as Delegate;
+    Check(bound?.Method==nativeInventory,"stock inventory query matches the native API on this game version");
+}
+var merch=(IList)N("OutOfStockSignHelper").GetField("Merchants",flags)!.GetValue(null)!;
     int originalCount=merch.Count;
     Static("EditorCommerce","RegisterRetiredSign");
     Static("EditorCommerce","RegisterRetiredSign");
@@ -903,12 +936,17 @@ Check(!(bool)Apply(N("GameItem"),"IsGameItemType",ordinaryDisc,nativeBdType)!,
     "unfinished or blank tape does not keep the native category");
 Set(ordinaryDisc,"parentInventory",showcase);
 Check(Display()==(600,0) && Pick(14,0)==null,"exactly 600 credits does not qualify");
-var forecastEligible=(IList)Static("BraindanceBuyers","Qualifying",Bag(showcase));
-Check(forecastEligible.Count==1 && ReferenceEquals(forecastEligible[0],ordinaryDisc) &&
-      !(bool)Apply(N("GameItem"),"IsGameItemType",ordinaryDisc,nativeBdType)! &&
-      (int)Static("BraindanceBuyers","ScoreForForecast",forecastEligible,valuation)==600,
+int valued=0;
+Func<object,long> forecastPrice = obj =>
+{
+    Check(ReferenceEquals(obj,ordinaryDisc),"only owned eligible media are valued");
+    valued++;
+    return valuation(obj);
+};
+Check(!(bool)Apply(N("GameItem"),"IsGameItemType",ordinaryDisc,nativeBdType)! &&
+      (int)Static("BraindanceBuyers","DisplayTotal",Bag(showcase),forecastPrice)==600 && valued==1,
       "owned finished tape without a native tag counts; blanks, masters and unpaid goods do not");
-Check((int)Static("BraindanceBuyers","ScoreForForecast",forecastEligible,(Func<object,long>)(_=>long.MaxValue))==int.MaxValue,
+Check((int)Static("BraindanceBuyers","DisplayTotal",Bag(showcase),(Func<object,long>)(_=>long.MaxValue))==int.MaxValue,
       "extreme modded prices cannot overflow the Braindance forecast score");
 var ordinaryBlank=Static("Tape","Blank",Guid.NewGuid());
 var ordinaryJob=Static("CopyJob","Start",Guid.NewGuid(),sample,ordinaryBlank);
@@ -2466,6 +2504,86 @@ void CheckShellAppearance()
     Check(job!=null&&(bool)Apply(jobType,"Matches",job,subject)!&&
       !(bool)Apply(jobType,"Matches",job,Static("Tape","FromOrdinarySupplier",Guid.NewGuid(),Guid.NewGuid(),3))!,
       "pending print survives parse and remains bound to same exact recording revision");
+
+
+    // Exercise the real native per-run dictionary and the same compiled code the UI calls.
+    void CheckFavorites()
+    {
+        const string key = "shell_favorites_v1";
+        var instance = N("PlayerStore").GetField("instance",flags)!;
+        var savedOwner = instance.GetValue(null);
+        var run = Un(N("PlayerStore"));
+        var book = M("ShellFavorites");
+        object Open(bool black=false) => Activator.CreateInstance(book,flags,null,new object[]{black},null)!;
+        int Count(object list) => (int)Read(list,"Count");
+        int Pages(object list) => (int)Read(list,"Pages");
+        object? At(object list,int page,int slot) => Apply(book,"At",list,page,slot);
+        bool Toggle(object list,object look) => (bool)Apply(book,"Toggle",list,look)!;
+        bool Undo(object list) => (bool)Apply(book,"Undo",list)!;
+        bool HasKey() => (bool)Apply(N("ModHelper"),"HasModData",null,bd,key)!;
+        try
+        {
+            instance.SetValue(null,run);
+            var list = Open();
+            Check(!HasKey() && Count(list)==0 && Pages(list)==1 && At(list,0,0)==null,
+                "old saves open with an empty gallery and no data written");
+            var original = Activator.CreateInstance(appearance)!;
+            var ordinary = Appearance("angular","ivory","scan");
+            var black = Appearance("xbd-cryo","xbd-cordon","xbd-cipher");
+            var shared = Appearance("classic","","");
+            var locked = Appearance("purr","","case-cat");
+            Check(!Toggle(list,black) && !Toggle(list,locked) && !Toggle(list,Appearance("no-such-shape","","")) && !HasKey(),
+                "favorites cannot add incompatible, unknown or locked components");
+            Check(Toggle(list,original) && Get(key)=="//" && original.Equals(At(Open(),0,0)) &&
+                Toggle(list,Appearance("","","")) && !HasKey() && Undo(list) && !Undo(list) && original.Equals(At(list,0,0)),
+                "native defaults round-trip and deleting the final entry supports one undo");
+            Check(Toggle(list,shared) && Toggle(list,ordinary) && Count(Open())==3 &&
+                ordinary.Equals(At(Open(),0,0)) && shared.Equals(At(list,0,1)),
+                "new favorites come first and a new printer in the same run reuses stable component ids");
+            var other = Open(true);
+            Check(Count(other)==2 && !Toggle(other,ordinary) && Toggle(other,black) &&
+                black.Equals(At(Open(true),0,0)) && Count(Open())==3,
+                "black and ordinary media share only compatible combinations");
+            string before = Get(key);
+            Check(!Toggle(list,ordinary) && Get(key)==before && !(bool)Read(list,"CanUndo") &&
+                Toggle(list,ordinary) && Count(Open(true))==3 && Undo(list) && Get(key)==before,
+                "editing a stale view cannot clobber newer saves and undo preserves hidden records in order");
+            Put(key,"unknown/new/id;bad;angular/ivory/scan;purr//case-cat;angular/ivory/scan;///");
+            list=Open();
+            Check(Count(list)==1 && !Toggle(list,locked) && Toggle(list,ordinary) && Count(Open())==0 &&
+                Get(key)=="unknown/new/id;bad;purr//case-cat;///" && Get("shell_blueprint_v1.screens.case-cat")=="",
+                "duplicate entries collapse, malformed and hidden data survive unrelated removals without granting rights");
+            Apply(book,"ForgetUndo",list);
+            Check(!Undo(list) && !(bool)Read(list,"CanUndo"),"expired undo cannot restore a removed favorite");
+            Put("shell_blueprint_v1.shapes.purr","1");
+            Put("shell_blueprint_v1.screens.case-cat","1");
+            Apply(book,"Reload",list);
+            Check(locked.Equals(At(list,0,0)) && Count(list)==1,"a newly unlocked saved combination becomes visible");
+            Put(key,"");
+            list=Open();
+            var looks=(from shape in new[]{"classic","angular","air","luna"}
+                       from palette in new[]{"slate","ivory","native-tech","native-life","native-action"}
+                       select Appearance(shape,palette,"wave")).Take(19).ToArray();
+            Check(looks.All(look=>Toggle(list,look)) && Count(list)==19 && Pages(list)==3 &&
+                looks.Reverse().Select((x,i)=>x.Equals(At(list,i/9,i%9))).All(x=>x) &&
+                At(list,-1,0)==null && At(list,0,9)==null && At(list,2,1)==null && At(list,3,0)==null,
+                "nine-slot pages preserve newest-first order and reject empty and out-of-range cells");
+            before=Get(key);
+            Check(Toggle(list,looks[0]) && Pages(list)==2 && Undo(list) && Get(key)==before &&
+                (int)Apply(book,"PageOf",list,looks[0])! ==2 && Pages(Open())==3,
+                "removing the last occupied page and undoing restores the original page");
+            Check(Toggle(list,looks[4]) && Toggle(Open(),looks[2]) && !Undo(list) && Count(Open())==17,
+                "undo cannot rewind an intervening edit from another view");
+            before=Get(key);
+            instance.SetValue(null,Un(N("PlayerStore")));
+            Check(Count(Open())==0 && !Toggle(list,original) && !HasKey(),
+                "a second save starts independently and refuses writes from the previous printer");
+            instance.SetValue(null,run);
+            Check(Get(key)==before && Count(Open())==17,"returning to a run retains its exact favorites");
+        }
+        finally { instance.SetValue(null,savedOwner); }
+    }
+    CheckFavorites();
 }
 CheckShellAppearance();
 Console.WriteLine("PASS "+passed+" review regression assertions");

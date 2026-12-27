@@ -140,7 +140,7 @@ Check(Bits()==0 && ModHelper.PaperCalls==0 && ModHelper.CutterCalls==0 && !HasRe
 Check(EditorServiceRules.RoughCutterPrice==500,"rough cutter has a separate base price");
 foreach(var id in new[]{"braindance_duplicator",ExpansionMod.OvernightEditorId})
     Check(EditorCommerceRules.RetiredStock(n=>n-1).Count(p=>p.Id==id)==1 &&
-          EditorCommerceRules.JacksonProducts.Any(p=>p.Id==id),id+" remains for sale through both merchants");
+          EditorCommerceRules.Machines.Any(p=>p.Id==id),id+" remains for sale through both merchants");
 var network=PlayerStore.Instance.networkUpgrade;
 Check(network.Count==5 && network[Service].cost==650 && network[Service].prerequisite.Count==0 &&
     network[Apprentice].cost==400 && network[Apprentice].prerequisite.Count==0 &&

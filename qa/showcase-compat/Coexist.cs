@@ -1,8 +1,7 @@
-// Local QA only. Run via Test-Showcase.ps1, never load into the game.
-// Neither mod is rewritten. The game's UI text is captured before rendering.
-// Fix only environmental inputs (localization, slot count, attractiveness,
-// unrelated perks, graphics, and client cosmetics). Keep original buyer ranking,
-// category cutoff, tier choice, inventory membership, opening gate and queue.
+// Local QA only. No mod DLL is rewritten. The game runs in its standalone Mono runtime.
+// Capture forecast text before rendering and supply deterministic Unity inputs. Use the
+// actual referral / upgrade gates, stock, ranking, customer selection, tracking and queue.
+// Client portraits and dialogue creation are outside the exercised paths.
 #nullable enable
 using System;
 using System.Linq;
@@ -15,6 +14,8 @@ using System.Reflection;
 using System.Collections;
 
 var dir = args[0];
+bool donated = args.Length > 4;
+int trial = donated ? int.Parse(args[5]) : 0;
 // Unity engine callbacks are unavailable in a standalone managed process.
 using var unity = Mono.Cecil.ModuleDefinition.ReadModule(Path.Combine(dir, "UnityEngine.CoreModule.dll"));
 var color = unity.GetType("UnityEngine.ColorUtility").Methods.Single(m => m.Name == "TryParseHtmlString").Body;
@@ -31,6 +32,21 @@ activeFlag.ImplAttributes = Mono.Cecil.MethodImplAttributes.IL;
 activeFlag.Body = new Mono.Cecil.Cil.MethodBody(activeFlag);
 activeFlag.Body.Instructions.Add(Instruction.Create(OpCodes.Ldc_I4_1));
 activeFlag.Body.Instructions.Add(Instruction.Create(OpCodes.Ret));
+if (donated)
+{
+    // Static initialization of StoreClientMono requests shader property IDs.
+    var shader = unity.GetType("UnityEngine.Shader").Methods.Single(m => m.Name == "PropertyToID");
+    shader.ImplAttributes = Mono.Cecil.MethodImplAttributes.IL;
+    shader.Body = new Mono.Cecil.Cil.MethodBody(shader);
+    shader.Body.Instructions.Add(Instruction.Create(OpCodes.Ldc_I4_0));
+    shader.Body.Instructions.Add(Instruction.Create(OpCodes.Ret));
+    // In standalone Mono there is no Unity random service. Vary only its draw.
+    var random = unity.GetType("UnityEngine.Random").Methods.Single(m => m.Name == "get_value");
+    random.ImplAttributes = Mono.Cecil.MethodImplAttributes.IL;
+    random.Body = new Mono.Cecil.Cil.MethodBody(random);
+    random.Body.Instructions.Add(Instruction.Create(OpCodes.Ldc_R4, (trial - .5f) / 10f));
+    random.Body.Instructions.Add(Instruction.Create(OpCodes.Ret));
+}
 using var unityBytes = new MemoryStream();
 unity.Write(unityBytes);
 unityBytes.Position = 0;
@@ -40,9 +56,7 @@ resolver.AddSearchDirectory(dir);
 using var game = ModuleDefinition.ReadModule(Path.Combine(dir, "Assembly-CSharp.dll"), new ReaderParameters { AssemblyResolver = resolver });
 var uiDef = game.GetType("ClienteleUIManager");
 var output = new FieldDefinition("auditText", Mono.Cecil.FieldAttributes.Public | Mono.Cecil.FieldAttributes.Static, game.TypeSystem.String);
-var slots = new FieldDefinition("auditSlots", Mono.Cecil.FieldAttributes.Public | Mono.Cecil.FieldAttributes.Static, game.TypeSystem.Int32);
 uiDef.Fields.Add(output);
-uiDef.Fields.Add(slots);
 void Stub(MethodDefinition m, Instruction body)
 {
     m.Body = new Mono.Cecil.Cil.MethodBody(m);
@@ -50,7 +64,6 @@ void Stub(MethodDefinition m, Instruction body)
     m.Body.Instructions.Add(Instruction.Create(OpCodes.Ret));
 }
 
-Stub(game.GetType("PlayerStore").Methods.Single(x => x.Name == "GetShowcaseTypeVisitorCount"), Instruction.Create(OpCodes.Ldsfld, slots));
 foreach (var m in game.GetType("ShowcaseHelper").Methods.Where(x => x.Name is "GetDiscerningShopperChance" or "GetDiscerningShopperCooldownOpenings"))
     Stub(m, Instruction.Create(OpCodes.Ldc_I4_0));
 foreach (var m in game.GetType("LocHelper").Methods.Where(x => (x.Name == "GetLocalizedMechanic" || x.Name == "GetLocalizedUI") && x.ReturnType.Name == "String" && x.Parameters[0].ParameterType.Name == "String"))
@@ -68,19 +81,13 @@ if (water != null)
 // visit tracking and cosmetic/dialogue factories. Pass the selected ID through.
 var mgrDef = game.GetType("StoreClientManager");
 var clientDef = game.GetType("StoreClient");
-var attraction = new FieldDefinition("auditAttraction", Mono.Cecil.FieldAttributes.Public | Mono.Cecil.FieldAttributes.Static, game.TypeSystem.Int32);
-var sampleClient = new FieldDefinition("auditClient", Mono.Cecil.FieldAttributes.Public | Mono.Cecil.FieldAttributes.Static, clientDef);
-uiDef.Fields.Add(attraction);
-uiDef.Fields.Add(sampleClient);
-Stub(game.GetType("PlayerStore").Methods.Single(x => x.Name == "GetCurrentStoreAttractiveness"), Instruction.Create(OpCodes.Ldsfld, attraction));
-foreach (var m in mgrDef.Methods.Where(x => x.Name.StartsWith("IsClientBlockedBy")))
+foreach (var m in mgrDef.Methods.Where(x => x.Name is "IsClientBlockedBySpecialist" or "IsClientBlockedByPopCulture"))
     Stub(m, Instruction.Create(OpCodes.Ldc_I4_0));
-foreach (var m in mgrDef.Methods.Where(x => x.Name == "TrackClient"))
-    Stub(m, Instruction.Create(OpCodes.Nop));
 var create = game.GetType("StoreClientListDict").Methods.Single(m => m.Name == "CreateStoreClient");
 create.Body = new Mono.Cecil.Cil.MethodBody(create);
 var emit = create.Body.GetILProcessor();
-emit.Emit(OpCodes.Ldsfld, sampleClient);
+// Each selected buyer needs a distinct object or later rows overwrite earlier rows.
+emit.Emit(OpCodes.Newobj, clientDef.Methods.Single(m => m.IsConstructor && !m.IsStatic && !m.HasParameters));
 emit.Emit(OpCodes.Dup);
 emit.Emit(OpCodes.Ldarg_0);
 emit.Emit(OpCodes.Stfld, clientDef.Fields.Single(f => f.Name == "identifier"));
@@ -159,10 +166,33 @@ foreach (var i in game.GetType("ShowcaseHelper").Methods.Where(x => x.Name is "G
         i.Operand = null;
     }
 
+if (donated)
+{
+    var loc = game.GetType("LocHelper");
+    Stub(loc.Methods.Single(m => m.Name == "Get" && m.Parameters.Count == 3), Instruction.Create(OpCodes.Ldarg_1));
+    foreach (var m in loc.Methods.Where(m => m.Name is "HasEntry" or "RefreshOnLocaleChange"))
+        Stub(m, Instruction.Create(m.ReturnType.Name == "Boolean" ? OpCodes.Ldc_I4_0 : OpCodes.Nop));
+    // Exercise the game's actual mod CSV loader, lookup, locale fallback and formatting.
+    // Only the source of the locale code and Unity's logging sink require replacement.
+    var language = new FieldDefinition("auditLocale", Mono.Cecil.FieldAttributes.Public | Mono.Cecil.FieldAttributes.Static, game.TypeSystem.String);
+    uiDef.Fields.Add(language);
+    var body = game.GetType("ModHelper").Methods.Single(m => m.Name == "GetLocalized" && m.Parameters.Count == 3).Body;
+    var getLocale = body.Instructions.Single(i => i.Operand is MethodReference mr && mr.Name == "get_SelectedLocale");
+    var code = body.Instructions.Single(i => i.Operand is MethodReference mr && mr.Name == "get_Code");
+    getLocale.OpCode = OpCodes.Ldsfld;
+    getLocale.Operand = language;
+    for (var i = getLocale.Next; i != code.Next; i = i.Next) { i.OpCode = OpCodes.Nop; i.Operand = null; }
+    foreach (var op in game.GetType("ModLoader").Methods.Single(m => m.Name == "LoadLocalization").Body.Instructions)
+        if (op.Operand is MethodReference mr && mr.DeclaringType.FullName == "UnityEngine.Debug" && mr.Parameters.Count == 1)
+        { op.OpCode = OpCodes.Pop; op.Operand = null; }
+}
 using var gameBytes = new MemoryStream();
 game.Write(gameBytes);
 gameBytes.Position = 0;
 var native = Assembly.Load(gameBytes.ToArray());
+if (donated)
+    foreach (var entry in args[3])
+        Assembly.LoadFrom(args[entry == 'B' ? 1 : entry == 'D' ? 4 : 2]);
 if (args[3] == "adfirst")
     Assembly.LoadFrom(args[2]);
 var mod = Assembly.LoadFrom(Path.GetFullPath(args[1]));
@@ -241,20 +271,30 @@ N("EmporiumEntry").GetField("<Instance>k__BackingField", flags)!.SetValue(null, 
 var manager = Un(N("StoreClientManager"));
 var stack = (IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(N("StoreClient")))!;
 Set(manager, "clientStack", stack);
-var shell = Un(N("StoreClient"));
-N("ClienteleUIManager").GetField("auditClient", flags)!.SetValue(null, shell);
-string Open(int attractionValue = 100)
+Set(manager, "clientTracker", new Dictionary<string, int>());
+Set(store, "startingPerks", Activator.CreateInstance(typeof(List<>).MakeGenericType(N("StartingPerk"))));
+var service = Un(N("StoreService"));
+Set(service, "id", "BUY_REFERAL");
+var services = (IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(N("StoreService")))!;
+services.Add(service);
+Set(store, "storeService", services);
+var upgrades = (IDictionary)Activator.CreateInstance(N("PlayerStore").GetField("networkUpgrade", flags)!.FieldType)!;
+foreach (string key in new[] { "SHOWCASE_I", "SHOWCASE_II" }) upgrades.Add(key, Un(N("NetworkUpgrade")));
+Set(store, "networkUpgrade", upgrades);
+List<(string id, string type)> Queue(int attractionValue = 100)
 {
     stack.Clear();
-    N("ClienteleUIManager").GetField("auditAttraction", flags)!.SetValue(null, attractionValue);
+    Set(store, "baseStoreAttractiveness", attractionValue);
     Apply(N("StoreClientManager"), "HandleShowcaseClient", manager);
-    if (stack.Count == 0)
-        return "";
-    if (stack.Count != 1 || (string)N("StoreClient").GetField("attractedType", flags)!.GetValue(stack[0])! != "BRAINDANCE_EXPANSION_MEDIA")
-        return "wrong queue";
-    return (string)N("StoreClient").GetField("identifier", flags)!.GetValue(stack[0])!;
+    return stack.Cast<object>().Select(c => ((string)N("StoreClient").GetField("identifier", flags)!.GetValue(c)!,
+        (string)N("StoreClient").GetField("attractedType", flags)!.GetValue(c)!)).ToList();
 }
-
+string Open(int attractionValue = 100)
+{
+    var queue = Queue(attractionValue);
+    if (queue.Count == 0) return "";
+    return queue.Count == 1 && queue[0].type == "BRAINDANCE_EXPANSION_MEDIA" ? queue[0].id : "wrong queue";
+}
 var front = Grid();
 var back = Grid();
 Set(shop, "<frontInvinvElement>k__BackingField", front);
@@ -298,7 +338,14 @@ const string cat = "BRAINDANCE_EXPANSION_MEDIA";
 var bdPatch = new Harmony("probe.bd");
 var adPatch = new Harmony("probe.ad");
 var panel = Un(N("ClienteleUIManager"));
-void Slots(int count) => N("ClienteleUIManager").GetField("auditSlots", flags)!.SetValue(null, count);
+void Slots(int count)
+{
+    Set(service, "isUsing", count >= 2);
+    Set(upgrades["SHOWCASE_I"]!, "state", count >= 3 ? 2 : 0);
+    Set(upgrades["SHOWCASE_II"]!, "state", count >= 4 ? 2 : 0);
+    if ((int)Apply(N("PlayerStore"), "GetShowcaseTypeVisitorCount", store)! != count)
+        throw new InvalidOperationException("Native referral / showcase upgrade count mismatch");
+}
 Slots(1);
 string Screen()
 {
@@ -312,7 +359,10 @@ List<string> Types() => (List<string>)Apply(N("ShowcaseHelper"), "GetDisplayCase
 List<(string, string)> Clients() => (List<(string, string)>)Apply(N("ShowcaseHelper"), "GetDisplayCaseCustomer", null)!;
 void BdPatch()
 {
-    foreach (string name in new[] { "ShowcaseRankingScope", "AddBraindanceToNativeRanking", "BraindanceClientType" })
+    // Old workshop binaries have an extra scope class. Use them unchanged as negative controls.
+    var oldScope = M("BraindanceBuyers").GetNestedType("ShowcaseRankingScope", flags);
+    if (oldScope != null) bdPatch.CreateClassProcessor(oldScope).Patch();
+    foreach (string name in new[] { "AddBraindanceToNativeRanking", "BraindanceClientType" })
         bdPatch.CreateClassProcessor(M("BraindanceBuyers+" + name)).Patch();
 }
 
@@ -324,7 +374,7 @@ veto.Patch(N("PlayerStore").GetMethod("GetTypesByValue", flags)!,
     prefix: new HarmonyMethod(typeof(Veto), nameof(Veto.Extend)) { priority = Priority.First + 100, before = new[] { "probe.bd" } });
 var mode = args[3];
 Console.WriteLine("Mode=" + mode + " Harmony=" + typeof(Harmony).Assembly.FullName);
-if (mode != "adfirst")
+if (!donated && mode != "adfirst")
     BdPatch();
 if (mode == "late")
     Check(Screen().Contains("no_merch"), "early refresh without billboard");
@@ -350,32 +400,39 @@ if (mode == "solo")
     return;
 }
 
-var mod2 = Assembly.LoadFrom(args[2]);
-Type B(string name) => mod2.GetType("PawnshopBillboards." + name, true)!;
-var provider = Un(N("LoadedMod"));
-var manifest = Un(N("ModManifest"));
-Set(manifest, "ID", "PawnshopBillboards");
-Set(provider, "Manifest", manifest);
-Set(provider, "IsEnabled", true);
-Set(provider, "Assembly", mod2);
-((IList)N("ModLoader").GetField("mods", flags)!.GetValue(null)!).Add(provider);
+Assembly? mod2 = null;
+object provider = null!, rec = null!;
+Type B(string name) => mod2!.GetType("PawnshopBillboards." + name, true)!;
 void BF(string t, string f, object? v) => B(t).GetField(f, flags)!.SetValue(null, v);
-BF("Core", "Enabled", true);
-BF("BillboardManager", "owner", store);
-BF("BillboardManager", "run", "audit");
-BF("BillboardManager", "initialized", true);
-BF("HangingStorage", "Inventory", hanging);
-var rec = Activator.CreateInstance(B("Placement"), true)!;
-Set(rec, "id", signId);
-Set(rec, "brightness", 1);
-((IDictionary)B("BillboardManager").GetField("records", flags)!.GetValue(null)!).Add(42, rec);
-foreach (string name in new[] { "GetDisplayCaseType", "GetTypeTotalValue" })
-    adPatch.Patch(N("ShowcaseHelper").GetMethod(name, flags)!, transpiler: new HarmonyMethod(B("HangingDisplayEffectsHook"), "Transpiler"));
-foreach (var patchName in new[] { "HangingForecastHook", "HangingSignCountHook", "AdvertisingInventoryChangeHook" })
-    adPatch.CreateClassProcessor(B(patchName)).Patch();
+void BillboardPatch()
+{
+    mod2 = Assembly.LoadFrom(args[2]);
+    provider = Un(N("LoadedMod"));
+    var manifest = Un(N("ModManifest"));
+    Set(manifest, "ID", "PawnshopBillboards");
+    Set(provider, "Manifest", manifest);
+    Set(provider, "IsEnabled", true);
+    Set(provider, "Assembly", mod2);
+    rec = Activator.CreateInstance(B("Placement"), true)!;
+    Set(rec, "id", signId);
+    Set(rec, "brightness", 1);
+    ((IList)N("ModLoader").GetField("mods", flags)!.GetValue(null)!).Add(provider);
+    BF("Core", "Enabled", true);
+    BF("BillboardManager", "owner", store);
+    BF("BillboardManager", "run", "audit");
+    BF("BillboardManager", "initialized", true);
+    BF("HangingStorage", "Inventory", hanging);
+    ((IDictionary)B("BillboardManager").GetField("records", flags)!.GetValue(null)!).Add(42, rec);
+    if (donated) { adPatch.PatchAll(mod2); return; }
+    foreach (string name in new[] { "GetDisplayCaseType", "GetTypeTotalValue" })
+        adPatch.Patch(N("ShowcaseHelper").GetMethod(name, flags)!, transpiler: new HarmonyMethod(B("HangingDisplayEffectsHook"), "Transpiler"));
+    foreach (var patchName in new[] { "HangingForecastHook", "HangingSignCountHook", "AdvertisingInventoryChangeHook" })
+        adPatch.CreateClassProcessor(B(patchName)).Patch();
+}
+if (!donated) BillboardPatch();
 if (mode == "adfirst")
     BdPatch();
-Check(Harmony.GetPatchInfo(target).Owners.Contains("probe.bd") && Harmony.GetPatchInfo(target).Owners.Contains("probe.ad"), "both Harmony owners present");
+if (!donated) Check(Harmony.GetPatchInfo(target).Owners.Contains("probe.bd") && Harmony.GetPatchInfo(target).Owners.Contains("probe.ad"), "both Harmony owners present");
 IList Visible() => (IList)Apply(B("HangingAdvertising"), "DisplayItems", null, showcase)!;
 void ResetCache() => Apply(B("HangingAdvertising"), "Invalidate", null);
 object AddDisc(object grid, long price, int id)
@@ -398,6 +455,236 @@ void SetPrice(object d, long price)
 }
 
 void SetTape(object d, object t) => Tag(d, "braindance_expansion.tape_v1", (string)Apply(M("Tape"), "Encode", t)!);
+if (donated)
+{
+    const string organType = "pcc_organ", stoneType = "pcc_kidney_stone";
+    var guestMod = Assembly.LoadFrom(args[4]);
+    Type D(string name) => guestMod.GetType("ProbablyDonated." + name, true)!;
+    var guestPatch = new Harmony("probe.donated");
+    object RegisterFiles(Assembly owner, string id)
+    {
+        var loaded = Activator.CreateInstance(N("LoadedMod"), true)!;
+        var descriptor = Un(N("ModManifest"));
+        Set(descriptor, "ID", id);
+        Set(descriptor, "Name", id);
+        Set(loaded, "Manifest", descriptor);
+        Set(loaded, "Assembly", owner);
+        Set(loaded, "IsEnabled", true);
+        Set(loaded, "FolderPath", Path.GetDirectoryName(owner.Location));
+        ((IList)N("ModLoader").GetField("mods", flags)!.GetValue(null)!).Add(loaded);
+        Apply(N("ModLoader"), "LoadLocalization", Un(N("ModLoader")), loaded);
+        return loaded;
+    }
+    void Language(string code) => N("ClienteleUIManager").GetField("auditLocale", flags)!.SetValue(null, code);
+    string Label(string key) => (string)Apply(N("TypeHelper"), "GetTypeDisplayName", null, key)!;
+    Set(panel, "panel", Un(N("ClienteleUIManager").GetField("panel", flags)!.FieldType));
+    Language("zh");
+    foreach (char which in mode)
+    {
+        Console.WriteLine("INSTALL " + which);
+        if (which == 'B')
+        {
+            bdPatch.PatchAll(mod);
+            RegisterFiles(mod, "braindance_expansion");
+        }
+        else if (which == 'A') BillboardPatch();
+        else if (which == 'D')
+        {
+            guestPatch.PatchAll(guestMod);
+            var files = RegisterFiles(guestMod, "probably_chest_cavity");
+            Apply(D("ItemTypeLocalization"), "OnModAssetsLoaded", null, files);
+        }
+        else throw new ArgumentException(mode);
+    }
+    Console.WriteLine($"PATCHES BD={bdPatch.GetPatchedMethods().Count()} D={guestPatch.GetPatchedMethods().Count()} A={adPatch.GetPatchedMethods().Count()}");
+    Check(new[] { "probe.bd", "probe.donated" }.All(Harmony.GetPatchInfo(target).Owners.Contains), "both ranking owners installed");
+    Check(mode.Contains("A") == (adPatch.GetPatchedMethods().Any() && mod2 != null),
+        "only requested billboard integration active");
+    // Load the actual embedded visitor rules, leaving unrelated NPCs and surgery UI uninitialized.
+    var daily = Un(D("DailyVisits"));
+    var config = Apply(D("DailyNpcCatalog"), "Load", null)!;
+    Set(daily, "Catalog", config);
+    var roster = Un(D("NpcRoster"));
+    Set(roster, "Daily", daily);
+    var visits = Un(D("NpcVisits"));
+    Set(visits, "roster", roster);
+    D("NpcVisits").GetField("active", flags)!.SetValue(null, visits);
+    var firstDay = (int)Read(Read(config, "Director"), "FirstDay");
+    var upgrade = Un(N("NetworkUpgrade"));
+    upgrades.Add("probably_chest_cavity.organ_trading", upgrade);
+    Set(upgrade, "state", 2);
+    int day = Math.Max(firstDay, 40);
+    Set(station, "dayCounter", day);
+    var initial = ((List<string>)N("TypeHelper").GetField("MAJOR_TYPES_LIST", flags)!.GetValue(null)!).ToArray();
+    string[] keys = { cat, organType, stoneType };
+    foreach (string language in new[] { "zh", "en", "es", "ja", "ru", "zh" })
+    {
+        Language(language);
+        var names = keys.Select(Label).ToArray();
+        Console.WriteLine("LABEL " + language + " | " + string.Join(" | ", names));
+        Check(names.Distinct().Count() == 3 && names.All(s => !string.IsNullOrWhiteSpace(s) && !s.Contains("?") && !s.StartsWith("type_")) &&
+            (language != "zh" || names.SequenceEqual(new[] { "超梦", "器官", "肾结石" })), "localized labels " + language);
+    }
+    Check(Label("FOOD") == "type_food" && Label("EXTERNAL") == "type_external", "unowned labels remain native");
+    Check(new[] { "BRAINDANCE_EXPANSION_UNFINISHED", "BRAINDANCE_EXPANSION_RENTAL", "BRAINDANCE_EXPANSION_COPY", "braindance_expansion.ordinary_supplier_sign" }
+        .Select(Label).SequenceEqual(new[] { "未完成", "仅限出租", "复制品", "超梦" }), "other original BD labels");
+    object AddProduct(string type, int value)
+    {
+        var product = NewDisc(showcase, value);
+        Set(product, "identifier", "test_" + type);
+        Set(product, "itemTypes", new List<string> { type });
+        Tag(product, "IS_OWNED_TAG", true);
+        Tag(product, type, true);
+        return product;
+    }
+
+    // Run the same items through the game's merchandise UI, type list, buyer selection and
+    // opening queue. Customers read back from clientStack must match in both order and identity.
+    var media = AddDisc(showcase, 600, 45);
+    var organ = AddProduct(organType, 800);
+    Console.WriteLine($"ENV trial={trial} mode={mode} firstDay={firstDay} day={day} draw={(trial - .5f) / 10f:0.00}");
+    int cases = 0;
+    void ExpectQueue(string label, int places, params (string type, string buyer)[] expected)
+    {
+        Slots(places);
+        var screen = Screen();
+        var types = Types();
+        var clients = Clients();
+        var queued = Queue();
+        string names = string.Concat(expected.Select(x => "- ui_clientele_buyer (" + Label(x.type) + ")\n"));
+        var expectedRows = expected.Select(x => (x.buyer, x.type)).ToArray();
+        bool ok = screen == names && !screen.Contains("?") && !screen.Contains("？") &&
+            types.SequenceEqual(expected.Select(x => x.type)) && types.Count == types.Distinct().Count() &&
+            clients.SequenceEqual(expectedRows) && queued.SequenceEqual(expectedRows) &&
+            queued.Select(x => x.id).Distinct().Count() == queued.Count;
+        Console.WriteLine($"CASE {label} | slots={places} | {screen.Trim().Replace("\n", " / ")} | " +
+            $"types={string.Join(",", types)} | buyers={string.Join(",", clients.Select(x => x.Item1))} | " +
+            $"queued={string.Join(",", queued.Select(x => x.id + "@" + x.type))} | {(ok ? "OK" : "FAIL")}");
+        Check(ok, label);
+        cases++;
+    }
+
+    var bd600 = (cat, hobby);
+    var bd1000 = (cat, upper);
+    var organ800 = (organType, "organ_upper_buyer");
+    // The other mod draws a stone buyer first, excluding that NPC when it then rolls for organs.
+    string DonatedBuyer(int price, bool stones, string? exclude) =>
+        (string)Read(Apply(D("DailyNpcDirector"), "ShowcaseBuyer", null, config, day, price,
+            (Func<double>)(() => (trial - .5f) / 10f), stones, exclude)!, "Id");
+    string stoneId = DonatedBuyer(700, true, null);
+    string organId = DonatedBuyer(500, false, stoneId);
+    Check(new[] { stoneId, organId }.OrderBy(x => x).SequenceEqual(new[] { "organ_med_buyer", "organ_rev_medic" }),
+        "distinct donor buyer pool matches 0.5.3");
+    var stone700 = (stoneType, stoneId);
+    ExpectQueue("organ800-bd600", 2, organ800, bd600);
+    Check(Queue(99).Count == 0, "attractiveness 99 respects the original opening gate");
+    ExpectQueue("one-slot-organ", 1, organ800);
+    SetPrice(media, 1000);
+    ExpectQueue("bd1000-organ800", 2, bd1000, organ800);
+    ExpectQueue("one-slot-bd", 1, bd1000);
+    SetPrice(media, 800);
+    ExpectQueue("equal800", 2, organ800, bd600);
+    SetPrice(media, 600);
+
+    // A newer save has the explicit type, an older one may have only the tape tag.
+    Check(Move(false, media), "take tape out before updating its saved category");
+    Apply(N("GameItem"), "SetGameItemType", media, cat);
+    Check(Move(true, media), "put typed tape back in the showcase");
+    Veto.Variant = "prelisted";
+    ExpectQueue("type-already-listed", 2, organ800, bd600);
+    SetTape(media, raw);
+    ExpectQueue("master-not-for-sale", 2, organ800);
+    SetTape(media, tape);
+    Tag(media, "IS_OWNED_TAG", false);
+    ExpectQueue("unowned", 2, organ800);
+    Tag(media, "IS_OWNED_TAG", true);
+    Veto.Variant = "";
+    Set(upgrade, "state", 0);
+    ExpectQueue("organ-trading-locked", 2, bd600);
+    Set(upgrade, "state", 2);
+    Set(station, "dayCounter", firstDay - 1);
+    Check(Types().SequenceEqual(new[] { cat }) && Queue().Count == 0, "day before donated eligibility and vanilla tutorial");
+    Set(station, "dayCounter", day);
+
+    var stone = AddProduct(stoneType, 700);
+    if (mode.Contains("A")) ResetCache();
+    ExpectQueue("all-three", 3, organ800, stone700, bd600);
+    ExpectQueue("lower-bd-cut-off", 2, organ800, stone700);
+    SetPrice(media, 1000);
+    ExpectQueue("higher-bd-displaces-stone", 2, bd1000, organ800);
+    SetPrice(organ, 500);
+    ExpectQueue("all-three-reversed", 3, bd1000, stone700, (organType, organId));
+    SetPrice(organ, 800);
+    SetPrice(media, 600);
+
+    var foodItem = AddProduct("FOOD", 650);
+    if (mode.Contains("A")) ResetCache();
+    ExpectQueue("plus-vanilla-food", 4, organ800, stone700, ("FOOD", "privateChef"), bd600);
+    Bag(showcase).Remove(foodItem);
+    Bag(showcase).Remove(stone);
+    if (mode.Contains("A")) ResetCache();
+    foreach (var variant in Veto.Variants)
+    {
+        Veto.Variant = variant;
+        ExpectQueue("types-" + variant, 2, organ800, bd600);
+    }
+    Veto.Variant = "";
+    // A daily visit already resolved by the other mod must not be granted again.
+    var state = Activator.CreateInstance(D("DailyDirectorState"), true)!;
+    Set(state, "LastEvaluatedDay", day);
+    var data = (IDictionary)Apply(N("PlayerStore"), "ModData", store)!;
+    const string stateKey = "probably_chest_cavity.npc.daily_director";
+    var persisted = (string)Apply(D("DailyDirectorState"), "Save", state)!;
+    data[stateKey] = persisted;
+    Check(Types().SequenceEqual(new[] { organType, cat }) && Queue().SequenceEqual(new[] { (hobby, cat) }) &&
+        (string)data[stateKey]! == persisted, "respect the other mod's daily visit guard and saved state");
+    data.Remove(stateKey);
+    Check(((List<string>)N("TypeHelper").GetField("MAJOR_TYPES_LIST", flags)!.GetValue(null)!).SequenceEqual(initial),
+        "no changes to global categories");
+    var visibleBefore = Screen();
+    for (int i = 0; i < 25; i++)
+        if (Screen() != visibleBefore) throw new InvalidOperationException("forecast changed on repeat");
+    ExpectQueue("repeat-25", 2, organ800, bd600);
+    Check(Move(false, media), "remove media through game inventory");
+    ExpectQueue("removed", 2, organ800);
+    Check(Move(true, media), "reinsert media through game inventory");
+    ExpectQueue("restored", 2, organ800, bd600);
+    // Another extension can refresh the UI or fail while assessing prices.
+    bool nested = false;
+    Veto.DuringRank = () =>
+    {
+        Veto.DuringRank = null;
+        Check(Move(false, media), "remove the tape for a nested ranking");
+        try { nested = Types().SequenceEqual(new[] { organType }); }
+        finally { Check(Move(true, media), "restore the tape after nested ranking"); }
+    };
+    Check(Types().SequenceEqual(new[] { organType, cat }) && nested, "independent nested snapshots");
+    var fault = new InvalidOperationException("foreign price failure");
+    Veto.DuringRank = () => throw fault;
+    bool propagated = false;
+    try { Types(); }
+    catch (TargetInvocationException e) when (ReferenceEquals(e.InnerException, fault)) { propagated = true; }
+    finally { Veto.DuringRank = null; }
+    Check(propagated, "unrelated price exceptions are not swallowed");
+    Veto.Enabled = true;
+    Check(Types().Count == 0 && Veto.Hits == 1, "respect another extension's forecast veto");
+    Veto.Enabled = false;
+    ExpectQueue("after-veto-and-error", 2, organ800, bd600);
+    // A fourth extension may project a filtered list after the shelf or wall read.
+    // Exercise both precedence orders only after the unmodified pair/triple cases.
+    Veto.StockType = typeof(List<>).MakeGenericType(N("GameItem"));
+    Veto.Hidden = media;
+    veto.Patch(target, transpiler: new HarmonyMethod(typeof(Veto), nameof(Veto.FilterStock))
+        { priority = trial % 2 == 0 ? Priority.High : Priority.Low });
+    ExpectQueue("foreign-stock-hide-media", 2, organ800);
+    Veto.Hidden = organ;
+    ExpectQueue("foreign-stock-hide-organ", 2, bd600);
+    Veto.Hidden = null;
+    ExpectQueue("foreign-stock-restored", 2, organ800, bd600);
+    Console.WriteLine($"RESULT order={mode} trial={trial} checks={passed} cases={cases} failures={failures}");
+    if (failures != 0) throw new InvalidOperationException("Joint showcase assertions failed");
+    return;
+}
 int samples = 0;
 void Expect(string id, string label, bool trace = true)
 {
@@ -635,15 +922,34 @@ if (failures != 0)
 public static class Veto
 {
     public static IEnumerable<T> BrokenProvider<T>() => throw new InvalidOperationException("simulated unavailable wall query");
-    public static readonly string[] Variants = { "copy", "extended", "reversed", "filtered", "prelisted" };
+    public static readonly string[] Variants = { "copy", "extended", "extended-64", "reversed", "filtered", "prelisted" };
     public static string Variant = "";
+    public static Type StockType = null!;
+    public static object? Hidden;
+    public static IEnumerable<CodeInstruction> FilterStock(IEnumerable<CodeInstruction> instructions)
+    {
+        var filter = typeof(Veto).GetMethod(nameof(Visible))!.MakeGenericMethod(StockType.GetGenericArguments()[0]);
+        foreach (var op in instructions)
+        {
+            yield return op;
+            if (op.operand is MethodInfo method && method.ReturnType == StockType &&
+                (method.Name == "get_childItems" || method.Name == "DisplayItems"))
+                yield return new CodeInstruction(System.Reflection.Emit.OpCodes.Call, filter);
+        }
+    }
+    public static List<T> Visible<T>(List<T> stock) => stock.Where(item => !ReferenceEquals(item, Hidden)).ToList();
+    public static Action? DuringRank;
     public static void Extend(ref List<string> __1)
     {
+        DuringRank?.Invoke();
         if (Variant.Length == 0) return;
         __1 = new List<string>(__1);
         switch (Variant)
         {
             case "extended": __1.Add("OTHER_MOD"); break;
+            case "extended-64":
+                for (int i = 0; i < 64; i++) __1.Add("OTHER_MOD_" + i);
+                break;
             case "reversed": __1.Reverse(); break;
             case "filtered": __1.RemoveAt(0); break;
             case "prelisted": __1.Add("BRAINDANCE_EXPANSION_MEDIA"); break;

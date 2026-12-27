@@ -150,7 +150,16 @@ namespace BraindanceExpansion
             ("sensory-mismatch", -150, -5, EditKind.SensoryRemapping),
             ("screen-shake", -75, -3, EditKind.Stabilization),
         };
-        internal static bool IsKnown(string id) => All.Any(f=>f.Id==id);
+        // Cache identifiers only. Prices and translations can change during a session.
+        private static readonly IReadOnlyDictionary<EditKind, IReadOnlyList<string>> RepairIds =
+            All.GroupBy(f => f.Repair).ToDictionary(g => g.Key,
+                g => (IReadOnlyList<string>)Array.AsReadOnly(g.Select(f => f.Id).ToArray()));
+
+        internal static bool IsKnown(string id)
+        {
+            foreach (var fault in All) if (fault.Id == id) return true;
+            return false;
+        }
         internal static int Value(string id)
         {
             foreach(var f in All) if(f.Id==id)
@@ -163,8 +172,13 @@ namespace BraindanceExpansion
                 return Balance.Int("complexity.trait."+id,f.Complexity,-1000,1000,"瑕疵复杂度减值。");
             return 0;
         }
-        internal static bool Repairs(EditKind edit,string id) => All.Any(f=>f.Id==id && f.Repair==edit);
-        internal static string[] RepairedBy(EditKind edit) => All.Where(f=>f.Repair==edit).Select(f=>f.Id).ToArray();
+        internal static bool Repairs(EditKind edit, string id)
+        {
+            foreach (var fault in All) if (fault.Id == id && fault.Repair == edit) return true;
+            return false;
+        }
+        internal static IReadOnlyList<string> RepairedBy(EditKind edit) =>
+            RepairIds.TryGetValue(edit, out var ids) ? ids : Array.Empty<string>();
     }
 
     // Recording data is shared by suppliers, actors, machines and saves.

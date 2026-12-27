@@ -82,6 +82,30 @@ namespace BraindanceExpansion
             lastJacksonStockSnapshot = null;
         }
 
+        // In newer builds both inventor callbacks receive the result of this same
+        // native query. Bind once without creating a hard dependency on it in 1.0.1.5.
+        private static readonly Func<List<GameItem>>? OwnedWithStash = BindOwnedWithStash();
+
+        private static Func<List<GameItem>>? BindOwnedWithStash()
+        {
+            var method = typeof(HiddenStashHelper).GetMethod("GetAllOwnedItemsWithStash",
+                System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public |
+                System.Reflection.BindingFlags.NonPublic, null, Type.EmptyTypes, null);
+            if (method == null || method.ReturnType != typeof(List<GameItem>)) return null;
+            return (Func<List<GameItem>>)Delegate.CreateDelegate(typeof(Func<List<GameItem>>), method);
+        }
+
+        private static List<GameItem> IncludeLegacyStash(List<GameItem> owned)
+        {
+            var parked = HiddenStashHelper.GetParkedItems();
+            if (parked.Count == 0) return owned;
+            // The inventor callback shares its list with other subscribers.
+            var all = new List<GameItem>(owned.Count + parked.Count);
+            all.AddRange(owned);
+            all.AddRange(parked);
+            return all;
+        }
+
         private static void OnJacksonStock(List<GameItem> owned)
         {
             if (!enabled || placingJackson || !PlayerStore.HasInstance) return;
@@ -99,8 +123,9 @@ namespace BraindanceExpansion
                 if (!CashOnlyEditorService.EditorUnlocked) return;
                 int roll = UnityEngine.Random.Range(0, 100);
                 bool licensed = CashOnlyEditorService.CopyLicenseUnlocked;
-                bool needsCopier = licensed && !owned.Exists(IsOwnedCopier) && !HiddenStashHelper.GetParkedItems().Exists(IsOwnedCopier);
-                bool needsPrinter = !owned.Exists(IsOwnedPrinter) && !HiddenStashHelper.GetParkedItems().Exists(IsOwnedPrinter);
+                if (OwnedWithStash == null) owned = IncludeLegacyStash(owned);
+                bool needsCopier = licensed && !owned.Exists(IsOwnedCopier);
+                bool needsPrinter = !owned.Exists(IsOwnedPrinter);
                 var batch = EditorCommerceRules.JacksonBatch(roll, n => UnityEngine.Random.Range(0, n), licensed);
                 bool copierListed = needsCopier && Offer(store, EditorCommerceRules.Machines[0]);
                 bool printerListed = needsPrinter && Offer(store, EditorCommerceRules.ShellPrinterStock);
@@ -131,7 +156,7 @@ namespace BraindanceExpansion
         private const string BoughtKey = "editor_basic_chips_bought_v1";
         private static int Bought => ModHelper.GetModDataInt(ExpansionMod.Id, BoughtKey, 0);
 
-        // The native snapshot includes nested inventories. Parked items are stored separately.
+        // Only the doctor remembers purchases. The retired editor checks current ownership.
         private static int CoveredBasics(List<GameItem> owned)
         {
             int before = Bought, bought = before, held = 0;
@@ -152,7 +177,6 @@ namespace BraindanceExpansion
                 if (item.IsTag("BOUGHT_PRICE_TAG")) bought |= bit;
             }
             foreach (var item in owned) Observe(item);
-            foreach (var item in HiddenStashHelper.GetParkedItems()) Observe(item);
             if (bought != before) ModHelper.SetModDataInt(ExpansionMod.Id, BoughtKey, bought);
             return bought | held;
         }
@@ -213,7 +237,7 @@ namespace BraindanceExpansion
                 queuedDay = day;
         }
 
-        private static HashSet<string> AvailableChips(IEnumerable<GameItem> items)
+        private static HashSet<string> AvailableChips(List<GameItem> items)
         {
             var available = new HashSet<string>(StringComparer.Ordinal);
             foreach (var item in items)
@@ -280,7 +304,7 @@ namespace BraindanceExpansion
                     // Prioritize the guaranteed content reader before the larger random chip assortment.
                     var shop = EmporiumEntry.Instance;
                     var available = shop == null ? null : AvailableChips(
-                        shop.GetAllOwnedItems(false, true).Concat(HiddenStashHelper.GetParkedItems()));
+                        OwnedWithStash?.Invoke() ?? IncludeLegacyStash(shop.GetAllOwnedItems(false, true)));
                     var stock = EditorCommerceRules.RetiredStock(n => UnityEngine.Random.Range(0, n),
                         CashOnlyEditorService.CopyLicenseUnlocked, available);
                     foreach (var listing in new[] { RentalAppraiser.Listing }.Concat(stock).Append(BraindanceStorage.Listing))

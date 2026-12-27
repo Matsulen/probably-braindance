@@ -65,18 +65,8 @@ namespace BraindanceExpansion
             item.RemoveGameItemType(TypeHelper.LOWTECH);
             ApplyCategory(item, state?.Role == TapeRole.Finished);
             NativeCategory.SyncCopy(item, state);
-            bool isLuxury = TapeMarketRules.HasLuxuryType(state);
-            if (isLuxury && !item.IsGameItemType(TypeHelper.LUXURY_ITEM))
-                item.SetGameItemType(TypeHelper.LUXURY_ITEM);
-            else if (!isLuxury && item.IsGameItemType(TypeHelper.LUXURY_ITEM))
-                item.RemoveGameItemType(TypeHelper.LUXURY_ITEM);
-            if (state?.Role == TapeRole.Raw && NativeCategory.EnsureUnfinished())
-            {
-                if (!item.IsGameItemType(NativeCategory.UnfinishedType))
-                    item.SetGameItemType(NativeCategory.UnfinishedType);
-            }
-            else if (item.IsGameItemType(NativeCategory.UnfinishedType))
-                item.RemoveGameItemType(NativeCategory.UnfinishedType);
+            NativeCategory.Set(item, TypeHelper.LUXURY_ITEM, TapeMarketRules.HasLuxuryType(state));
+            NativeCategory.Set(item, NativeCategory.UnfinishedType, state?.Role == TapeRole.Raw);
             if (state == null)
             {
                 item.name = L("unreadable_tape");
@@ -168,14 +158,7 @@ namespace BraindanceExpansion
         private static void ApplyCategory(GameItem item, bool finishedOrPlayer)
         {
             item.SetEnableDisableTag(CategoryTag, finishedOrPlayer);
-            // The category drives native gameplay even before the localized label is ready.
-            if (finishedOrPlayer)
-            {
-                if (!item.IsGameItemType(NativeCategory.Type))
-                    item.SetGameItemType(NativeCategory.Type);
-            }
-            else if (item.IsGameItemType(NativeCategory.Type))
-                item.RemoveGameItemType(NativeCategory.Type);
+            NativeCategory.Set(item, NativeCategory.Type, finishedOrPlayer);
         }
 
         private static void ResetPendingTapeLoads(string unused) { RoughCutPanel.CloseAll(); MaskedMediaLoaded.Clear(); RentalMediaLoaded.Clear(); }

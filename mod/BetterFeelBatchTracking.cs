@@ -35,7 +35,9 @@ namespace BraindanceExpansion
             int sold = fixture == 1 ? day - 1 : day - 3;
             qaMemory = qaMemory.AddPaidTape(visit, tape, sold, 100).CloseSupplyVisit(visit).RecordCashSale(tape, sold, 100);
             if (fixture == 2)
-                qaMemory = qaMemory.ShowIntro(day - 2).BuyChips(BetterFeelChips.Explicit, true, day - 2, 100).BookPhone(day - 1);
+                qaMemory = qaMemory.ShowIntro(day - 2)
+                    .RecordVerifiedNativeChipSale(BetterFeelChips.Explicit, true, day - 2, 0, BetterFeelChips.None)
+                    .BookPhone(day - 1);
             return true;
         }
 

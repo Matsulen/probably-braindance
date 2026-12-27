@@ -192,6 +192,7 @@ betterfeel_supplier,Repartidor de BetterFeel Danzas Cerebrales
 betterfeel_supply_hello,Aquí está la mercancía que pediste a BetterFeel.
 # 倍感送货员开始交付前的提示
 betterfeel_supply_offer,Revisa tu pedido, por favor.
+betterfeel_supply_ad_hint,"Si vendes todas las danzas cerebrales que compres en esta entrega, BetterFeel estudiará la posibilidad de ofrecerte un contrato publicitario."
 # 超梦详情中的主类一栏；{0} 主类显示名
 tape_catalog_theme,Tema principal: {0}
 
@@ -1367,7 +1368,7 @@ content_sensory-mismatch,"Desfase sensorial"
 content_screen-shake,"Imagen temblorosa"
 cheap_tape_seller_name,"Proveedor de danzas cerebrales baratas"
 cheap_tape_seller_offer,"Tengo unas danzas cerebrales que nadie quiso. El contenido está bien, pero la edición es un desastre. Si sabes de esto, podrías arreglarlas. Llévate todo el lote y te doy mejor precio."
-edit_chip_repair_desc,"También quita estos defectos si los tiene: {0}."
+edit_chip_repair_desc,"Elimina estos defectos: {0}."
 
 # Handbook: faults and refurbishment / repair reference
 bd_handbook_p6_heading,"Defectos y reparación"

@@ -213,6 +213,24 @@ namespace BraindanceExpansion
                 queuedDay = day;
         }
 
+        private static HashSet<string> AvailableChips(IEnumerable<GameItem> items)
+        {
+            var available = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var item in items)
+            {
+                if (item == null || item.unitCount <= 0) continue;
+                if (item.identifier == EditorCommerceRules.ProgramId)
+                {
+                    if (!ProgrammableEditChip.Usable(item)) continue;
+                    foreach (var id in ProgrammableEditChip.Memory(item))
+                        if (ProgrammableEditChip.Recipe(id) != null) available.Add(id);
+                }
+                else if (EditorCommerceRules.TryGetChip(item.identifier, out _) && GeneralHelper.IsItemEffectivelyOwned(item))
+                    available.Add(item.identifier);
+            }
+            return available;
+        }
+
         private static StoreClient MakeRetired()
         {
             // Do not make items or mutate state from a client-blueprint factory.
@@ -260,7 +278,12 @@ namespace BraindanceExpansion
                     ModHelper.SetModDataInt(ExpansionMod.Id, GreetedKey, 1);
                     bool fulfilled = false;
                     // Prioritize the guaranteed content reader before the larger random chip assortment.
-                    foreach (var listing in new[] { RentalAppraiser.Listing }.Concat(EditorCommerceRules.RetiredStock(n => UnityEngine.Random.Range(0, n), CashOnlyEditorService.CopyLicenseUnlocked)).Append(BraindanceStorage.Listing))
+                    var shop = EmporiumEntry.Instance;
+                    var available = shop == null ? null : AvailableChips(
+                        shop.GetAllOwnedItems(false, true).Concat(HiddenStashHelper.GetParkedItems()));
+                    var stock = EditorCommerceRules.RetiredStock(n => UnityEngine.Random.Range(0, n),
+                        CashOnlyEditorService.CopyLicenseUnlocked, available);
+                    foreach (var listing in new[] { RentalAppraiser.Listing }.Concat(stock).Append(BraindanceStorage.Listing))
                     {
                         if (Offer(store, listing) && !fulfilled)
                         {
@@ -269,10 +292,8 @@ namespace BraindanceExpansion
                         }
                     }
                     // Early saves received denoise instead. Also allow replacing a lost reusable chip.
-                    var shop = EmporiumEntry.Instance;
-                    if (CashOnlyEditorService.ApprenticeUnlocked && shop != null &&
-                        !shop.GetAllOwnedItems(false, true).Exists(i => i?.identifier == EditorCommerceRules.RoughCutChipId) &&
-                        !HiddenStashHelper.GetParkedItems().Exists(i => i?.identifier == EditorCommerceRules.RoughCutChipId))
+                    if (CashOnlyEditorService.ApprenticeUnlocked && available != null &&
+                        !available.Contains(EditorCommerceRules.RoughCutChipId))
                         Offer(store, EditorCommerceRules.RoughCutStarter);
                     // Keep this guaranteed machine outside the shared Jackson pool and visit cooldown.
                     var cutter = SpawnRoughCutter();

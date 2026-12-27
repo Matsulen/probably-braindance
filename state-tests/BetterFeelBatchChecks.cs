@@ -125,6 +125,10 @@ internal static class BetterFeelBatchChecks
             "buying both settles in one state transition and does not make the phone replenish");
         var single = intro.BuyChips(BetterFeelChips.Explicit, true, 10, 100);
         check(single.Missing == BetterFeelChips.Hidden && single.MayBookPhone, "first single purchase leaves only the other chip by phone");
+        check(noHistory.ShowSupplyHint && soldOne.ShowSupplyHint && soldOut.ShowSupplyHint &&
+            !intro.ShowSupplyHint && !intro.EndIntro(10).ShowSupplyHint && !single.ShowSupplyHint &&
+            !bundle.ShowSupplyHint && BetterFeelFirstBatch.TryDecode(intro.Encode(), out var shown) &&
+            !shown.ShowSupplyHint, "delivery hint repeats until the actual first ad offer, including queued and reloaded visits");
         var phone = single.BookPhone(10);
         check(phone.PhoneDue == 11 && !phone.MayQueuePhone(10) && phone.MayQueuePhone(11) && phone.MayQueuePhone(12) &&
             ReferenceEquals(phone, phone.BookPhone(10)) && phone.Quote(BetterFeelChips.Hidden, false, 11) == 300 &&

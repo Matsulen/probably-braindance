@@ -95,6 +95,7 @@ betterfeel_rep_offer,こちらが名刺です。当社の商品をお取り扱�
 betterfeel_supplier,ベターフィールの配達員
 betterfeel_supply_hello,ベターフィールです。ご注文の品をお届けに上がりました。
 betterfeel_supply_offer,ご注文の品をご確認ください。
+betterfeel_supply_ad_hint,"今回ご購入のブレインダンスをすべて売り切っていただけましたら、弊社との広告提携を検討いたします。"
 tape_catalog_theme,メインテーマ：{0}
 editor_service_cash_desc,"上級ブレインダンス編集機材一式をすぐに入手する。翌日に引退した編集者が訪れ、それ以降は毎週木曜日に編集機、ブレインダンス外装プリンター、各種編集チップを販売する。（高度なブレインダンス編集を解放。）"
 copy_license_service_name,"ブレインダンス複製許可証"
@@ -1074,7 +1075,7 @@ content_sensory-mismatch,"感覚のずれ"
 content_screen-shake,"画面の揺れ"
 cheap_tape_seller_name,"格安ブレインダンス業者"
 cheap_tape_seller_offer,"引き取り手のないブレインダンスが何本かある。内容は悪くないが、編集がひどくてな。腕に覚えがあるなら直せるだろう。まとめて買うなら安くするよ。"
-edit_chip_repair_desc,"次の欠陥がある場合は同時に除去する：{0}。"
+edit_chip_repair_desc,"次の欠陥を除去する：{0}。"
 
 # Handbook: faults and refurbishment / repair reference
 bd_handbook_p6_heading,"欠点と修復"

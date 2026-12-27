@@ -191,6 +191,7 @@ betterfeel_supplier,BetterFeel Braindance Courier
 betterfeel_supply_hello,Here’s the stock you ordered from BetterFeel.
 # 倍感送货员开始交付前的提示
 betterfeel_supply_offer,Please check your order.
+betterfeel_supply_ad_hint,"If you sell every braindance you buy from us today, BetterFeel will consider offering you an advertising deal."
 # 超梦详情中的主类一栏；{0} 主类显示名
 tape_catalog_theme,Primary theme: {0}
 
@@ -1366,7 +1367,7 @@ content_sensory-mismatch,"Sensory mismatch"
 content_screen-shake,"Screen shake"
 cheap_tape_seller_name,"Cheap Braindance Supplier"
 cheap_tape_seller_offer,"I've got a few braindances nobody wanted. The content is fine, but the editing is a mess. If you know your stuff, you could fix them up. Take the lot and I'll give you a better price."
-edit_chip_repair_desc,"Also removes the following flaws if present: {0}."
+edit_chip_repair_desc,"Removes these flaws: {0}."
 
 # Handbook: faults and refurbishment / repair reference
 bd_handbook_p6_heading,"Faults and repair"

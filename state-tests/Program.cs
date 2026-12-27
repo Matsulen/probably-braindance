@@ -398,6 +398,29 @@ Check(EditorCommerceRules.ShellPrinterStock.Price==300 &&
       Enumerable.Range(0,100).Count(i=>EditorCommerceRules.JacksonBatch(i,n=>n-1,false).Any(p=>p.Id==EditorCommerceRules.ShellPrinterId))==5 &&
       !EditorCommerceRules.JacksonBatch(99,n=>n-1,true).Any(p=>p.Id==EditorCommerceRules.ShellPrinterId),
       "shell printer joins ordinary equipment lottery without copy licence and is always stocked by retired editor");
+{
+    var eligible = EditorCommerceRules.NormalChips;
+    bool preferred = true;
+    for (int amount = 0; amount <= eligible.Count; amount++)
+    for (int seed = 0; seed < 40; seed++)
+    {
+        var rng = new Random(seed);
+        var control = new Random(seed);
+        var shuffle = new Random(seed + 422);
+        var owned = eligible.OrderBy(_ => shuffle.Next())
+            .Take(amount).Select(p => p.Id).ToHashSet(StringComparer.Ordinal);
+        var stock = EditorCommerceRules.RetiredStock(rng.Next, seed % 2 == 0, owned);
+        var prior = EditorCommerceRules.RetiredStock(control.Next, seed % 2 == 0);
+        var chips = stock.Where(p => p.IsChip).ToArray();
+        int missing = Math.Min(eligible.Count - amount, chips.Length);
+        preferred &= stock.Length == prior.Length && chips.Select(p => p.Id).Distinct().Count() == chips.Length &&
+            chips.All(p => eligible.Contains(p)) && chips.Take(missing).All(p => !owned.Contains(p.Id)) &&
+            chips.Skip(missing).All(p => owned.Contains(p.Id)) &&
+            stock.Where(p => !p.IsChip).SequenceEqual(prior.Where(p => !p.IsChip)) &&
+            (amount != 0 && amount != eligible.Count || stock.SequenceEqual(prior));
+    }
+    Check(preferred, "retired stock prioritizes every missing chip within unchanged licensed slots, counts and pool");
+}
 int firstRetired = EditorCommerceRules.RetiredFirstDueOnUnlock(12, -1, -1);
 Check(firstRetired == 13 && !EditorCommerceRules.MayQueueRetired(true, 12, firstRetired, -1, false) &&
       EditorCommerceRules.MayQueueRetired(true, 13, firstRetired, -1, false) &&

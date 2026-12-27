@@ -191,6 +191,7 @@ betterfeel_supplier,倍感超梦送货员
 betterfeel_supply_hello,这是您从倍感定的货
 # 倍感送货员开始交付前的提示
 betterfeel_supply_offer,请查收
+betterfeel_supply_ad_hint,"如果您能把这次购入的超梦全部售出，倍感公司会考虑与您开展广告合作。"
 # 超梦详情中的主类一栏；{0} 主类显示名
 tape_catalog_theme,主类：{0}
 
@@ -1367,7 +1368,7 @@ content_sensory-mismatch,"感官错位"
 content_screen-shake,"画面抖动"
 cheap_tape_seller_name,"廉价超梦供应商"
 cheap_tape_seller_offer,"我这儿有几张别人不要的超梦。内容倒没什么问题，就是剪辑得一塌糊涂。你要是懂这行，应该能把它们重新弄好。都收了的话，我可以再算便宜点。"
-edit_chip_repair_desc,"若存在以下瑕疵，同时将其移除：{0}。"
+edit_chip_repair_desc,"可移除{0}瑕疵。"
 
 # Handbook: faults and refurbishment / repair reference
 bd_handbook_p6_heading,"瑕疵与修复"

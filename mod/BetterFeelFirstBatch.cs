@@ -46,6 +46,7 @@ namespace BraindanceExpansion
         internal int IntroDue => Sealed && Tapes.Length > 0 && Sold.Length == Tapes.Length && ValidDay(LastSale)
             ? LastSale + Balance.Int("betterfeel.ad_intro_delay_days", 1, 1, 365, "任意一批购买的超梦全部卖出后，广告代表来访延迟（游戏天）") : 0;
         internal bool MayQueueIntro(int day) => ValidDay(day) && IntroDue > 0 && day >= IntroDue && IntroShown == 0;
+        internal bool ShowSupplyHint => IntroShown == 0 && !IntroEnded && Chips == BetterFeelChips.None;
         internal bool MayBookPhone => IntroEnded && Missing != BetterFeelChips.None && PhoneDue == 0;
         internal bool MayQueuePhone(int day) => ValidDay(day) && IntroEnded && Missing != BetterFeelChips.None &&
             PhoneDue > 0 && day >= PhoneDue;

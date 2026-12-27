@@ -501,7 +501,9 @@ void Retired(bool products,bool book,bool lost=false,bool parked=false,bool cutt
     Check(client.clientItemFeatureBuying.SequenceEqual(new[]{"premiumBuy15"}),"retired editor registers the native difficulty markup exactly once before listing every product");
     store.currentClientInstance=client; store.AcceptProducts=products; store.AcceptBook=book; store.AcceptCutter=cutter;
     client.mainDialogue.Finish(); client.mainDialogue.Finish();
-    var goods=new[] { RentalAppraiser.Id }.Concat(EditorCommerceRules.RetiredStock(_=>0,licensed).Append(BraindanceStorage.Listing).Select(p=>p.Id)).ToList();
+    var goods=new[] { RentalAppraiser.Id }.Concat(EditorCommerceRules.RetiredStock(_=>0,licensed,new HashSet<string>{Denoise}).Append(BraindanceStorage.Listing).Select(p=>p.Id)).ToList();
+    Check(!store.Attempts.Contains(Denoise) && store.Attempts.Contains(EditorCommerceRules.RemoveRentalId),
+          "retired stock swaps the already granted denoise chip for an unavailable recipe");
     if(lost && !parked) goods.Add(EditorCommerceRules.RoughCutChipId);
     var requests=goods.Append(Cutter).Append(Book);
     Check(store.Attempts.SequenceEqual(requests) && client.Introduced==1 &&
@@ -518,8 +520,17 @@ void Retired(bool products,bool book,bool lost=false,bool parked=false,bool cutt
         var nextManager=new StoreClientManager();
         ModHook.OnGenerateCustomerVeryLate!(nextManager);
         var next=nextManager.GetClientStack().Single();
+        // Snapshot at the actual offer, including changes since queuing.
+        var ids=EditorCommerceRules.NormalChips.Select(p=>p.Id).Where(id=>id!=Denoise).ToArray();
+        foreach (var id in ids.Skip(4)) Bag().Items.Add(new GameItem(id){Owned=true});
+        HiddenStashHelper.Parked.Add(new GameItem(ids[0]){Owned=true});
+        Bag().Items.Add(new GameItem(EditorCommerceRules.ProgramId){Owned=true,Programs=[ids[1]]});
+        Bag().Items.Add(new GameItem(ids[2]){Owned=true,UnpaidParent=true});
+        Bag().Items.Add(new GameItem(ids[3]){Owned=false});
         store.currentClientInstance=next;
         next.mainDialogue.Finish(); next.mainDialogue.Finish();
+        Check(store.Attempts.Where(ids.Contains).Take(2).OrderBy(id=>id).SequenceEqual(ids.Skip(2).Take(2).OrderBy(id=>id)),
+              "retired checks actual holdings, programmed and parked chips, excluding unpaid items and their contents");
         Check(store.Attempts.First()==RentalAppraiser.Id &&
               store.Attempts.Count(id=>id==RentalAppraiser.Id)==1 &&
               store.Stock.Count(id=>id==RentalAppraiser.Id)==1 &&

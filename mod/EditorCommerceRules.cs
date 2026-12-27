@@ -101,7 +101,8 @@ namespace BraindanceExpansion
             return chipBatch.Concat(new[] { machines[device] }).ToArray();
         }
 
-        internal static EditorStockProduct[] RetiredStock(Func<int, int> choose, bool copyLicensed = true)
+        internal static EditorStockProduct[] RetiredStock(Func<int, int> choose, bool copyLicensed = true,
+            ISet<string>? owned = null)
         {
             // Like the retired gunsmith: a base assortment plus independent chances for extras.
             int guaranteed = Math.Min(NormalChips.Count, Balance.Int("stock.retired_editor_guaranteed_chips", 5, 0, 8,
@@ -123,6 +124,22 @@ namespace BraindanceExpansion
                 int roll = choose(100);
                 if (roll < 0 || roll >= 100) return Array.Empty<EditorStockProduct>();
                 if (roll < extraChance) chips.Add(chip);
+            }
+            // Preserve the original assortment size and all extra rolls. Only swap
+            // duplicates of the customer's tools for missing, eligible recipes.
+            if (owned != null && owned.Count != 0)
+            {
+                var missing = NormalChips.Where(p => !owned.Contains(p.Id) && !chips.Contains(p)).ToList();
+                for (int i = 0; i < chips.Count && missing.Count > 0; i++)
+                {
+                    if (!owned.Contains(chips[i].Id)) continue;
+                    int at = choose(missing.Count);
+                    if (at < 0 || at >= missing.Count) return Array.Empty<EditorStockProduct>();
+                    chips[i] = missing[at];
+                    missing.RemoveAt(at);
+                }
+                // A crowded counter should not bury the only missing chip.
+                chips = chips.OrderBy(chip => owned.Contains(chip.Id)).ToList();
             }
             return Machines.Where(p => copyLicensed || p.Id != "braindance_duplicator").Concat(chips).ToArray();
         }

@@ -319,6 +319,9 @@ void BdPatch()
 var veto = new Harmony("probe.veto");
 var target = N("ShowcaseHelper").GetMethod("GetDisplayCaseType", flags)!;
 veto.Patch(target, prefix: new HarmonyMethod(typeof(Veto), nameof(Veto.Skip)) { priority = Priority.First });
+// A third-party stock mod can replace the input with its own list before BD runs.
+veto.Patch(N("PlayerStore").GetMethod("GetTypesByValue", flags)!,
+    prefix: new HarmonyMethod(typeof(Veto), nameof(Veto.Extend)) { priority = Priority.First + 100, before = new[] { "probe.bd" } });
 var mode = args[3];
 Console.WriteLine("Mode=" + mode + " Harmony=" + typeof(Harmony).Assembly.FullName);
 if (mode != "adfirst")
@@ -332,6 +335,13 @@ if (mode == "solo")
 {
     var single = AddDisc(showcase, 600, 43);
     Check(Screen().Contains("type_braindance_expansion_media") && Types().Single() == cat && Clients().Single().Item2 == cat, "standalone BD");
+    foreach (var variant in Veto.Variants)
+    {
+        Veto.Variant = variant;
+        Check(Screen().Contains("type_braindance_expansion_media") && Types().SequenceEqual(new[] { cat }) &&
+            Clients().SingleOrDefault().Item2 == cat && Open() == "braindance_expansion.ordinary_buyer", "standalone " + variant);
+    }
+    Veto.Variant = "";
     Check(Move(false, single) && Types().Count == 0 && Screen().Contains("no_merch"), "standalone removal");
     Check(Move(true, single) && Types().Single() == cat, "standalone native accept");
     Console.WriteLine($"RESULT checks={passed} failures={failures}");
@@ -533,6 +543,30 @@ var major = (List<string>)N("TypeHelper").GetField("MAJOR_TYPES_LIST", flags)!.G
 Check(Move(true, disc), "native add after wall");
 var direct = (List<KeyValuePair<string, int>>)Apply(N("PlayerStore"), "GetTypesByValue", store, Bag(showcase), major)!;
 Check(!direct.Any(x => x.Key == cat) && !major.Contains(cat), "no leakage outside showcase scope");
+var unchanged = major.ToArray();
+foreach (var variant in Veto.Variants)
+{
+    Veto.Variant = variant;
+    Expect(hobby, "category list " + variant);
+}
+Veto.Variant = "extended";
+var competing = NewDisc(showcase, 601);
+Set(competing, "identifier", "other_product");
+Set(competing, "itemTypes", new List<string> { "OTHER_MOD" });
+Tag(competing, "IS_OWNED_TAG", true);
+ResetCache();
+Check(Types().SequenceEqual(new[] { "OTHER_MOD" }), "new product wins a single slot at 601");
+Slots(2);
+Check(Types().SequenceEqual(new[] { "OTHER_MOD", cat }), "two slots retain both mods");
+SetPrice(competing, 600);
+Check(Types().SequenceEqual(new[] { "OTHER_MOD", cat }), "third-party product retains tie precedence");
+Slots(1);
+SetPrice(competing, 599);
+Expect(hobby, "BD wins over third-party product at 599");
+Bag(showcase).Remove(competing);
+ResetCache();
+Veto.Variant = "";
+Check(major.SequenceEqual(unchanged), "unchanged global major categories");
 // Change the physical inventory object, as on shop re-entry.
 var previous = showcase;
 showcase = Grid();
@@ -601,6 +635,20 @@ if (failures != 0)
 public static class Veto
 {
     public static IEnumerable<T> BrokenProvider<T>() => throw new InvalidOperationException("simulated unavailable wall query");
+    public static readonly string[] Variants = { "copy", "extended", "reversed", "filtered", "prelisted" };
+    public static string Variant = "";
+    public static void Extend(ref List<string> __1)
+    {
+        if (Variant.Length == 0) return;
+        __1 = new List<string>(__1);
+        switch (Variant)
+        {
+            case "extended": __1.Add("OTHER_MOD"); break;
+            case "reversed": __1.Reverse(); break;
+            case "filtered": __1.RemoveAt(0); break;
+            case "prelisted": __1.Add("BRAINDANCE_EXPANSION_MEDIA"); break;
+        }
+    }
     public static bool Enabled;
     public static int Hits;
     public static bool Skip(ref List<string> __result)

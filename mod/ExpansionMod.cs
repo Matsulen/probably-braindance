@@ -296,9 +296,10 @@ namespace BraindanceExpansion
             if (ExpandedTraits.RequiredExtra(chip.Edit) is string replaced)
                 return string.Format(localize("edit_chip_replace_desc"), effect, Label("content_" + replaced));
             string normal = string.Format(localize("edit_chip_desc"), effect);
-            var repairs=FaultCatalog.RepairedBy(chip.Edit);
-            return repairs.Length==0 ? normal : normal + " " + string.Format(localize("edit_chip_repair_desc"),
-                string.Join(" ",repairs.Select(id=>Label("content_"+id))));
+            var repairs = FaultCatalog.RepairedBy(chip.Edit);
+            if (repairs.Length == 0) return normal;
+            var labels = string.Join(localize("tape_list_sep"), repairs.Select(id => Label("content_" + id)));
+            return normal + "\n" + string.Format(localize("edit_chip_repair_desc"), labels);
         }
 
         private static string ResolveEditChipSprite(EditorStockProduct chip, bool fullNativeFootprint)

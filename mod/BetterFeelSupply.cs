@@ -549,13 +549,17 @@ namespace BraindanceExpansion
                 ReferenceEquals(PlayerStore.Instance.currentClientInstance?.GetClientBlueprint(), client);
             if (supplier)
             {
-                offer.Append(client.displayName, terms).SetEndAction(() =>
-                {
-                    if (attempt || !IsCurrent()) return;
-                    attempt = true;
-                    OfferPlan(PlayerStore.Instance, client);
-                    client.OnIntroduced();
-                });
+                // The ad representative may have visited since this supplier was queued.
+                offer.ResolveOnStart(client.displayName, terms, () =>
+                    IsCurrent() && BetterFeelBatchTracking.TryRead(out var state) && state.ShowSupplyHint
+                        ? ExpansionMod.L("betterfeel_supply_ad_hint") + "\n" + terms : terms,
+                    last => last.SetEndAction(() =>
+                    {
+                        if (attempt || !IsCurrent()) return;
+                        attempt = true;
+                        OfferPlan(PlayerStore.Instance, client);
+                        client.OnIntroduced();
+                    }));
             }
             else
             {

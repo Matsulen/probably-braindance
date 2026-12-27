@@ -174,6 +174,9 @@ namespace BraindanceExpansion
     static class BookHelper { public static void InitPaperGuide(GameItem item){} }
     static class ProgrammableEditChip
     {
+        public static bool Usable(GameItem chip)=>GeneralHelper.IsItemEffectivelyOwned(chip);
+        public static EditorStockProduct? Recipe(string id)=>EditorCommerceRules.TryGetChip(id,out var chip) &&
+            chip.Edit!=EditKind.RoughCut ? chip : null;
         public static List<string> Memory(GameItem chip)=>[..chip.Programs];
     }
     static class GeneralHelper

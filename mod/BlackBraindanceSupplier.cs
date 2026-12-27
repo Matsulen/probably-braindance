@@ -61,10 +61,9 @@ namespace BraindanceExpansion
                 identifier = BlackLampRules.SupplierId,
                 displayName = ExpansionMod.L("black_supplier_name"),
                 spriteName = SpriteDict.GetRandomBMMaleSpriteName(),
-                clientFaction = StoreClient.FACTION_LOWER,
                 dismissable = true
             };
-            StoreClientFactionSetup.InitScav(client);
+            StoreClientFactionSetup.InitBlackMarket(client);
             client.clientIntent = StoreClient.ClientIntent.SELL;
             ModHelper.SetClientSource(client, ExpansionMod.Id);
             bool offerAttempted = false;

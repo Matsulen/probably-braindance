@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
 using HarmonyLib;
 
@@ -144,7 +145,7 @@ namespace BraindanceExpansion
                 var live = __state.Live;
                 if (live == null || !live.Exists(IsMedia)) return;
                 var store = PlayerStore.Instance;
-                var rows = store.GetTypesByValue(live, TypeHelper.MAJOR_TYPES_LIST);
+                var rows = RankDisplay(store, live, TypeHelper.MAJOR_TYPES_LIST);
                 int count = Math.Min(store.GetShowcaseTypeVisitorCount(), rows.Count);
                 for (int i = 0; i < count; i++)
                     if (rows[i].Value > 0) __result.Add(rows[i].Key);
@@ -159,33 +160,48 @@ namespace BraindanceExpansion
 
         private static bool IsMedia(GameItem item) => IsTape(item) || IsPlayer(item);
 
-        [HarmonyPatch(typeof(PlayerStore), nameof(PlayerStore.GetTypesByValue))]
+        // Hook this one call site, not every PlayerStore query. Other mods may copy,
+        // extend, reorder or filter the category list, or run their own price query
+        // during the forecast. None of those queries identify the showcase.
+        [HarmonyPatch(typeof(ShowcaseHelper), nameof(ShowcaseHelper.GetDisplayCaseType))]
         private static class AddBraindanceToNativeRanking
         {
             [HarmonyPriority(Priority.First)]
-            private static void Prefix(ref List<GameItem> __0, List<string> __1, out bool __state)
+            private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
             {
-                __state = false;
-                if (!enabled || ranking == null || ranking.Ranked ||
-                    (!ReferenceEquals(__1, TypeHelper.MAJOR_TYPES_LIST) &&
-                     (__1 == null || !__1.SequenceEqual(TypeHelper.MAJOR_TYPES_LIST)))) return;
-                ranking.Ranked = true;
-                __state = true;
-                var live = ranking.Live;
-                // Do not change the price query outside a BD display. If a stale
-                // competitor remains, it must not take the last vanilla slot.
-                if (live != null && !live.SequenceEqual(__0) &&
-                    (live.Exists(IsMedia) || __0.Exists(IsMedia))) __0 = live;
+                var query = AccessTools.Method(typeof(PlayerStore), nameof(PlayerStore.GetTypesByValue),
+                    new[] { typeof(List<GameItem>), typeof(List<string>) });
+                var wrapper = AccessTools.Method(typeof(BraindanceBuyers), nameof(RankDisplay));
+                foreach (var code in instructions)
+                {
+                    if (query != null && (code.opcode == OpCodes.Callvirt || code.opcode == OpCodes.Call) &&
+                        query.Equals(code.operand))
+                    {
+                        code.opcode = OpCodes.Call;
+                        code.operand = wrapper;
+                    }
+                    yield return code;
+                }
             }
+        }
 
-            [HarmonyPriority(Priority.Last)]
-            private static void Postfix(List<GameItem> __0, bool __state,
-                List<KeyValuePair<string, int>> __result)
-            {
-                if (!__state || __result == null) return;
-                int score = ScoreForForecast(Qualifying(__0), item => item.GetNegociatedValue());
-                ShowcaseRanking.MergeCategoryScore(__result, NativeCategory.Type, score);
-            }
+        private static List<KeyValuePair<string, int>> RankDisplay(PlayerStore store, List<GameItem> items, List<string> types)
+        {
+            var call = ranking;
+            if (!enabled || call == null || call.Ranked) return store.GetTypesByValue(items, types);
+            call.Ranked = true;
+            var live = call.Live;
+            if (live != null && !live.SequenceEqual(items) &&
+                (live.Exists(IsMedia) || items.Exists(IsMedia))) items = live;
+
+            // Keep the native query and its patches. Never write back to a foreign
+            // mod's cached rows or change the global category list.
+            var rows = store.GetTypesByValue(items, types);
+            int score = ScoreForForecast(Qualifying(items), item => item.GetNegociatedValue());
+            if (score <= 0 && !rows.Exists(row => row.Key == NativeCategory.Type)) return rows;
+            var merged = new List<KeyValuePair<string, int>>(rows);
+            ShowcaseRanking.MergeCategoryScore(merged, NativeCategory.Type, score);
+            return merged;
         }
 
         [HarmonyPatch(typeof(ShowcaseHelper), nameof(ShowcaseHelper.CreateClientByStockType))]

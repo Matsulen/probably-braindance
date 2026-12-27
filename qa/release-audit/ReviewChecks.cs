@@ -179,6 +179,18 @@ internal static class ReviewChecks
               dealerCalls.Contains("Accepts") && dealerCalls.Contains("ConfigureBlackTrade") &&
               dealerCalls.Contains("CompleteClientCreation"),
               "mod dealer uses black-market portraits, faction, black-only acceptance and bulk sale");
+        var supplierFactory=Instructions(M("BlackBraindanceSupplier").GetMethod("Create",F)!).Cast<object>()
+            .Select(i=>Read(i,"operand")).ToArray();
+        var factionSetup=supplierFactory.OfType<MethodInfo>().Single(m=>m.DeclaringType==N("StoreClientFactionSetup"));
+        var smuggler=Activator.CreateInstance(N("StoreClient"))!;
+        factionSetup.Invoke(null,new[]{smuggler});
+        var factionField=N("StoreClient").GetField("clientFaction",F)!;
+        var purchase=Instructions(N("PlayerStore").GetMethod("OnItemBought",F)!).Cast<object>()
+            .Select(i=>Read(i,"operand")).ToArray();
+        check(factionSetup.Name=="InitBlackMarket" && (string)Read(smuggler,"clientFaction")=="FACTION_BLACK_MARKET" &&
+              !supplierFactory.Contains(factionField) && purchase.SkipWhile(op=>!Equals(op,factionField))
+                  .Contains(N("StoreReputation").GetMethod("OnItemTraded",F)),
+              "black braindance supplier uses the native black-market faction read by purchase reputation");
         check(CallsOf("VisitingBlackBuyers","Create").Contains("BlackVisitorBudget") &&
               CallsOf("VisitingBlackBuyers","Create").Contains("VisitingBlackBudget"),
               "tourist shares average-base calculation while keeping the highest-black-disc floor");
@@ -447,16 +459,36 @@ internal static class ReviewChecks
             "native registry resolves all three dedicated machine manuals");
         var catalog=((IEnumerable)M("EditorCommerceRules").GetField("RegisteredChips",F)!.GetValue(null)!).Cast<object>().ToArray();
         var proof=new Dictionary<string,object>();
-        foreach(string language in new[]{"zh","en"})
+        foreach(string language in new[]{"zh","en","ja","ru","es"})
         {
             var rows=File.ReadAllLines(Path.Combine(root,"Localization",language+".csv"));
+            string Local(string key)=>(string)Call(loader,"ParseCsvValue",rows.Single(s=>
+                s.StartsWith(key+",",StringComparison.Ordinal))[(key.Length+1)..])!;
+            var chips=catalog.Select(c=>{
+                string Get(string prop)=>c.GetType().GetProperty(prop,F)!.GetValue(c)!.ToString()!;
+                return new {label=Get("Label"),name=Local(Get("Label")),edit=Get("Edit"),description=(string)Call(M("ExpansionMod"),
+                    "ChipDescription",c,(Func<string,string>)Local)!};
+            }).ToArray();
+            string Desc(string edit) => chips.Single(x=>x.edit==edit && x.label!="auto_rough_cut_chip").description;
+            var repairLines = new (string edit, string[] faults)[] {
+                ("Stabilization", new[]{"screen-shake"}), ("Dolby", new[]{"audio-distortion"}),
+                ("PremiumEdit", new[]{"rough-cut"}), ("ColorCorrection", new[]{"color-shift"}),
+                ("FrameInterpolation", new[]{"motion-stutter"}),
+                ("FootageRepair", new[]{"low-picture-quality","screen-tearing"}),
+                ("SensoryRemapping", new[]{"poor-quality","sensory-mismatch"})
+            };
+            check(repairLines.All(pair => Desc(pair.edit).Split('\n') is [_, var detail] &&
+                detail == string.Format(Local("edit_chip_repair_desc"),
+                    string.Join(Local("tape_list_sep"), pair.faults.Select(id => "[" + Local("content_" + id) + "]")))) &&
+                Desc("Denoise").Contains("[" + Local("content_noise") + "]") &&
+                !Desc("SlowMotion").Contains('\n') && !Desc("Mosaic").Contains('\n') &&
+                Local("betterfeel_supply_ad_hint").Length > 0, language + " chip repair lines and supplier hint");
+            if (language is not ("zh" or "en")) continue;
             var strings=rows
                 .Where(s=>s.StartsWith("bd_handbook_",StringComparison.Ordinal)).Select(s=>s.Split(',',2))
                 .ToDictionary(s=>s[0],s=>(string)Call(loader,"ParseCsvValue",s[1])!);
             check(keys.Where(k=>k.StartsWith("bd_handbook_",StringComparison.Ordinal)).All(k=>strings.TryGetValue(k,out var v)&&!string.IsNullOrWhiteSpace(v)) && strings.Count==keys.Where(k=>k.StartsWith("bd_handbook_",StringComparison.Ordinal)).Distinct().Count(),
                 $"native CSV reader resolves every {language} handbook text and item label");
-            string Local(string key)=>(string)Call(loader,"ParseCsvValue",rows.Single(s=>
-                s.StartsWith(key+",",StringComparison.Ordinal))[(key.Length+1)..])!;
             check(string.Format(Local("sv_disc_blood"),"READER").Contains("READER") &&
                 Local("sv_disc_no_edit").Length>0 && Local("sv_disc_no_copy").Length>0,
                 $"{language} Surplus Value original disc hint and machine messages");
@@ -553,12 +585,6 @@ internal static class ReviewChecks
                 !gift.Contains(language=="zh"?"手册":"handbook",StringComparison.OrdinalIgnoreCase) &&
                 !gift.Contains(Local("rough_cut_chip_slot"),StringComparison.OrdinalIgnoreCase),
                 $"native {language} rough cutter overview without button prompts and Wild gift summary");
-            var chips=catalog.Select(c=>{
-                string Get(string prop)=>c.GetType().GetProperty(prop,F)!.GetValue(c)!.ToString()!;
-                return new {label=Get("Label"),name=Local(Get("Label")),edit=Get("Edit"),description=(string)Call(M("ExpansionMod"),
-                    "ChipDescription",c,(Func<string,string>)Local)!};
-            }).ToArray();
-            string Desc(string edit) => chips.Single(x=>x.edit==edit && x.label!="auto_rough_cut_chip").description;
             check(chips.Length==33 && chips.Select(x=>x.name).Distinct().Count()==chips.Length &&
                 chips.All(x=>x.name.StartsWith(language=="zh"?"编辑芯片[":"Edit Chip [") && x.name.EndsWith(']') &&
                     !x.description.Contains("[[") && !x.description.Contains('<') && !x.description.Contains('>') &&

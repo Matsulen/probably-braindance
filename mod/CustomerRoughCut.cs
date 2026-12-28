@@ -87,6 +87,19 @@ namespace BraindanceExpansion
             return client;
         }
 
+        // Native choice buttons occupy the player bubble area. Finish the setup
+        // reminder before the customer's last page, which owns all choices.
+        internal static Dialogue AppendOffer(Dialogue first, string customer, string quote, string? setup)
+        {
+            if (string.IsNullOrEmpty(setup)) return first.Append(customer, quote);
+            var pages = DialoguePages.Split(quote);
+            var page = first;
+            for (int i = 0; i + 1 < pages.Length; i++)
+                page = page.SetText(customer, pages[i]).NextDialogue();
+            return page.Append("PLAYER", setup).NextDialogue()
+                .SetText(customer, pages.Length == 0 ? quote : pages[pages.Length - 1]);
+        }
+
         private sealed class Visit
         {
             private readonly Guid id = Guid.NewGuid();
@@ -144,9 +157,8 @@ namespace BraindanceExpansion
                 }
 
                 var first = new Dialogue();
-                var menu = first.Append(client.displayName, offer);
-                if (Ready() == null)
-                    menu = menu.NextDialogue().Append("PLAYER", ExpansionMod.L("cut_client_blocked"));
+                var menu = AppendOffer(first, client.displayName, offer,
+                    Ready() == null ? ExpansionMod.L("cut_client_blocked") : null);
                 bool hasAutomatic = machines.Exists(cutter => cutter.HasAutoChip);
                 void AddCutChoice(bool automatic, string labelKey)
                 {

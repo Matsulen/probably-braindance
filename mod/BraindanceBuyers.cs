@@ -8,7 +8,7 @@ using HarmonyLib;
 
 namespace BraindanceExpansion
 {
-    internal static class BraindanceBuyers
+    internal static partial class BraindanceBuyers
     {
         internal const string OrdinaryId = ShowcaseRanking.OrdinaryId;
         internal const string BlackId = "braindance_expansion.black_buyer";
@@ -58,6 +58,7 @@ namespace BraindanceExpansion
         internal static void Disable()
         {
             enabled = false;
+            ShowcaseObservation.Disconnect();
             ShowcaseDisplay.Reset();
             ModHook.OnNewGameStarted -= ReadyNew;
             ModHook.OnGameLoadedLate -= Ready;
@@ -75,6 +76,7 @@ namespace BraindanceExpansion
 
         private static void Ready()
         {
+            ShowcaseObservation.Connect();
             Register(OrdinaryId, OrdinaryFactory);
             Register(HobbyistId, HobbyistFactory);
             Register(UpperId, UpperFactory);
@@ -87,8 +89,7 @@ namespace BraindanceExpansion
                 if (IsTape(item)) ClearQuote(item);
         }
 
-        private static bool IsTape(GameItem item) => item != null &&
-            (item.identifier == ExpansionMod.MasterId || item.identifier == ExpansionMod.CarrierId);
+        private static bool IsTape(GameItem item) => item != null && ExpansionMod.IsTapeId(item.identifier);
 
         private static bool IsPlayer(GameItem item) => SupplyBalance.IsPlayerId(item?.identifier);
 
@@ -112,6 +113,30 @@ namespace BraindanceExpansion
         [HarmonyPatch(typeof(ShowcaseHelper), nameof(ShowcaseHelper.GetDisplayCaseType))]
         private static class AddBraindanceToNativeRanking
         {
+            // A prefix may do all the work and skip the original IL. Keep its scope
+            // separate from the local snapshot used by the ordinary game path.
+            [HarmonyPriority(int.MaxValue)]
+            private static void Prefix(ref ShowcaseQuery? __state)
+            {
+                if (enabled) __state ??= ShowcaseQuery.Begin();
+            }
+
+            // Harmony shares __state by declaring type. Either prefix can start
+            // the call and either finalizer can finish it, even during a partial
+            // unload of the independent observer. Leave only pops this frame.
+            internal static void StartDisplay(ref ShowcaseQuery? __state)
+            {
+                if (ShowcaseObservation.WatchesDisplay) Prefix(ref __state);
+            }
+
+            internal static void FinishDisplay(ShowcaseQuery? __state) => Postfix(__state);
+            internal static void StopDisplay(ShowcaseQuery? __state) => Finalizer(__state);
+
+            [HarmonyPriority(Priority.First)]
+            private static void Postfix(ShowcaseQuery? __state) => __state?.EndProjection();
+
+            private static void Finalizer(ShowcaseQuery? __state) => __state?.Leave();
+
             private struct Display
             {
                 internal List<GameItem>? Live;
@@ -142,14 +167,6 @@ namespace BraindanceExpansion
                 return true;
             }
 
-            private static List<KeyValuePair<string, int>> IncludeMedia(
-                List<KeyValuePair<string, int>> rows, List<GameItem> items)
-            {
-                if (!enabled || items == null || rows == null) return rows!;
-                int score = DisplayTotal(items, item => item.GetNegociatedValue());
-                return ShowcaseRanking.MergeCategoryScore(rows, NativeCategory.Type, score);
-            }
-
             // Accept the native instance method or a static adapter taking the same
             // receiver and arguments. Never identify a display by its category count.
             private static bool Matches(MethodInfo method, MethodInfo original)
@@ -170,11 +187,15 @@ namespace BraindanceExpansion
             [HarmonyPriority(Priority.Last)]
             private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions, ILGenerator generator)
             {
+                // Once native execution starts, only its own filtered call sites
+                // should contribute. Nested queries get their own independent frame.
+                yield return new CodeInstruction(OpCodes.Call,
+                    AccessTools.Method(typeof(ShowcaseQuery), nameof(ShowcaseQuery.EnterOriginal)));
                 var read = AccessTools.PropertyGetter(typeof(GameInventory), nameof(GameInventory.childItems));
                 var rank = AccessTools.Method(typeof(PlayerStore), nameof(PlayerStore.GetTypesByValue),
                     new[] { typeof(List<GameItem>), typeof(List<string>) });
                 var observe = AccessTools.Method(typeof(AddBraindanceToNativeRanking), nameof(Observe));
-                var include = AccessTools.Method(typeof(AddBraindanceToNativeRanking), nameof(IncludeMedia));
+                var include = AccessTools.Method(typeof(ShowcaseQuery), nameof(ShowcaseQuery.FinishAdapter));
                 var display = generator.DeclareLocal(typeof(Display));
                 var stock = generator.DeclareLocal(typeof(List<GameItem>));
                 var categories = generator.DeclareLocal(typeof(List<string>));
@@ -189,6 +210,12 @@ namespace BraindanceExpansion
                         yield return new CodeInstruction(OpCodes.Stloc, categories);
                         yield return new CodeInstruction(OpCodes.Dup);
                         yield return new CodeInstruction(OpCodes.Stloc, stock);
+                        // Preserve the original call-site fallback if a port skips the
+                        // price patch, or a static adapter ranks without calling it.
+                        yield return new CodeInstruction(OpCodes.Ldloc, stock);
+                        yield return new CodeInstruction(method == rank ? OpCodes.Ldc_I4_1 : OpCodes.Ldc_I4_0);
+                        yield return new CodeInstruction(OpCodes.Call,
+                            AccessTools.Method(typeof(ShowcaseQuery), nameof(ShowcaseQuery.StartAdapter)));
                         yield return new CodeInstruction(OpCodes.Ldloc, categories);
                         yield return code;
                         yield return new CodeInstruction(OpCodes.Ldloc, stock);

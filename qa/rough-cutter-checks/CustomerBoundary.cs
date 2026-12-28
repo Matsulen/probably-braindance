@@ -84,14 +84,14 @@ namespace BraindanceExpansion
     }
     sealed class Dialogue
     {
-        public string Text="";
+        public string Text="", Speaker="";
         public Dialogue? Next;
         public Action? OnEnd;
         public Action? OnStart;
         public void SetStartAction(Action action)=>OnStart=action;
         public readonly List<(Dialogue Line,Action Select,Func<bool> Enabled)> Choices=new();
         public Dialogue Menu=>Next?.Menu??this;
-        public Dialogue SetText(string speaker,string text){Text=text;return this;}
+        public Dialogue SetText(string speaker,string text){Speaker=speaker;Text=text;return this;}
         public Dialogue SetEndAction(Action end){OnEnd=end;return this;}
         public Dialogue NextDialogue()=>Next=new Dialogue();
         public void AddChoice(GameItem item,string name,string description,Dialogue line,Action select,Func<bool> enabled)

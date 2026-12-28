@@ -271,12 +271,11 @@ Set(input,"currentItem",Item(chipId));
 Check(ReferenceEquals(Route(markerOut,true),markerOut),"editor full input keeps output fallback");
 var duplicator=Un(M("Duplicator"));
 var carrier=DiscGrid(); Set(duplicator,"carrierSlot",carrier);
-void InstallRule(object owner,object destination, bool allowIntake=false) {
+void InstallRule(object owner,object destination) {
     var pred=owner.GetType().GetMethods(flags).Single(x=>x.Name.StartsWith("<.ctor>") && x.ReturnType==typeof(bool) && x.GetParameters().Length==2);
     var prop=destination.GetType().GetProperty("mayInventoryAddItemFunc",flags)!;
     Set(destination,"mayInventoryAddItemFunc",pred.CreateDelegate(prop.PropertyType,owner));
     N("TagSystem").GetMethod("EnableTag",flags,null,new[]{typeof(string)},null)!.Invoke(destination,new object[]{"NO_HOPPER_INVENTORY_TAG"});
-    if(owner.GetType()==M("BraindanceMachineOutput"))Set(owner,"allowIntake",allowIntake);
 }
 InstallRule(duplicator,carrier);
 bool May(object it)=> (bool)Apply(N("GameGridInventory"),"MayHaveValidInventorySlot",carrier,it)!;
@@ -530,7 +529,7 @@ Check(SavedLinks().Length==5 && SavedLinks().Skip(2).Distinct().Count()==1,"nati
 // In this headless process the mod has no localization table. Let the native
 // fallback return its key, skipping only the call into Unity's warning logger.
 var warned=(HashSet<string>)N("ModHelper").GetField("warnedLocalizationKeys",flags)!.GetValue(null)!;
-foreach(var key in new[]{"sv_disc_no_copy","sv_disc_no_edit","cinema_gold_locked","bd_machine_output_full","working","bd_machine_copier_working","edit_overnight_progress","bd_machine_editor_working"})
+foreach(var key in new[]{"shell_output_full","shell_waiting_output","sv_disc_no_copy","sv_disc_no_edit","cinema_gold_locked","bd_machine_output_full","working","bd_machine_copier_working","edit_overnight_progress","bd_machine_editor_working"})
     warned.Add("braindance_expansion:"+key);
 foreach(bool editing in new[]{true,false}) {
     string kind=editing ? "OvernightEditor" : "Duplicator";
@@ -696,13 +695,12 @@ Check(retry!=null,"removing one product reopens output for pending sixth");
 PlaceAtMarker(fiveGrid,printerDiscs[5],retry!);
 Check(Contents(fiveGrid).Count==5 && !Contents(fiveGrid).Contains(take),"retry fills exactly one free row without duplication");
 
-// Actual native grid checks for the three deliberately hopper-compatible
-// inventories: retain strict direction, ownership and single-item media rules.
+// Preserve native direction, ownership and single-item media rules.
 int autoRows=(int)M("BraindanceMachineOutput").GetField("AutomationRows",flags)!.GetRawConstantValue()!;
 Check(autoRows==5 && (int)M("Duplicator").GetField("QueueCapacity",flags)!.GetRawConstantValue()! == autoRows,
       "automation grids hold three horizontal discs alongside a 2x2 hopper");
 object Hopper(bool intake,bool owned=true) {
-    var hopper=Item(intake?"hopper_in":"hopper_out",owned);
+    var hopper=Item(intake?"intake_hopper":"outlet_hopper",owned);
     Tag(hopper,intake?"HOPPER_INTAKE_TAG":"HOPPER_OUTLET_TAG",true);
     var builder=Activator.CreateInstance(N("GridShapeBuilder"),2,2)!;
     Apply(N("GridShapeBuilder"),"SetDataFill",builder,(byte)1);
@@ -735,35 +733,48 @@ order2.Remove(retained);order2.Add(retained);
 var activePair=Apply(M("Duplicator"),"Carrier",upgradedCopier,active)!;
 Check(ReferenceEquals(activePair.GetType().GetField("Item1")!.GetValue(activePair),retained),
     "active saved job still tracks the chosen blank after hopper and queue reorder");
-foreach(string type in new[]{"copier","editor","printer"}) {
-    bool automated=type!="printer";
+// Fit the intake before, during and after stocking an existing output grid.
+foreach(int stocked in new[]{0,1,3}) {
     var o=Un(M("BraindanceMachineOutput"));
-    var gr=DiscGrid(automated?autoRows:5);
-    Set(o,"Grid",gr);InstallRule(o,gr,automated);
-    var candidate=Hopper(true);
-    Check((FindSlot(gr,candidate)!=null)==automated &&
-        FindSlot(gr,Hopper(false))==null && FindSlot(gr,Hopper(true,false))==null,
-        type+" output accepts only an owned intake when explicitly enabled");
-    Check(FindSlot(gr,Disc(masterId,source,true))==null &&
-        FindSlot(gr,Disc(blankId,blank,true))==null &&
-        FindSlot(gr,Item(chipId))==null,
-        type+" output remains extraction-only for media and other objects");
-    if(automated)PlaceAtMarker(gr,candidate,FindSlot(gr,candidate)!);
-    var discs=Enumerable.Range(0,6).Select(_=>Disc(masterId,source,true)).ToArray();
-    int capacity=automated?autoRows-2:5; foreach(var disc in discs.Take(capacity))PlaceAtMarker(gr,disc,Apply(o.GetType(),"FindForMachine",o,disc)!);
-    Check(!(bool)Apply(o.GetType(),"HasSpace",o,discs[capacity])!,type+" full output waits for physical space");
+    var gr=DiscGrid(autoRows);
+    Set(o,"Grid",gr);InstallRule(o,gr);
+    var discs=Enumerable.Range(0,4).Select(_=>Disc(masterId,source,true)).ToArray();
+    void Eject(object disc)=>PlaceAtMarker(gr,disc,Apply(o.GetType(),"FindForMachine",o,disc)!);
+    foreach(var disc in discs.Take(stocked)) Eject(disc);
+    var intake=Hopper(true);
+    var stack=Hopper(true); Set(stack,"unitCount",2);
+    Check(FindSlot(gr,intake)!=null && FindSlot(gr,Hopper(false))==null &&
+        FindSlot(gr,Hopper(true,false))==null && FindSlot(gr,stack)==null,
+        "printer output admits a single owned intake only, with "+stocked+" discs already present");
+    Check(FindSlot(gr,Disc(masterId,source,true))==null && FindSlot(gr,Disc(blankId,blank,true))==null &&
+        FindSlot(gr,Item(chipId))==null, "finished output refuses manual inserts");
+    PlaceAtMarker(gr,intake,FindSlot(gr,intake)!);
+    foreach(var disc in discs.Skip(stocked).Take(3-stocked)) Eject(disc);
+    Check(Contents(gr).Count==4 && !(bool)Apply(o.GetType(),"HasSpace",o,discs[3])!,
+        "printer output holds three discs plus an intake and blocks the fourth");
+    var pending=Un(M("ShellPrinter"));
+    var host=Item("braindance_shell_printer");
+    Set(pending,"machine",host);Set(pending,"output",o);
+    Tag(host,"braindance_expansion.shell_printer_plan_v1",$"{Guid.NewGuid():N}:{Guid.NewGuid():N}:12:/native-dream/rocket");
+    Tag(host,"MACHINE_PROGRESS_CURRENT_TAG",12);Tag(host,"MACHINE_PROGRESS_TARGET_TAG",12);
+    string PendingStatus() {
+        Apply(o.GetType(),"RefreshSpace",o,discs[3]);
+        var view=Apply(pending.GetType(),"Display",pending)!;
+        return (string)M("MachineReadout").GetField("Label",flags)!.GetValue(view)!;
+    }
+    Check(PendingStatus()=="shell_output_full","completed printer shows a blocked output until the hopper moves a disc");
     Contents(gr).Remove(discs[2]);Set(discs[2],"parentInventory",null);
-    var free=Apply(o.GetType(),"FindForMachine",o,discs[capacity]);
-    Check(free!=null,type+" native geometry resumes once a disc leaves");
-    PlaceAtMarker(gr,discs[capacity],free!);
-    Check(Contents(gr).Count==(automated?4:5) && !Contents(gr).Contains(discs[2]),
-        type+" resumption fills one physical slot only");
+    Check(PendingStatus()=="shell_waiting_output","the printer stops reporting full as soon as a row is free");
+    Check((bool)Apply(o.GetType(),"HasSpace",o,discs[3])!, "one free row permits a pending disc");
+    Eject(discs[3]);
+    Check(Contents(gr).Count==4 && Contents(gr).Contains(intake) && !Contents(gr).Contains(discs[2]),
+        "retry fills one free row without displacing the hopper");
 }
 // Preserve the old node order even though the real grids are larger and
 // now contain native hopper items. Native encoder records those same indices.
 var enlargedOutput=Un(M("BraindanceMachineOutput"));
 var installedOutput=DiscGrid(autoRows);
-Set(enlargedOutput,"Grid",installedOutput);InstallRule(enlargedOutput,installedOutput,true);
+Set(enlargedOutput,"Grid",installedOutput);InstallRule(enlargedOutput,installedOutput);
 Set(panels[3]!,"<content>k__BackingField",upgradedBlank);
 Set(panels[5]!,"<content>k__BackingField",installedOutput);
 Check(ReferenceEquals(Destination(NativeDrop(Hopper(false))),upgradedBlank)==false,

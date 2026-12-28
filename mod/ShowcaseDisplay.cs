@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 
 namespace BraindanceExpansion
 {
@@ -13,6 +14,10 @@ namespace BraindanceExpansion
         private static Func<IEnumerable<GameItem>>? displayedItems;
         private static ModLog? log;
         private static bool warned;
+        [ThreadStatic] private static bool readingWall;
+
+        internal static void WarnObservation(Exception error) =>
+            log?.Warning("Showcase observation unavailable: " + error.GetType().Name);
 
         internal static bool IsBillboardAdapter(MethodInfo method) => method.DeclaringType?.Namespace == BillboardId;
 
@@ -43,24 +48,37 @@ namespace BraindanceExpansion
             return displayedItems;
         }
 
-        internal static List<GameItem>? WithBillboards(GameInventory showcase)
+        internal static List<GameItem>? WithBillboards(GameInventory showcase) =>
+            Project(showcase, null);
+
+        // A replacement may already have taken (and filtered) a snapshot. Append
+        // advertised items to a private copy without reading the shelf a second time.
+        internal static List<GameItem>? Project(GameInventory showcase, List<GameItem>? snapshot,
+            Predicate<GameItem>? include = null)
         {
+            // A provider may trigger a forecast while enumerating its wall items.
+            // The nested read can still use physical stock, without calling the
+            // same provider recursively. Release the guard even on iterator errors.
+            if (readingWall) return snapshot ?? showcase.childItems;
+            readingWall = true;
             try
             {
                 var query = Resolve();
                 if (query == null) return null;
-                // childItems is a copy. Keep native order for ties. A transfer may
-                // briefly expose the same object in both lists, never score it twice.
-                var items = showcase.childItems;
-                ShowcaseCacheGuard.RefreshIfStale(provider!.Assembly, showcase, items, log);
+                // The getter may return a provider's shared list. Copy only
+                // when we actually need to append a visible wall item.
+                var shelf = snapshot ?? showcase.childItems;
+                if (snapshot == null)
+                    ShowcaseCacheGuard.RefreshIfStale(provider!.Assembly, showcase, shelf, log);
+                List<GameItem>? projected = null;
                 HashSet<GameItem>? seen = null;
                 foreach (var item in query())
                 {
-                    if (item == null) continue;
-                    seen ??= new HashSet<GameItem>(items);
-                    if (seen.Add(item)) items.Add(item);
+                    if (item == null || (include != null && !include(item))) continue;
+                    seen ??= new HashSet<GameItem>(shelf, ItemIdentity.Instance);
+                    if (seen.Add(item)) (projected ??= new List<GameItem>(shelf)).Add(item);
                 }
-                return items;
+                return projected ?? shelf;
             }
             catch (Exception error)
             {
@@ -71,11 +89,25 @@ namespace BraindanceExpansion
                 }
                 // A transient provider fault must not suppress physical merchandise
                 // or prevent a retry on the next independent request.
-                return showcase.childItems;
+                return snapshot ?? showcase.childItems;
             }
+            finally { readingWall = false; }
         }
 
-        internal static List<GameItem> Items(GameInventory showcase) =>
-            WithBillboards(showcase) ?? showcase.childItems;
+        // Ranking and buyer selection must value each physical item once.
+        // Keep the provider's order and filters, then price a private snapshot.
+        internal static List<GameItem> Items(GameInventory showcase, List<GameItem>? submitted = null)
+        {
+            var live = WithBillboards(showcase) ?? showcase.childItems;
+            var remaining = new HashSet<GameItem>(live, ItemIdentity.Instance);
+            return (submitted ?? live).FindAll(remaining.Remove);
+        }
+
+        internal sealed class ItemIdentity : IEqualityComparer<GameItem>
+        {
+            internal static readonly ItemIdentity Instance = new ItemIdentity();
+            public bool Equals(GameItem left, GameItem right) => ReferenceEquals(left, right);
+            public int GetHashCode(GameItem item) => RuntimeHelpers.GetHashCode(item);
+        }
     }
 }

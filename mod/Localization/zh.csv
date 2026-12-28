@@ -1200,6 +1200,7 @@ shell_controls,"目标外观"
 shell_cancel_job,"取消打印"
 shell_no_power,"电量不足"
 shell_output_full,"输出槽已满"
+shell_waiting_output,"等待出料"
 shell_printing,"正在打印"
 shell_ready,"需要选择目标外观"
 shell_empty,"请放入需要重置外观的超梦"
@@ -1415,3 +1416,7 @@ reader_rental_third_party,检测到外来出租芯片，本店无法收取租金
 rental_management_lost,失去连接
 rental_management_tracking,追踪中
 rental_management_seized,已被治安部扣押
+
+deliver_update_notes,投递更新纸条
+update_note_title,超梦扩展 {0}
+update_note_body_1.0.10-a,- 外壳打印机成品槽支持进料斗。\n- 修复黑超梦无法交付市场委托的问题。\n- 粗剪提示不再遮挡接单选项。\n- 修复展示柜无法吸引超梦顾客的问题。\n- 可在「选项」中关闭更新纸条。

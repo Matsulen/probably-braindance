@@ -10,11 +10,14 @@ namespace BraindanceExpansion
         internal const int Color = 0xBD9AF2;
 
         private static readonly IReadOnlyDictionary<string, IReadOnlyList<string>> ByTheme = Build();
+        private static readonly HashSet<string> Known = new HashSet<string>(
+            ByTheme.Values.SelectMany(groups => groups), StringComparer.Ordinal);
 
         internal static IReadOnlyList<string> ForTheme(string id) =>
             id != null && ByTheme.TryGetValue(id, out var list) ? list : Array.Empty<string>();
 
-        internal static bool IsKnown(string id) => ByTheme.Values.Any(values => values.Contains(id));
+        internal static IEnumerable<string> Categories => Known;
+        internal static bool IsKnown(string id) => Known.Contains(id);
 
         internal static string Key(string id) => "tape_classification_" + id;
         internal static string Label(string id) => ExpansionMod.L(Key(id));

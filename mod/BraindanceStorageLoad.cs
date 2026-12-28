@@ -15,6 +15,12 @@ namespace BraindanceExpansion
         // contents at exact saved coordinates. Select a correctly sized grid at construction.
         private static GameItem CreateSavedItem(string id, bool fallback, SaveItemNode node)
         {
+            if (id == "slip" && node?.itemState?.IsTag(ExpansionMod.UpdateNoteTag) == true)
+            {
+                var note = DirectoryMaster.Item(id, fallback);
+                note.onLoaded += ExpansionMod.LocalizeUpdateNote;
+                return note;
+            }
             if (id != BraindanceStorage.Id || node == null || id != node.identifier) return DirectoryMaster.Item(id, fallback);
             var savedShape = node.itemShape?.Build();
             bool prior = LegacyLayout;

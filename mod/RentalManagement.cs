@@ -22,7 +22,6 @@ namespace BraindanceExpansion
             enabled=true;log=logger;
             showTerminal=ModConfig.For(ExpansionMod.Id).Define("show_rental_wall_terminal",true,"General",()=>ExpansionMod.L("rental_terminal_show"));
             showTerminal.OnChanged+=VisibilityChanged;
-            ModHelper.AddGameOptionSection(ExpansionMod.Id,"braindance",()=>ExpansionMod.L("rental_terminal_option_section"));
             ModHelper.AddGameOptionToggle(ExpansionMod.Id,"braindance","rental_terminal_visible",()=>ExpansionMod.L("rental_terminal_show"),()=>showTerminal?.Value??true,value=>showTerminal?.Set(value));
             ModHook.OnGameLoadedInit+=Reset;
             ModHook.OnGameLoadedLate+=Attach;
@@ -36,7 +35,6 @@ namespace BraindanceExpansion
             enabled=false;
             if(showTerminal!=null)showTerminal.OnChanged-=VisibilityChanged;
             showTerminal=null;
-            ModHelper.RemoveGameOptions(ExpansionMod.Id);
             ModHook.OnGameLoadedInit-=Reset;
             ModHook.OnGameLoadedLate-=Attach;
             ModHook.OnReturningStoreLate-=Attach;

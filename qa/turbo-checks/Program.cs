@@ -116,6 +116,15 @@ foreach (var m in game.GetType("GameItem").Methods.Where(m => m.Name == "SetSpri
         flush.Emit(OpCodes.Ldc_I4_0);flush.Emit(OpCodes.Ret);
     }
 }
+// Replace only the uninitialized item directory lookup. The game's own slip
+// builder, ownership, counter admission, version ordering and save dictionary run.
+{
+    var create = G("PreBuiltItemHelper", "CreatePaperWithText");
+    var item = create.Body.Instructions.Single(i => i.Operand is MethodReference m && m.DeclaringType.Name == "DirectoryMaster" && m.Name == "Item");
+    item.Operand = Mock("NewPaper");
+    var il = create.Body.GetILProcessor();
+    il.InsertAfter(item, il.Create(OpCodes.Castclass, game.GetType("GameItem")));
+}
 using var bytes = new MemoryStream();
 game.Write(bytes);
 bytes.Position = 0;
@@ -194,13 +203,12 @@ object Disc(string id, object tape, bool owned)
     return it;
 }
 var ui = Un(N("UISettings")); Set(ui, "gridSize", 16); N("UISettings").GetField("current", flags)!.SetValue(null, ui);
-void InstallRule(object owner, object destination, bool allowIntake=false)
+void InstallRule(object owner, object destination)
 {
     var pred = owner.GetType().GetMethods(flags).Single(x => x.Name.StartsWith("<.ctor>") && x.ReturnType == typeof(bool) && x.GetParameters().Length == 2);
     var prop = destination.GetType().GetProperty("mayInventoryAddItemFunc", flags)!;
     Set(destination, "mayInventoryAddItemFunc", pred.CreateDelegate(prop.PropertyType, owner));
     N("TagSystem").GetMethod("EnableTag",flags,null,new[]{typeof(string)},null)!.Invoke(destination,new object[]{"NO_HOPPER_INVENTORY_TAG"});
-    if(owner.GetType()==M("BraindanceMachineOutput"))Set(owner,"allowIntake",allowIntake);
 }
 
 var baseline = args.Length > 2 && args[2] == "baseline";
@@ -215,6 +223,102 @@ N("PlayerStore").GetField("instance", flags)!.SetValue(null, player);
 Set(player, "startingPerks", Activator.CreateInstance(N("PlayerStore").GetField("startingPerks", flags)!.FieldType));
 N("OverlayHandler").GetField("current", flags)!.SetValue(null, Un(N("OverlayHandler")));
 Shims.audio = Un(N("AudioManager"));
+void CheckUpdateNote()
+{
+    var shop = Un(N("EmporiumEntry"));
+    var current = N("EmporiumEntry").GetField("<Instance>k__BackingField", flags)!;
+    var previous = current.GetValue(null);
+    var store = N("PlayerStore").GetField("instance", flags)!;
+    var saved = store.GetValue(null);
+    object Save() {
+        var profile = Un(N("PlayerStore"));
+        foreach (var name in new[] { "startingPerks", "storeReputations" })
+            Set(profile, name, Activator.CreateInstance(N("PlayerStore").GetField(name,flags)!.FieldType));
+        return profile;
+    }
+    var run = Save();
+    var modEntry = Un(M("ExpansionMod"));
+    var toggle = Activator.CreateInstance(N("ConfigEntry`1").MakeGenericType(typeof(bool)), flags, null, new object[] { false }, null)!;
+    Set(modEntry, "deliverUpdateNotes", toggle);
+    void EnableNotes(bool enabled) => Apply(toggle.GetType(), "Set", toggle, enabled);
+    var front = DiscGrid(1);
+    Set(shop, "<frontInvinvElement>k__BackingField", front);
+    string Seen() => (string)Apply(N("ModHelper"), "GetModData", null, "braindance_expansion", "update_note_version", "")!;
+    void Open(string version) {
+        Set(modEntry, "modVersion", version);
+        Apply(modEntry.GetType(), "DeliverUpdateNote", modEntry);
+    }
+    object Paper(string id) {
+        var item = Item(id, false);
+        var shape = Activator.CreateInstance(N("GridShapeBuilder"), 1, 1)!;
+        Apply(N("GridShapeBuilder"), "SetDataFill", shape, (byte)1);
+        var footprint = Apply(N("GridShapeBuilder"), "Build", shape);
+        Set(item, "shape", footprint); Set(item, "modifiedShape", footprint);
+        return item;
+    }
+    Shims.paper = Paper;
+    try
+    {
+        current.SetValue(null, shop);
+        store.SetValue(null, run);
+        var letter = Paper("slip");
+        var paper = Paper("slip");
+        Attach(front, letter);
+        Open("1.0.10");
+        Open("1.0.10-a");
+        Check(Seen()=="" && Contents(front).Count==1 && Contents(front).Contains(letter),
+            "disabling update notes across versions leaves the counter and receipt unchanged");
+        EnableNotes(true);
+        Attach(front, paper);
+        Open("1.0.10-a");
+        Check(Seen()=="" && Contents(front).Count==2 && Contents(front).Contains(letter) && Contents(front).Contains(paper),
+            "a full counter keeps vanilla mail and defers the update note");
+        Apply(N("GameGridInventory"), "Expel", front, paper);
+        Open("1.0.10-a");
+        var note = Contents(front).Cast<object>().Single(it => it!=letter);
+        Check(Seen()=="1.0.10-a" && Contents(front).Contains(letter) &&
+            (string)Read(note,"identifier")=="slip" && Has(note,"IS_OWNED_TAG") && !Has(note,"SLIP_DATA") &&
+            (string)Apply(N("GameItem"),"ReadTagString",note,"SLIP_TITLE")! == "update_note_title" &&
+            (string)Apply(N("GameItem"),"ReadTagString",note,"SLIP_BODY")! == "update_note_body_1.0.10-a" &&
+            (string)Apply(N("GameItem"),"ReadTagString",note,"braindance_expansion.update_note_version")! == "1.0.10-a" &&
+            !Has(letter,"braindance_expansion.update_note_version"),
+            "old save receives the native info dealer slip without an event countdown alongside vanilla mail");
+        // With no locale table the native helper returns the key, as on a downgrade.
+        Tag(note, "SLIP_TITLE", "Saved title");
+        Tag(note, "SLIP_BODY", "Saved text");
+        Static("ExpansionMod", "LocalizeUpdateNote", note);
+        Check((string)Apply(N("GameItem"),"ReadTagString",note,"SLIP_TITLE")! == "Saved title" &&
+            (string)Apply(N("GameItem"),"ReadTagString",note,"SLIP_BODY")! == "Saved text",
+            "loading an unknown version preserves the original slip text");
+        EnableNotes(false);
+        Open("1.0.10-b");
+        Check(Seen()=="1.0.10-a" && Contents(front).Contains(note), "turning notes off preserves previously delivered slips");
+        Apply(N("GameGridInventory"), "Expel", front, note);
+        EnableNotes(true);
+        Open("1.0.10-a");
+        Open("1.0.10");
+        Open("1.0.9-z");
+        Check(Seen()=="1.0.10-a" && Contents(front).Count==1, "reopening and downgrading cannot replay or lower the update note");
+        store.SetValue(null, Save());
+        Apply(modEntry.GetType(), "InitializeUpdateNote", modEntry, "new_shop");
+        Open("1.0.9-z");
+        Check(Seen()=="1.0.9-z" && Contents(front).Count==1, "new shops begin at the installed version without a spurious update note");
+        Open("1.0.10");
+        Check(Seen()=="1.0.10" && Contents(front).Count==2, "numeric upgrade from 9 to 10 is ordered numerically");
+        Apply(N("GameGridInventory"), "Expel", front, Contents(front).Cast<object>().Single(it=>it!=letter));
+        store.SetValue(null, run);
+        Open("1.0.10-a");
+        Check(Seen()=="1.0.10-a" && Contents(front).Count==1, "switching saves retains independent update note receipts");
+        Open("1.0.10-b");
+        Check(Seen()=="1.0.10-b" && Contents(front).Count==2, "the next lowercase suffix delivers a new update note");
+    }
+    finally
+    {
+        current.SetValue(null, previous);
+        store.SetValue(null, saved);
+        Shims.paper = null!;
+    }
+}
 void CheckCollectorCounterPlacement()
 {
     var shop=Un(N("EmporiumEntry"));
@@ -383,7 +487,7 @@ void Editor(string mode)
     var output = Un(M("BraindanceMachineOutput"));
     var grid = DiscGrid(mode == "automation" ? 5 : 2);
     Set(output, "Grid", grid);
-    InstallRule(output, grid, mode == "automation");
+    InstallRule(output, grid);
     Set(op, "output", output);
     Set(op, "modules", Grid());
     Set(op, "workloadLabel", Un(N("MachineryText")));
@@ -595,7 +699,7 @@ void RestoreCopier(string mode)
     var output = Un(M("BraindanceMachineOutput"));
     var grid = DiscGrid();
     Set(output, "Grid", grid);
-    InstallRule(output, grid, mode == "automation");
+    InstallRule(output, grid);
     Set(op, "output", output);
     Set(op, "machine", host);
     Set(op, "sourceSlot", first);
@@ -697,7 +801,7 @@ void RestoreCopier(string mode)
         ReferenceEquals(Contents(grid)[0], carrier), mode + " commits to the scheduled blank and frees both discs");
 }
 object Hopper(bool intake,int id,int order=1) {
-    var h=Item(intake?"hopper_in":"hopper_out");
+    var h=Item(intake?"intake_hopper":"outlet_hopper");
     Set(h,"uniqueId",id);
     Tag(h,intake?"HOPPER_INTAKE_TAG":"HOPPER_OUTLET_TAG",true);
     Tag(h,"HOPPER_ORDER_INT",order);
@@ -752,7 +856,7 @@ void Automation()
     Attach(blankGrid,outlet);
     var result=Un(M("BraindanceMachineOutput"));
     var resultGrid=DiscGrid(rows);
-    Set(result,"Grid",resultGrid);InstallRule(result,resultGrid,true);Set(copier,"output",result);
+    Set(result,"Grid",resultGrid);InstallRule(result,resultGrid);Set(copier,"output",result);
     var outputIntake=Hopper(true,1003,6);
     var deliveryOutlet=Hopper(false,1004);
     Attach(resultGrid,outputIntake);
@@ -844,6 +948,7 @@ void Automation()
 if (baseline) Editor("baseline");
 else
 {
+    CheckUpdateNote();
     Programs(); Editor("program"); Automation(); Editor("automation");
     foreach (string mode in new[] { "external listeners", "duplicate callback", "two boosts then night", "finish on boost", "existing night", "same-day reload", "blocked then resume", "missing cell", "missing chip", "missing tape", "unowned chip", "unowned host", "unowned tool", "insufficient energy", "invalid old job", "zero speed", "missing cycle callback", "power lost in early callback", "blocked output" })
         Editor(mode);
@@ -870,6 +975,8 @@ public static class Shims
     public static bool ForeignCheck(object source, object target) => false;
     public static bool AllowRemoval(object item, object inventory) => true;
     public static Action? before;
+    public static Func<string, object> paper = null!;
+    public static object NewPaper(string id, bool _) => paper(id);
     public static object NewTool() => tool;
     public static object items = null!;
     public static bool Reject(object item, object inventory) => false;

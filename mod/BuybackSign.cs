@@ -215,11 +215,12 @@ namespace BraindanceExpansion
             if (day > 0) ModHelper.SetModDataInt(ExpansionMod.Id, LastVisitKey, day);
         }
 
-        private static (int Cut, int Seller) AvailableChances()
+        // The panel describes the displayed sign. Only queue generation consumes its daily opportunity.
+        private static (int Cut, int Seller) SignChances(bool forQueue)
         {
             if (!enabled || !PlayerStore.HasInstance) return default;
             if (!HasDisplayedSign() ||
-                AlreadyInvited(StoreStation.GetDayCounter())) return default;
+                (forQueue && AlreadyInvited(StoreStation.GetDayCounter()))) return default;
 
             bool canCut = BuybackRules.CutClientChance > 0 && CustomerRoughCut.Register() && CustomerRoughCut.HasCutter();
             return BuybackRules.Chances(canCut, TryRegisterSupplier());
@@ -232,7 +233,7 @@ namespace BraindanceExpansion
             {
                 if (!generatingNormal && __result != null)
                 {
-                    BuybackRules.AppendForecast(__result, AvailableChances());
+                    BuybackRules.AppendForecast(__result, SignChances(forQueue: false));
 #if BRAINDANCE_ACTORS
                     FactionRoughCut.AppendForecast(__result);
 #endif
@@ -244,7 +245,7 @@ namespace BraindanceExpansion
         {
             if (manager == null || !PlayerStore.HasInstance ||
                 !ReferenceEquals(manager, PlayerStore.Instance.storeClientManager)) return;
-            var chances = AvailableChances();
+            var chances = SignChances(forQueue: true);
             if (chances == default) return;
 
             var id = BuybackRules.PickGuest(chances, Roll(100));

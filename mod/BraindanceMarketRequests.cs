@@ -45,6 +45,11 @@ namespace BraindanceExpansion
             log = null;
         }
 
+        // Only the black market uses a closed set of category IDs. Other
+        // kinds refer to the currently loaded theme and shell catalogs.
+        private static readonly Dictionary<string, string> BlackRequests = ThemeClassification.Categories
+            .ToDictionary(category => Prefix + "black." + category, StringComparer.Ordinal);
+
         internal static bool IsCustom(StoreRequest? request) =>
             request?.id?.StartsWith(Prefix, StringComparison.Ordinal) == true;
 
@@ -54,20 +59,29 @@ namespace BraindanceExpansion
         {
             kind = default;
             subject = "";
-            if (!IsCustom(request) || request.requiredItem != DisabledNativeItem) return false;
-            var parts = request.id.Substring(Prefix.Length).Split('.');
+            if (request?.id == null || request.requiredItem != DisabledNativeItem) return false;
+            string id = request.id;
+            if (BlackRequests.TryGetValue(id, out var category))
+            {
+                kind = MarketBraindanceKind.Black;
+                subject = category;
+                return true;
+            }
+
+            if (!IsCustom(request)) return false;
+            var parts = id.Substring(Prefix.Length).Split('.');
             if (parts.Length != 2 || parts[1].Length == 0 || parts[1].Length > 64) return false;
             switch (parts[0])
             {
                 case "lower": kind = MarketBraindanceKind.Lower; break;
                 case "upper": kind = MarketBraindanceKind.Upper; break;
                 case "club": kind = MarketBraindanceKind.Club; break;
-                case "black": kind = MarketBraindanceKind.Black; break;
                 default: return false;
             }
             subject = parts[1];
-            if(kind==MarketBraindanceKind.Club && (subject==ShellSubject || ShellCatalog.MarketEntry(subject)!=null)) return true;
-            return (kind == MarketBraindanceKind.Lower || kind == MarketBraindanceKind.Upper) ? ConfirmedThemeCatalog.Find(subject) != null : ThemeClassification.IsKnown(subject);
+            if (kind == MarketBraindanceKind.Club)
+                return subject == ShellSubject || ShellCatalog.MarketEntry(subject) != null || ThemeClassification.IsKnown(subject);
+            return ConfirmedThemeCatalog.Find(subject) != null;
         }
 
         internal static string Faction(MarketBraindanceKind kind) => kind switch
@@ -251,8 +265,11 @@ namespace BraindanceExpansion
             private static bool Prefix(StoreRequest __instance, GameItem __0, ref bool __result)
             {
                 if (!IsCustom(__instance)) return true;
-                __result = enabled && TryRead(__instance, out var kind, out var subject) &&
-                    EmporiumEntry.Instance is EmporiumEntry shop && Eligible(shop, __0, kind, subject);
+                // Removal callbacks may refresh the disc or the order. Resolve
+                // the requested subject against the item that is available now.
+                __result = enabled && __instance.requiredItem == DisabledNativeItem &&
+                    EmporiumEntry.Instance is EmporiumEntry shop && ReadRemovableTape(shop, __0) is Tape tape &&
+                    TryRead(__instance, out var kind, out var subject) && MatchesOrder(__0, tape, kind, subject);
                 return false;
             }
         }
@@ -274,33 +291,58 @@ namespace BraindanceExpansion
             request.duration > 0 && request.requiredItemCount > 0 && request.requiredItemCount <= 12 &&
             store.storeRequests.Contains(request);
 
-        internal static bool Matches(Tape? tape, MarketBraindanceKind kind, string subject, bool nativeContraband)
+        internal static bool Matches(Tape? tape, MarketBraindanceKind kind, string subject, bool nativeContraband,
+            int legacyNativeGrade = 0)
         {
-            if (tape?.Role != TapeRole.Finished || tape.Content.IsRental || tape.Content.HasSpecialTag ||
-                tape.IsSurplusValueOriginal || (tape.Content.Release != null && tape.Source == Guid.Empty)) return false;
+            if (tape?.Role != TapeRole.Finished || tape.Content.IsRental || tape.IsSurplusValueOriginal ||
+                (tape.Content.Release != null && tape.Source == Guid.Empty)) return false;
             var content = tape.Content;
             bool category = kind != MarketBraindanceKind.Upper && kind != MarketBraindanceKind.Lower && ThemeClassification.ForTheme(content.PrimaryTheme).Contains(subject);
             if (kind == MarketBraindanceKind.Black)
-                return category && content.IsBlack && content.EffectiveContrabandLevel >= BlackGrade && nativeContraband;
-            if (content.IsEffectivelyContraband || nativeContraband) return false;
+            {
+                // Suppliers and actors set the premium flag for ordinary heavy-gore stock.
+                // Keep unknown special media and story originals protected.
+                if (!category || !content.IsBlack || !nativeContraband || content.IsMosaicked ||
+                    (content.HasSpecialTag && !content.ExtraContent.Contains("heavy-gore"))) return false;
+                int grade = content.RecordedPrimaryBase.HasValue ? content.EffectiveContrabandLevel :
+                    Math.Max(content.EffectiveContrabandLevel, legacyNativeGrade);
+                return grade >= BlackGrade;
+            }
+            if (content.HasSpecialTag || content.IsEffectivelyContraband || nativeContraband) return false;
             if (kind == MarketBraindanceKind.Lower) return content.PrimaryTheme == subject;
             return kind == MarketBraindanceKind.Upper ? tape.Source == Guid.Empty && content.PrimaryTheme == subject &&
                 content.ExtraContent.Distinct(StringComparer.Ordinal).Count() >= MinimumExtras : category;
         }
 
-        internal static bool Eligible(EmporiumEntry shop, GameItem? item, MarketBraindanceKind kind, string subject)
+        private static bool IsSaleAllowed(GameItem item) =>
+            item.contentWindow == null && GeneralHelper.IsItemOwned(item) && !item.IsTag(GeneralHelper.IMPORTANT_TAG) &&
+            !item.IsTag("NOT_FOR_RESALE") && !item.IsTag("ITEM_BEHIND_LOCK_TAG") && !GeneralHelper.IsItemLocked(item);
+
+        private static Tape? ReadRemovableTape(EmporiumEntry shop, GameItem? item)
         {
-            if (item == null || item.unitCount != 1 || item.contentWindow != null ||
-                (item.identifier != ExpansionMod.MasterId && item.identifier != ExpansionMod.CarrierId) ||
-                !GeneralHelper.IsItemOwned(item) || item.IsTag(GeneralHelper.IMPORTANT_TAG) ||
-                item.IsTag("NOT_FOR_RESALE") || item.IsTag("ITEM_BEHIND_LOCK_TAG") ||
-                GeneralHelper.IsItemLocked(item) || !item.MayRemove() || item.MaxNumRemove() < 1 ||
-                !InSelectableStock(shop, item)) return false;
-            var tape = ExpansionMod.ReadTape(item);
-            return tape != null && !RentalNativeLabel.ClaimedRental(item, tape) &&
-                (kind==MarketBraindanceKind.Club && (subject==ShellSubject || ShellCatalog.MarketEntry(subject)!=null) ?
-                    MatchesShellOrder(subject,tape,ContrabandHelper.IsContraband(item)) :
-                    Matches(tape, kind, subject, ContrabandHelper.IsContraband(item)));
+            if (item == null || !ExpansionMod.IsTapeId(item.identifier) || item.unitCount != 1 || !IsSaleAllowed(item))
+                return null;
+
+            // Keep protected stock out of other providers' removal callbacks.
+            // They can change ownership, locks or the disc itself before returning.
+            if (!item.MayRemove() || item.MaxNumRemove() < 1 || !InSelectableStock(shop, item)) return null;
+            return ExpansionMod.ReadTape(item);
+        }
+
+        internal static bool Eligible(EmporiumEntry shop, GameItem? item, MarketBraindanceKind kind, string subject) =>
+            ReadRemovableTape(shop, item) is Tape tape && MatchesOrder(item!, tape, kind, subject);
+
+        private static bool MatchesOrder(GameItem item, Tape tape, MarketBraindanceKind kind, string subject)
+        {
+            if (!IsSaleAllowed(item) || RentalNativeLabel.ClaimedRental(item, tape)) return false;
+            bool contraband = ContrabandHelper.IsContraband(item);
+            if (kind == MarketBraindanceKind.Club && (subject == ShellSubject || ShellCatalog.MarketEntry(subject) != null))
+                return MatchesShellOrder(subject, tape, contraband);
+
+            // Pre-catalog tapes did not store a grade. Consult the live native tag for those only.
+            int legacyGrade = kind == MarketBraindanceKind.Black && contraband && !tape.Content.RecordedPrimaryBase.HasValue &&
+                !string.IsNullOrEmpty(item.ReadTagString("CONTRABAND_LEVEL")) ? ContrabandHelper.GetContrabandLevelInInt(item) : 0;
+            return Matches(tape, kind, subject, contraband, legacyGrade);
         }
 
         private static bool InSelectableStock(EmporiumEntry shop, GameItem item)
@@ -331,13 +373,21 @@ namespace BraindanceExpansion
             if (committing || !IsActive(store, request) || !TryRead(request, out var kind, out var subject) ||
                 selected.Count != request.requiredItemCount || checkDelivered == null ||
                 !(EmporiumEntry.Instance is EmporiumEntry shop)) return false;
+            // An inventory callback can reuse the same request object for a
+            // different order. Never detach or pay under changed terms.
+            string orderId = request.id;
+            int credit = request.creditReward;
+            bool SameOrder() => IsActive(store, request) && request.id == orderId &&
+                request.requiredItem == DisabledNativeItem && request.requiredItemCount == selected.Count &&
+                request.creditReward == credit;
+
             var owned = shop.GetAllOwnedItems(false, true);
             var ids = new HashSet<Guid>();
             foreach (var row in selected)
                 if (!ids.Add(row.Id) || !owned.Any(item => ReferenceEquals(item, row.Item)) ||
-                    !row.StillSame() || !Eligible(shop, row.Item, kind, subject)) return false;
+                    !row.CanSubmit(shop, kind, subject)) return false;
 
-            if (request.creditReward <= 0 || !TapeMarketRules.CreditFits(store.GetCash(), request.creditReward))
+            if (credit <= 0 || !TapeMarketRules.CreditFits(store.GetCash(), credit))
                 return false;
             // Native settlement code can fire inventory callbacks while removing the
             // first disc. Recheck every next disc immediately before its own detach.
@@ -349,7 +399,7 @@ namespace BraindanceExpansion
                 return MarketDeliveryTransaction.Run(selected,
                     row =>
                     {
-                        if (!row.StillSame() || !Eligible(shop, row.Item, kind, subject) ||
+                        if (!row.CanSubmit(shop, kind, subject) || !SameOrder() ||
                             !(row.Item.parentInventory is GameInventory source)) return false;
                         origins.Add(row.Id, (source, row.Item.modifiedShape));
                         return source.Expel(row.Item) && row.Item.parentInventory == null;
@@ -366,16 +416,21 @@ namespace BraindanceExpansion
                     },
                     () =>
                     {
-                        if (!IsActive(store, request) || !store.storeRequests.Remove(request)) return false;
+                        // Removing the last disc can change an earlier one. This
+                        // is the last reversible point for the whole selection.
+                        foreach (var row in selected)
+                            if (row.Item.parentInventory != null || !row.SameDisc() ||
+                                !MatchesOrder(row.Item, row.Tape, kind, subject)) return false;
+                        if (!SameOrder() || !store.storeRequests.Remove(request)) return false;
                         int before = store.GetCash();
-                        if (!TapeMarketRules.CreditFits(before, request.creditReward))
+                        if (!TapeMarketRules.CreditFits(before, credit))
                         {
                             store.storeRequests.Insert(Math.Min(index, store.storeRequests.Count), request);
                             return false;
                         }
-                        try { store.ModCash(request.creditReward, false); }
+                        try { store.ModCash(credit, false); }
                         catch (Exception e) { Note("reward", e); }
-                        if (!TapeMarketRules.CreditAcknowledged(before, store.GetCash(), request.creditReward))
+                        if (!TapeMarketRules.CreditAcknowledged(before, store.GetCash(), credit))
                         {
                             if (!store.storeRequests.Contains(request))
                                 store.storeRequests.Insert(Math.Min(index, store.storeRequests.Count), request);
@@ -418,8 +473,14 @@ namespace BraindanceExpansion
         private readonly GameInventory? source;
         private readonly ShellAppearance appearance;
         internal MarketSelectionEntry(GameItem item, Tape tape) { Item = item; Tape = tape; source = item.parentInventory; appearance=ShellArt.Read(item); }
-        internal bool StillSame() => source != null && ReferenceEquals(source, Item.parentInventory) &&
-            ExpansionMod.ReadTape(Item) is Tape current &&
+
+        // Check the selected identity after all item and inventory callbacks.
+        internal bool CanSubmit(EmporiumEntry shop, MarketBraindanceKind kind, string subject) =>
+            BraindanceMarketRequests.Eligible(shop, Item, kind, subject) && StillSame();
+
+        internal bool StillSame() => source != null && ReferenceEquals(source, Item.parentInventory) && SameDisc();
+
+        internal bool SameDisc() => ExpansionMod.ReadTape(Item) is Tape current &&
             current.Instance == Id && current.Revision == Tape.Revision && appearance.Equals(ShellArt.Read(Item)) &&
             string.Equals(current.Encode(), Tape.Encode(), StringComparison.Ordinal);
     }

@@ -164,7 +164,7 @@ namespace BraindanceExpansion
                 if (!Valid()) return;
                 var previous = session.Selected.FindIndex(x => x.Id == row.Id);
                 if (previous >= 0) session.Selected.RemoveAt(previous);
-                else if (!row.StillSame() || !BraindanceMarketRequests.Eligible(shop, row.Item, kind, subject))
+                else if (!row.CanSubmit(shop, kind, subject))
                 {
                     Draw(session, true);
                     return;

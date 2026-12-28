@@ -32,10 +32,11 @@ namespace BraindanceExpansion
         private static readonly ConditionalWeakTable<GameItem, TapeCache> Tapes =
             new ConditionalWeakTable<GameItem, TapeCache>();
 
+        internal static bool IsTapeId(string? id) => id == MasterId || id == CarrierId;
+
         internal static Tape? ReadTape(GameItem? item)
         {
-            if (item == null || item.unitCount != 1 ||
-                (item.identifier != MasterId && item.identifier != CarrierId)) return null;
+            if (item == null || item.unitCount != 1 || !IsTapeId(item.identifier)) return null;
             var payload = item.ReadTagString(TapeTag);
             if (string.IsNullOrEmpty(payload)) return null;
             var cache = Tapes.GetValue(item, NewTapeCache);

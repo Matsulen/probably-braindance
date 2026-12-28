@@ -907,6 +907,7 @@ shell_controls,"変更先の外観"
 shell_cancel_job,"印刷を中止"
 shell_no_power,"電力不足"
 shell_output_full,"排出口が満杯"
+shell_waiting_output,"排出待ち"
 shell_printing,"印刷中"
 shell_ready,"変更先の外観を選択"
 shell_empty,"外観を変更するブレインダンスをセットしてください"
@@ -1122,3 +1123,7 @@ reader_rental_third_party,他店のレンタルチップを検出しました。
 rental_management_lost,接続喪失
 rental_management_tracking,追跡中
 rental_management_seized,治安部に押収済み
+
+deliver_update_notes,更新のお知らせを受け取る
+update_note_title,ブレインダンス拡張 {0}
+update_note_body_1.0.10-a,- 外装プリンターの完成品欄に投入ホッパーを設置できます。\n- 市場の依頼で違法ブレインダンスを納品できない不具合を修正。\n- ラフカットの案内が受注ボタンに重ならなくなりました。\n- 展示ケースで集客できない不具合を修正。\n- 設定で更新のお知らせをオフにできます。

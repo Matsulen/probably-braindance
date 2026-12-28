@@ -18,7 +18,7 @@ namespace BraindanceExpansion
         private readonly MachineryProgressBar bar = new MachineryProgressBar(0f);
         private readonly MachineryText workloadLabel = BraindanceMachineView.CreateWorkloadLabel();
         private readonly MachineryStack progressLayout;
-        private readonly BraindanceMachineOutput output = new BraindanceMachineOutput(QueueCapacity, allowIntake: true);
+        private readonly BraindanceMachineOutput output = new BraindanceMachineOutput();
         private readonly BraindanceWorkLocks workLocks;
         private string? issue;
         private string? displayedSprite;

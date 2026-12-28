@@ -20,6 +20,47 @@ namespace BraindanceExpansion
         public void Init(ModManifest manifest)
         {
             log = new ModLog(manifest);
+            modVersion = manifest.ModVersion;
+        }
+
+        // The key belongs to this save. New shops start at the installed version.
+        private const string UpdateNoteKey = "update_note_version";
+        internal const string UpdateNoteTag = Id + ".update_note_version";
+        private const string UpdateBodyPrefix = "update_note_body_";
+        private string modVersion = "";
+        private ConfigEntry<bool> deliverUpdateNotes = null!;
+
+        private void InitializeUpdateNote(string _) => ModHelper.SetModData(Id, UpdateNoteKey, modVersion);
+
+        private void DeliverUpdateNote()
+        {
+            if (!deliverUpdateNotes.Value || !PlayerStore.HasInstance) return;
+            var previous = ModHelper.GetModData(Id, UpdateNoteKey, "");
+            if (previous == modVersion) return;
+            // The game's numeric comparison ignores our -a, -b, ... patch suffixes.
+            int order = ModGameVersion.Compare(modVersion, previous);
+            if (order < 0 || (order == 0 && string.CompareOrdinal(modVersion, previous) < 0)) return;
+
+            // Vanilla opening mail arrives first. Retry on another morning if the counter is full.
+            if (EmporiumEntry.Instance?.frontInvinvElement?.HasFreeCell() != true) return;
+            var note = PreBuiltItemHelper.CreatePaperWithText(L(UpdateBodyPrefix + modVersion), L("update_note_title", modVersion));
+            note.ModifyTag(UpdateNoteTag, tag => tag.Enable().SetString(modVersion), skipValidate: false);
+            if (PlayerStore.Instance.TryAddDirectSellingItemToTable(note, isOwend: true, isStolen: false))
+                ModHelper.SetModData(Id, UpdateNoteKey, modVersion);
+        }
+
+        // Native slips save literal text. Reopen this issue in the selected language,
+        // even when the player has since installed a newer version.
+        internal static void LocalizeUpdateNote(GameItem note)
+        {
+            var version = note.ReadTagString(UpdateNoteTag);
+            var key = UpdateBodyPrefix + version;
+            var body = L(key);
+            if (body == key) return; // An older installation may not know this issue.
+            var title = L("update_note_title", version);
+            note.name = title;
+            note.ModifyTag("SLIP_TITLE", tag => tag.Enable().SetString(title), skipValidate: false);
+            note.ModifyTag("SLIP_BODY", tag => tag.Enable().SetString(body), skipValidate: false);
         }
 
         private void LoadBalance(LoadedMod loaded)
@@ -65,7 +106,12 @@ namespace BraindanceExpansion
             RentalNativeLabel.Changed += RentalCategory.OnChanged;
             RentalSupply.Enable();
             RentalLedger.Enable(log);
+            ModHelper.AddGameOptionSection(Id, "braindance", () => L("rental_terminal_option_section"));
             RentalManagement.Enable(log);
+            const string noteOption = "deliver_update_notes";
+            string NoteLabel() => L(noteOption);
+            deliverUpdateNotes = ModConfig.For(Id).Define(noteOption, true, "General", NoteLabel);
+            ModHelper.AddGameOptionToggle(Id, "braindance", noteOption, NoteLabel, () => deliverUpdateNotes.Value, deliverUpdateNotes.Set);
             NativeVisitTracker.Enable();
             RentalFalseLabelComplaints.Enable();
             BraindanceAdvertising.Enable();
@@ -79,6 +125,8 @@ namespace BraindanceExpansion
             ModHook.OnCreateTooltipLate += AddTapeInfo;
             ModHook.OnNewGameStarted += ResetPendingTapeLoads;
             ModHook.OnNewGameStarted += EditChipWindow.Reset;
+            ModHook.OnNewGameStarted += InitializeUpdateNote;
+            ModHook.OnShutterOpenedLate += DeliverUpdateNote;
             ModHook.OnGameLoadedInit += RentalAppraiser.Close;
             ModHook.OnGameLoadedInit += RoughCutPanel.CloseAll;
             ModHook.OnGameLoadedInit += EditChipWindow.Close;
@@ -152,6 +200,8 @@ namespace BraindanceExpansion
 
         public void OnDisable()
         {
+            // Detach the private showcase hooks before UI cleanup.
+            BraindanceBuyers.Disable();
             BraindanceSpecialization.Disable();
 #if BRAINDANCE_QA
             QaCommerceFixture.Disable();
@@ -160,6 +210,8 @@ namespace BraindanceExpansion
             ModHook.OnCreateTooltipLate -= AddTapeInfo;
             ModHook.OnNewGameStarted -= ResetPendingTapeLoads;
             ModHook.OnNewGameStarted -= EditChipWindow.Reset;
+            ModHook.OnNewGameStarted -= InitializeUpdateNote;
+            ModHook.OnShutterOpenedLate -= DeliverUpdateNote;
             ModHook.OnGameLoadedInit -= RentalAppraiser.Close;
             ModHook.OnGameLoadedInit -= RoughCutPanel.CloseAll;
             ModHook.OnGameLoadedInit -= EditChipWindow.Close;
@@ -180,6 +232,7 @@ namespace BraindanceExpansion
             BraindanceAdvertising.Disable();
             RentalFalseLabelComplaints.Disable();
             NativeVisitTracker.Disable();
+            ModHelper.RemoveGameOptions(Id);
             RentalManagement.Disable();
             RentalLedger.Disable();
             RentalSupply.Disable();
@@ -193,7 +246,6 @@ namespace BraindanceExpansion
             CinemaCollectionScanner.Disable();
             BiancaStory.Disable();
             BiancaRewards.Disable();
-            BraindanceBuyers.Disable();
             BraindanceMarketRequests.Disable();
             NativeSaveCompatibility.Detach();
             BraindanceStorageLoad.Log = null;

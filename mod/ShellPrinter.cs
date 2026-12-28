@@ -18,8 +18,8 @@ namespace BraindanceExpansion
         private readonly GameSlotInventory battery=new GameSlotInventory();
         private readonly GameGridInventory modules=new GameGridInventory(MachineHelper.DEFAULT_MODULE_BAY_CONFIG,MachineHelper.DEFAULT_MODULE_BAY_WIDTH);
         private readonly GameGridInventory input=new GameGridInventory(SpriteKeys.TapeWidth,SpriteKeys.TapeHeight);
-        internal const int OutputRows=5;
-        private readonly BraindanceMachineOutput output=new BraindanceMachineOutput(OutputRows);
+        internal const int OutputRows=BraindanceMachineOutput.AutomationRows;
+        private readonly BraindanceMachineOutput output=new BraindanceMachineOutput();
         private readonly MachineryProgressBar bar=new MachineryProgressBar(0f);
         private readonly MachineryText readout=BraindanceMachineView.CreateWorkloadLabel();
         private readonly MachineryStack progress;
@@ -169,11 +169,11 @@ namespace BraindanceExpansion
                 // Never rewrite the disc payload, price, native tags, features, or physical item.
                 // A full output keeps the completed selection attached for a later retry.
                 BraindanceWorkLocks.Release(item);
-                if(!output.HasSpace(item)) { error="shell_output_full";BraindanceWorkLocks.Lock(item);return; }
+                if(!output.HasSpace(item)) { BraindanceWorkLocks.Lock(item);return; }
                 bool done=false;
                 try { ShellArt.Apply(item,job.Look);done=output.TryEject(item,input); }
                 finally { if(ReferenceEquals(item.parentInventory,input)) BraindanceWorkLocks.Lock(item); }
-                if(done) End(); else error="shell_output_full";
+                if(done) End();
             }
             finally { busy=false;Refresh(); }
         }
@@ -189,6 +189,9 @@ namespace BraindanceExpansion
             if(Active() is Job job)
             {
                 var s=MachineProgressHelper.GetProgress(machine);
+                if(s.Item1>=job.Target)
+                    return new MachineReadout(MachineUiPhase.Paused,
+                        ExpansionMod.L(output.Blocked?"shell_output_full":"shell_waiting_output"),s.Item1,job.Target);
                 return new MachineReadout(error!=null?MachineUiPhase.Paused:s.Item1==0?MachineUiPhase.Ready:MachineUiPhase.Running,
                     ExpansionMod.L(error??(s.Item1==0?"shell_ready":"shell_printing")),s.Item1,job.Target);
             }
@@ -212,10 +215,13 @@ namespace BraindanceExpansion
         private void Refresh()
         {
             if(busy)return;
+            var job=Active();
+            if(job.HasValue && MachineProgressHelper.GetProgress(machine).Item1>=job.Value.Target)
+                output.RefreshSpace(CurrentInput());
             if(!SaveManager.IsDecoding)
             {
                 FitGrid(input,SpriteKeys.TapeHeight);FitGrid(output.Grid,OutputRows);
-                bool locked=Active().HasValue;
+                bool locked=job.HasValue;
                 if(locked!=machine.IsTag(MachineHelper.LOCKED_WORKING_TAG))
                 {if(locked)MachineHelper.LockModuleInv(machine);else MachineHelper.UnlockModuleInv(machine);}
                 BraindanceMachineView.SyncEffectiveSpeed(machine,Speed());
@@ -223,10 +229,10 @@ namespace BraindanceExpansion
             var d=Display();
             BraindanceMachineView.UpdateWorkload(progress,readout,d);
             bar.SetValue(d.Ratio);
-            bool working=Active().HasValue&&!CanRevisePlan();
+            bool working=d.Current>0;
             choose.SetHidden(working);
             workingLabel.handler.gameObject.SetActive(working);
-            if(working) workingLabel.SetText(ExpansionMod.L(error??"shell_printing"));
+            if(working) workingLabel.SetText(d.Label);
             BraindanceMachineView.SyncSprite(machine,ref displayed,d.UseWorkingSprite?On:Off);
             RefreshJobPreview();
         }

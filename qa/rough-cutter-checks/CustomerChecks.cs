@@ -55,6 +55,21 @@ static partial class Program
         Check(CustomerRoughCut.Register() && CustomerRoughCut.Register() && registry.Count==1,
             "Idempotent customer registration");
         var create=registry[id];
+        var blocked = new Dialogue();
+        var blockedMenu = CustomerRoughCut.AppendOffer(blocked,"customer","request\nfee","fit chip\ncharge cell");
+        Check(blocked.Speaker=="customer" && blocked.Text=="request" &&
+            blocked.Next is { Speaker:"PLAYER", Text:"fit chip", Next:{ Speaker:"PLAYER", Text:"charge cell" } } &&
+            blocked.Next.Next.Next==blockedMenu && blockedMenu.Speaker=="customer" && blockedMenu.Text=="fee" &&
+            blockedMenu.Next==null, "setup pages finish before the customer quote and never own the choices");
+        var shortOffer = new Dialogue();
+        var shortMenu = CustomerRoughCut.AppendOffer(shortOffer,"customer","one page","check machine");
+        Check(shortOffer.Speaker=="PLAYER" && shortOffer.Next==shortMenu && shortMenu.Speaker=="customer" &&
+            shortMenu.Text=="one page" && shortMenu.Next==null,"one-page offers keep all text without duplicate prompts");
+        var normal = new Dialogue();
+        var normalMenu = CustomerRoughCut.AppendOffer(normal,"customer","request\nfee",null);
+        Check(normal.Speaker=="customer" && normal.Text=="request" && normal.Next==normalMenu &&
+            normalMenu.Speaker=="customer" && normalMenu.Text=="fee" && normalMenu.Next==null,
+            "ready cutter adds no setup prompt or duplicate fee");
         var preview=create();
         Check(preview.identifier==id && UnityEngine.Random.Draws==0 && RoughCutPanel.Current==null,
             "Preview does not start work or consume a grade roll");
@@ -88,6 +103,8 @@ static partial class Program
             bool Acceptable()=>offer.Menu.Choices[0].Enabled();
             int scans=shop.Scans;
             Check(!Acceptable() && offer.Menu.Choices[1].Enabled(),"Decline available with no power or chip");
+            Check(offer.Speaker=="PLAYER" && offer.Choices.Count==0 && offer.Menu.Speaker==client.displayName &&
+                offer.Menu.Choices.Count==2, "only the customer page owns accept and decline after the reminder");
             r.Cell.Energy=cost-1;
             Put(r.Battery,r.Cell);Put(r.ChipSlot,r.Chip);
             Check(!Acceptable(),"One unit short");

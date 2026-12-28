@@ -723,7 +723,7 @@ var merch=(IList)N("OutOfStockSignHelper").GetField("Merchants",flags)!.GetValue
     Delegate? SignHook() => ((Delegate?)N("ModHook").GetField("OnGenerateCustomerVeryLate",flags)!.GetValue(null))?
         .GetInvocationList().SingleOrDefault(d=>d.Method.DeclaringType==M("BuybackSign"));
     var late=SignHook()!;
-    (int Cut,int Seller) Available() => ((int,int))Static("BuybackSign","AvailableChances");
+    (int Cut,int Seller) Available() => ((int,int))Static("BuybackSign","SignChances",true);
     List<(string,int,string)> NativeRows() {
         object?[] state={null};
         Apply(M("BuybackSign+NormalInvitations"),"Prefix",null,state);
@@ -788,14 +788,16 @@ var merch=(IList)N("OutOfStockSignHelper").GetField("Merchants",flags)!.GetValue
         Apply(N("ModHelper"),"SetClientSource",null,guestForSign,bd);
         Set(guestForSign,"identifier",role);Set(guestForSign,"attractedItemId",signId);
         pending.Add(guestForSign);
-        Check(SignInvited() && Forecast().SequenceEqual(new[]{nativeRow}),"queued sign visitors leave only native forecast rows");
+        Check(SignInvited() && Forecast().SequenceEqual(both) && NativeRows().SequenceEqual(new[]{nativeRow}),
+            "a pending visitor leaves both sign rates visible without sharing them with native generation");
         late.DynamicInvoke(signManager);
         Check(Available()==default && pending.Count==1,role+" suppresses any second sign invitation while queued");
         pending.Clear();
         Check(Available()==(50,50) && Get("buyback_sign_last_visit_day")=="",
             "a lost transient queue can be rebuilt before arrival");
         Set(visit,"storeClient",guestForSign);
-        Check(SignInvited() && Forecast().SequenceEqual(new[]{nativeRow}),"arrived sign visitors leave only native forecast rows");
+        Check(SignInvited() && Forecast().SequenceEqual(both) && NativeRows().SequenceEqual(new[]{nativeRow}),
+            "at the counter the panel still describes the sign, without a second native invitation");
         late.DynamicInvoke(signManager);
         Check(Available()==default && pending.Count==0,role+" also reserves the slot while at the counter");
         Static("BuybackSign+SignSellerPatch","Postfix",guestForSign);
@@ -804,16 +806,36 @@ var merch=(IList)N("OutOfStockSignHelper").GetField("Merchants",flags)!.GetValue
         Static("BuybackSign","RegisterSupplier");
         Static("BuybackSign","RegisterSupplier");
         late.DynamicInvoke(signManager);
-        Check(Available()==default && pending.Count==0 && Forecast().SequenceEqual(new[]{nativeRow}) &&
+        Check(Available()==default && pending.Count==0 && Forecast().SequenceEqual(both) &&
+            NativeRows().SequenceEqual(new[]{nativeRow}) &&
             Get("buyback_sign_last_visit_day")=="10",role+" saved arrival survives repeated loads");
         Set(station,"dayCounter",11);
-        Check(Forecast().SequenceEqual(both),"next day reopens the sign");
+        Check(Available()==(50,50) && Forecast().SequenceEqual(both) && Get("buyback_sign_last_visit_day")=="10",
+            "a saved arrival unlocks the next day without changing the saved day on refresh");
         Set(station,"dayCounter",10);
         Put("buyback_sign_last_visit_day","");
     }
+    // With no cutter the 75% seller roll can miss. The panel still describes the current display.
+    Bag(back).Remove(cutter);
+    var sellerOnly=new[]{nativeRow,(supplierId,75,signId)};
     M("BuybackSign").GetField("missedDay", flags)!.SetValue(null,10);
     Check(SignInvited() && Available()==default &&
-        Forecast().SequenceEqual(new[]{nativeRow}),"a missed sign visit does not reenter either roll or add a forecast row");
+        Forecast().SequenceEqual(sellerOnly) && NativeRows().SequenceEqual(new[]{nativeRow}),
+        "a missed invitation keeps the seller rate without reopening the daily roll");
+    Bag(showcase).Remove(sign);
+    Check(Forecast().SequenceEqual(new[]{nativeRow}) && Available()==default,
+        "a removed sign immediately stops advertising even after the roll");
+    Bag(showcase).Add(sign);
+    Check(Forecast().SequenceEqual(sellerOnly) && Available()==default,
+        "putting the sign back restores its rate but cannot reroll a miss");
+    Bag(back).Add(cutter);
+    late.DynamicInvoke(signManager);
+    Check(Forecast().SequenceEqual(both) && Available()==default && pending.Count==0 &&
+        Get("buyback_sign_last_visit_day")=="",
+        "adding a cutter refreshes the split without rerolling or saving a missed visit");
+    Set(station,"dayCounter",11);
+    Check(Available()==(50,50),"a miss only blocks invitations for its own day");
+    Set(station,"dayCounter",10);
     M("BuybackSign").GetField("missedDay", flags)!.SetValue(null,-1);
     const string blackCut="braindance_expansion.rough_cut_black", upperCut="braindance_expansion.rough_cut_upper";
     var cutReps=(IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(N("StoreReputation")))!;
@@ -2168,7 +2190,7 @@ void CheckBraindanceMarketRequests()
         Static(market, "Create", Kind(kind), subject, (Func<int,int,int>)((min,max) => hi ? max - 1 : min));
     object Field(object obj, string name) => obj.GetType().GetField(name,flags)!.GetValue(obj)!;
     bool Match(object? tape, string kind, string subject, bool contraband = false) =>
-        (bool)Static(market, "Matches", tape, Kind(kind), subject, contraband);
+        (bool)Static(market, "Matches", tape, Kind(kind), subject, contraband, 0);
     object Finished(string subject, string extras, int grade, bool rental = false, bool copy = false)
     {
         var content = Static("RecordingContent", "Read", subject, extras, "", Enum.Parse(M("EditKind"),"None"),
@@ -2200,6 +2222,43 @@ void CheckBraindanceMarketRequests()
            (bool)fill.Invoke(null,new[]{Activator.CreateInstance(requestType)!})!,
            "custom FillRequest never auto-discards; native requests unmodified: "+kind);
     }
+
+    // The same serialized request can be reused by the native UI, then
+    // replaced or edited in place on a later refresh or after a load.
+    var reused = Request("Black", "crime");
+    var reader = M(market).GetMethod("TryRead", flags)!;
+    var marker = (string)Field(reused, "requiredItem");
+    string savedCrime = (string)Field(reused, "id");
+    const string marketPrefix = "braindance_expansion.market_request.v1.";
+    bool Reads(string id, string? expected = null, string kind = "Black")
+    {
+        Set(reused, "id", id);
+        object?[] values = { reused, null, null };
+        bool ok = (bool)reader.Invoke(null, values)!;
+        return expected == null ? !ok : ok && Equals(values[1], Kind(kind)) && Equals(values[2], expected);
+    }
+    Check(Reads(savedCrime, "crime") && Reads(savedCrime, "crime") &&
+        Reads(new string(savedCrime.ToCharArray()), "crime") &&
+        Reads(marketPrefix + "black.horror", "horror") && Reads(marketPrefix + "black.thrill", "thrill") &&
+        Reads(savedCrime, "crime"), "market IDs alternate, restore and roundtrip across string instances");
+    Set(reused, "requiredItem", "energy_credit");
+    Check(Reads(savedCrime), "matching cached ID never bypasses the native item guard");
+    Set(reused, "requiredItem", new string(marker.ToCharArray()));
+    Check(Reads(savedCrime, "crime") &&
+        Reads(marketPrefix + "lower.real-meat-feast", "real-meat-feast", "Lower") &&
+        Reads(marketPrefix + "upper.space-yacht", "space-yacht", "Upper") &&
+        Reads(marketPrefix + "club.exploration", "exploration", "Club") &&
+        Reads(marketPrefix + "club.shell-showcase", "shell-showcase", "Club"),
+        "subject validation is specific to the request kind");
+    Check(new[] { "", "BLACK.crime", "black.Crime", "black", "black.", ".crime", "black.crime.",
+        "black.crime.x", "black.unknown", "black.crime ", "lower." + new string('a', 65) }
+        .All(x => Reads(marketPrefix + x)) && Reads("other_mod.black.crime") && Reads(savedCrime, "crime"),
+        "invalid, oversized and foreign requests do not inherit a recognized category");
+    Check(!(bool)Static("ThemeClassification", "IsKnown", "Crime") &&
+        !(bool)Static("ThemeClassification", "IsKnown", "unknown") &&
+        (bool)Static("ThemeClassification", "IsKnown", "lower") &&
+        (bool)Static("ThemeClassification", "IsKnown", "upper"),
+        "original category membership remains ordinal, including the regional groups");
 
     var affordable = (string[])Static(market,"SubjectPool",Kind("Lower"));
     var upperSubjects = (string[])Static(market,"SubjectPool",Kind("Upper"));
@@ -2296,6 +2355,144 @@ void CheckBraindanceMarketRequests()
 
         bool Eligible(object item) => (bool)Static(market,"Eligible",shop,item,Kind("Lower"),"real-meat-feast");
         Check(Eligible(a) && Eligible(b),"ordinary originals and copies in player inventory are selectable");
+        // Go through the real supplier, codec, ownership and native tags, not just a grade-3 mock.
+        var topic = Static("ConfirmedThemeCatalog","Find","murder");
+        var traits = Activator.CreateInstance(M("SuppliedTraits"),flags,null,
+            new object[]{"heavy-gore","",Enum.Parse(M("EditKind"),"None")},null)!;
+        var premium = Apply(M("PrimaryDefinition"),"CreateFinished",topic,Guid.NewGuid(),Guid.NewGuid(),4,
+            Read(topic,"FixedBase"),traits,false)!;
+        var blank = Static("Tape","Blank",Guid.NewGuid());
+        var copy = Static("Tape","Finish",Static("CopyJob","Start",Guid.NewGuid(),premium,blank),premium,blank);
+        object Stock(object tape)
+        {
+            var item = Place(tape,back);
+            Tag(item,"CONTRABAND_ITEM_TAG",true);
+            Tag(item,"CONTRABAND_LEVEL","CONTRABAND_LEVEL_HIGH");
+            return item;
+        }
+        bool Black(object item, string category="crime") =>
+            (bool)Static(market,"Eligible",shop,item,Kind("Black"),category);
+        var original = Stock(premium);
+        var physicalCopy = Stock(copy);
+        Check((bool)Read(Read(premium,"Content"),"HasSpecialTag") && Black(original) && Black(physicalCopy) &&
+            Black(original,"horror") && !Black(original,"thrill") && !Black(original,"sensation"),
+            "heavy-gore supplier discs and copies qualify for matching black categories only");
+        var matchPrefix = M(market + "+Match").GetMethod("Prefix", flags)!;
+        bool Answers(object item, bool allowed)
+        {
+            object?[] parameters = { reused, item, !allowed };
+            return !(bool)matchPrefix.Invoke(null, parameters)! && Equals(parameters[2], allowed);
+        }
+        Check(Answers(original, true) && Answers(physicalCopy, true) && Answers(a, false) &&
+            Answers(original, true), "market button rechecks the item after each match");
+        Set(original, "unitCount", 2);
+        Check(Answers(original, false), "stacks cannot inherit a matching single disc's result");
+        Set(original, "unitCount", 1);
+        Tag(original, "IS_OWNED_TAG", false);
+        Check(Answers(original, false), "a previous match cannot outlive ownership");
+        Tag(original, "IS_OWNED_TAG", true);
+        Set(reused, "requiredItem", "energy_credit");
+        Check(Answers(original, false), "a changed market sentinel blocks actual button matching");
+        Set(reused, "requiredItem", marker);
+        Set(reused, "id", marketPrefix + "black.thrill");
+        Check(Answers(original, false), "a changed category invalidates a previous button match");
+        Set(reused, "id", savedCrime);
+        Check(Answers(original, true), "a restored matching category re-enables the same button");
+        Set(reused, "id", "other_mod.request");
+        Check((bool)matchPrefix.Invoke(null, new object[] { reused, original, false })!,
+            "other mods' market requests keep the original match path");
+        Set(reused, "id", savedCrime);
+        Tag(original,"CONTRABAND_ITEM_TAG",false);
+        Check(!Black(original),"special content cannot replace the native contraband marker");
+        Tag(original,"CONTRABAND_ITEM_TAG",true);
+        Tag(original,"ITEM_BEHIND_LOCK_TAG",true);
+        Check(!Black(original),"premium black discs still obey physical stock locks");
+        Tag(original,"ITEM_BEHIND_LOCK_TAG",false);
+        object Edited(string edit) => Static("Tape","Edit",premium,Enum.Parse(M("EditKind"),edit),Guid.NewGuid());
+        Check(!Black(Stock(Edited("Rental"))) && !Black(Stock(Edited("Mosaic"))) &&
+            !Black(Stock(Finished("murder","",2))),
+            "rental, masked and explicitly lower-grade recordings cannot use an inconsistent native badge");
+        var encoded = (string)Apply(M("Tape"),"Encode",premium)!;
+        // The native callback can update an item before the predicate returns.
+        const string removeHook = "mayInventoryRemoveItemFunc";
+        const string discPayload = "braindance_expansion.tape_v1";
+        void RefreshDuringRemoval(string label, Action change, Action restore)
+        {
+            int visits = 0;
+            Set(original, removeHook, (Func<object, object, bool>)((_, _) => { visits++; change(); return true; }));
+            bool rejected = Answers(original, false);
+            Set(original, removeHook, null);
+            restore();
+            Check(visits == 1 && rejected && Answers(original, true), "recheck after native removal callback: " + label);
+        }
+        var gradeTwo = (string)Apply(M("Tape"), "Encode", Finished("murder", "", 2))!;
+        RefreshDuringRemoval("grade", () => Tag(original, discPayload, gradeTwo), () => Tag(original, discPayload, encoded));
+        RefreshDuringRemoval("quantity", () => Set(original, "unitCount", 2), () => Set(original, "unitCount", 1));
+        RefreshDuringRemoval("ownership", () => Tag(original, "IS_OWNED_TAG", false), () => Tag(original, "IS_OWNED_TAG", true));
+        foreach (var key in new[] { "ITEM_BEHIND_LOCK_TAG", "NOT_FOR_RESALE", "LOCKED_TAG" })
+            RefreshDuringRemoval(key, () => Tag(original, key, true), () => Tag(original, key, false));
+
+        RefreshDuringRemoval("order subject", () => Set(reused, "id", marketPrefix + "black.thrill"),
+            () => Set(reused, "id", savedCrime));
+        RefreshDuringRemoval("order marker", () => Set(reused, "requiredItem", "energy_credit"),
+            () => Set(reused, "requiredItem", marker));
+
+        int blockedCalls = 0;
+        Set(original, removeHook, (Func<object, object, bool>)((_, _) => { blockedCalls++; return true; }));
+        Tag(original, "LOCKED_TAG", true);
+        Check(Answers(original, false) && blockedCalls == 0, "a locked item never runs removal callbacks");
+        Tag(original, "LOCKED_TAG", false);
+        Set(original, removeHook, null);
+
+        void ChangeAtConfirmation(string field, Action change)
+        {
+            int calls = 0;
+            Set(a, removeHook, (Func<object, object, bool>)((_, _) =>
+            {
+                if (++calls == 2) change();
+                return true;
+            }));
+            Check(!Deliver(aa, bb) && calls == 2 && Cash() == money && list.Contains(fresh) &&
+                Bag(back).Contains(a) && Bag(back).Contains(b), "reject a last-moment change to " + field);
+            Set(a, removeHook, null);
+        }
+        // Both payloads meet the order, but only the selected one may leave the shop.
+        var alternative = (string)Apply(M("Tape"), "Encode", Finished("real-meat-feast", "eva", 0))!;
+        ChangeAtConfirmation(discPayload, () => Tag(a, discPayload, alternative));
+        Check(!(bool)Apply(selectionType, "StillSame", aa)!, "replacement disc remains in the original slot");
+        Tag(a, discPayload, (string)Apply(M("Tape"), "Encode", lower)!);
+        foreach (var (field, value) in new (string, object)[] {
+            ("id", marketPrefix + "lower.racing"), ("requiredItem", "energy_credit"),
+            ("requiredItemCount", 1), ("creditReward", 1) })
+        {
+            var previous = Field(fresh, field);
+            ChangeAtConfirmation(field, () => Set(fresh, field, value));
+            Set(fresh, field, previous);
+        }
+
+        var fields = encoded.Split('|');
+        fields[9] = "single-pov";
+        Check(!Black(Stock(Static("Tape","Read",string.Join("|",fields)))),
+            "an unrelated special flag is still protected");
+        fields[0] = "3";
+        fields[13] = "0";
+        var oldPayload = string.Join("|",fields.Take(14));
+        var legacy = Stock(Static("Tape","Read",oldPayload));
+        Check(Black(legacy) && (string)Apply(M("Tape"),"Encode",Static("ExpansionMod","ReadTape",legacy))! == oldPayload,
+            "pre-catalog black tapes use native grade without rewriting old data");
+        Tag(legacy,"CONTRABAND_LEVEL","CONTRABAND_LEVEL_MID");
+        Check(!Black(legacy),"pre-catalog black tapes still need sufficient native grade");
+        Tag(legacy,"CONTRABAND_LEVEL","");
+        Check(!Black(legacy),"missing native grade cannot promote legacy recordings");
+        var protectedId = M("Tape").GetProperty("SurplusValueRecordingId",flags)!;
+        var oldId = protectedId.GetValue(null);
+        try
+        {
+            protectedId.SetValue(null, Read(premium,"Recording"));
+            Check(!Black(original),"story original with matching bonus trait remains protected");
+        }
+        finally { protectedId.SetValue(null,oldId); }
+
         Bag(back).Remove(b);
         Set(b,"parentInventory",null);
         Check(!Deliver(aa,bb) && Bag(back).Contains(a) && Cash()==money && list.Contains(fresh),

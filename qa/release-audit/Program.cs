@@ -326,10 +326,12 @@ var afterForecast = ((System.Collections.IEnumerable)forecastPatch.Invoke(null,
 int CallsInForecast(string name) => afterForecast.Count(op => Operand(op) is MethodInfo m && m.Name==name);
 Check(beforeForecast.SequenceEqual(afterForecast.Where(beforeForecast.Contains)) &&
     forecastOperands.SequenceEqual(beforeForecast.Select(Operand)), "native forecast instructions and operands preserved");
-Check(CallsInForecast("GetTypesByValue")==1 && CallsInForecast("IncludeMedia")==1 &&
-    QueueCall(afterForecast,"GetTypesByValue") < QueueCall(afterForecast,"IncludeMedia") &&
-    QueueCall(afterForecast,"IncludeMedia") < QueueCall(afterForecast,"GetShowcaseTypeVisitorCount"),
-    "one original ranking call, followed by the media score before the native slot limit");
+Check(CallsInForecast("StartAdapter")==1 && CallsInForecast("GetTypesByValue")==1 &&
+    CallsInForecast("FinishAdapter")==1 &&
+    QueueCall(afterForecast,"StartAdapter") < QueueCall(afterForecast,"GetTypesByValue") &&
+    QueueCall(afterForecast,"GetTypesByValue") < QueueCall(afterForecast,"FinishAdapter") &&
+    QueueCall(afterForecast,"FinishAdapter") < QueueCall(afterForecast,"GetShowcaseTypeVisitorCount"),
+    "one original ranking call with stock captured before it and media scored before the native slot limit");
 Check(CallsInForecast("get_childItems")==2 && CallsInForecast("Observe")==2 &&
     forecastPatch.DeclaringType!.GetFields(flags).All(f => !f.IsDefined(typeof(ThreadStaticAttribute),false)),
     "both native snapshots reviewed without thread-static state");
@@ -387,6 +389,11 @@ Check(File.ReadLines(Path.Combine(modOut,"Localization","zh.csv")).Contains(labe
       File.ReadLines(Path.Combine(modOut,"Localization","en.csv")).Contains(label+",Illegal Trafficking (Black Braindance)"),
     "new case name is present in both editable localization files");
 
+var noteVersion = System.Xml.Linq.XDocument.Load(Path.Combine(modOut, "manifest.xml")).Root!.Element("ModVersion")!.Value;
+Check(new[] { "zh", "en", "ja", "ru", "es" }.All(locale =>
+    File.ReadLines(Path.Combine(modOut, "Localization", locale + ".csv")).Any(line =>
+        line.StartsWith("update_note_body_" + noteVersion + ",", StringComparison.Ordinal))),
+    "the installed version has a matching update slip in all five languages");
 
 var retiredFeature="premiumBuy15";
 var retiredFactory=Get("EditorCommerce").GetMethod("MakeRetired",flags)!;

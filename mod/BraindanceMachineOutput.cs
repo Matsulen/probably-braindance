@@ -9,23 +9,16 @@ namespace BraindanceExpansion
     {
         // Three horizontal discs plus one 2x2 native hopper fit without changing old coordinates.
         internal const int AutomationRows = 5;
-        internal readonly GameGridInventory Grid;
-        private readonly bool allowIntake;
+        internal readonly GameGridInventory Grid = new GameGridInventory(2, AutomationRows);
         private GameItem? planning;
         internal bool Blocked { get; private set; }
 
-        internal BraindanceMachineOutput(int rows = 2, bool allowIntake = false)
+        internal BraindanceMachineOutput()
         {
-            Grid = new GameGridInventory(2, rows);
-            this.allowIntake = allowIntake;
-            // Match the hydroponic output: reject player inserts; briefly admit only the machine workpiece during its own placement probe.
-            // Native save restoration and SlotMarker.TryAcceptOnce use UncheckedAccept.
-            // Keep NO_HOPPER_INVENTORY_TAG to disable the unconditional native
-            // bypass for both hopper types, but explicitly permit intake in these grids.
-            // It only controls grid-rule bypass, not actual linked hopper transfers.
-            Grid.mayInventoryAddItemFunc = (item, _) => item.unitCount == 1 && GeneralHelper.IsItemOwned(item) &&
-                (ReferenceEquals(item, planning) || (this.allowIntake && HopperHelper.IsIntake(item)));
+            // Disable the native bypass for both hopper types so the output rule also applies to them.
             Grid.EnableTag(HopperHelper.NO_HOPPER_INVENTORY_TAG);
+            Grid.mayInventoryAddItemFunc = (item, _) => item.unitCount == 1 && GeneralHelper.IsItemOwned(item) &&
+                (ReferenceEquals(item, planning) || HopperHelper.IsIntake(item));
         }
 
         internal MachineryPanel Panel() =>

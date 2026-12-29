@@ -112,7 +112,7 @@ namespace BraindanceExpansion
             var slot = new GameSlotInventory(ProgrammableEditChip.Width, ProgrammableEditChip.Height);
             slot.mayInventoryAddItemFunc = (item, inventory) => IsResident(item, inventory) ||
                 (Installing(item) && item.unitCount == 1 &&
-                    GeneralHelper.IsItemOwned(item) && IsEditingChip(item));
+                    GeneralHelper.IsItemOwned(item) && (ProgrammableEditChip.IsChip(item) || IsEditingChip(item)));
             return slot;
         }
 
@@ -170,8 +170,8 @@ namespace BraindanceExpansion
             var ids = new int[chips.Length];
             for (int i = 0; i < chips.Length; i++)
             {
-                if (ExpansionMod.GetEditKind(chips[i]) != operations[i]) return false;
-                ids[i] = ChipId(chips[i]);
+                if (!EditorChipInventory.Usable(chips[i], operations[i])) return false;
+                ids[i] = chips[i].GetUniqueID();
             }
             var job = EditorJob.StartPanel(original, ids, operations, AdvancedComputeModule.Count(machine));
             if (job == null) return false;
@@ -197,8 +197,16 @@ namespace BraindanceExpansion
             if (!CanPlan() || NeedsModules(job) || workLocks.HasUnpaidInput() ||
                 !InputsMatch(job, held, ExpansionMod.ReadTape(held)) || !output.HasSpace(held) ||
                 Speed() <= 0 || !BraindanceMachinePower.CanPower(machine, battery)) return false;
+            var previous = machine.IsTag(JobTag) ? machine.ReadTagString(JobTag) : null;
             ClearIssue();
-            StoreJob(job);
+            try { StoreJob(job); }
+            catch
+            {
+                // Native validation runs after the tag write. Restore it before the chip transaction unwinds.
+                machine.ModifyTag(JobTag, tag => { tag.SetEnabled(previous != null); tag.SetString(previous ?? ""); }, skipValidate: true);
+                machine.SyncModifiedState();
+                throw;
+            }
             return true;
         }
 

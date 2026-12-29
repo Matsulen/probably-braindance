@@ -19,6 +19,8 @@ internal static class EditorChipInventoryChecks
         }
 
         const string clean = "braindance_edit_chip_test", rental = "braindance_rental_chip";
+        const string memory = "braindance_expansion.edit_memory_v1", active = "braindance_expansion.edit_active_v1";
+        string ProgramOf(object chip) => (string)N("GameItem").GetMethod("ReadTagString", flags)!.Invoke(chip, new[] { active })!;
         var shop = RuntimeHelpers.GetUninitializedObject(N("EmporiumEntry"));
         var current = N("EmporiumEntry").GetField("<Instance>k__BackingField", flags)!;
         var previous = current.GetValue(null);
@@ -64,12 +66,12 @@ internal static class EditorChipInventoryChecks
             current.SetValue(null, shop);
             var denoise = Stock(clean);
             var programmer = Stock("braindance_programmable_edit_chip");
-            tag(programmer, "braindance_expansion.edit_memory_v1", clean + ";" + rental);
-            tag(programmer, "braindance_expansion.edit_active_v1", rental);
+            tag(programmer, memory, clean + ";" + rental);
+            tag(programmer, active, rental);
             var locked = Stock(clean);
             tag(locked, "LOCKED_TAG", true);
             Stock("braindance_rough_cut_chip");
-            Stock("braindance_programmable_edit_chip");
+            var idle = Stock("braindance_programmable_edit_chip");
             Stock(clean, false);
             check(Available().SequenceEqual(new[] { resident, denoise, programmer }) &&
                 (int)Read(denoise, "uniqueId")! == 0, "editor lists installed first, active programs once and only removable stock without allocating IDs");
@@ -88,16 +90,18 @@ internal static class EditorChipInventoryChecks
                 Read(b, "childItem") == resident && Read(c, "childItem") == null;
             check(!Install(new[] { denoise, denoise }, new[] { "Denoise", "Denoise" }, () => true) && Restored(),
                 "repeated editor selection cannot duplicate a physical chip");
+            check(!Install(new[] { programmer, programmer }, edits, () => true) && Restored() && ProgramOf(programmer) == rental,
+                "a single physical chip cannot run two different learned programs in one job");
             set(c, "overrideLockInsert", true);
             tag(resident, "LOCKED_TAG", true);
             check(!Install(selected, edits, () => true) && Restored(), "insufficient free slots preserve chip origins");
             tag(resident, "LOCKED_TAG", false);
             set(c, "overrideLockInsert", false);
             set(a, "onSlotAddItemEndFunc", (Action<object, object, object>)((_, _, _) =>
-                tag(programmer, "braindance_expansion.edit_active_v1", clean)));
-            check(!Install(selected, edits, () => true) && Restored(), "a changed second program during transfer rolls the first chip back");
+                tag(programmer, active, clean)));
+            check(!Install(selected, edits, () => true) && Restored() && ProgramOf(programmer) == rental,
+                "a program change during transfer rolls back the chip and its previous program");
             set(a, "onSlotAddItemEndFunc", null);
-            tag(programmer, "braindance_expansion.edit_active_v1", rental);
             set(stock, "onSlotRemoveItemEndFunc", (Action<object, object, object>)((chip, _, _) =>
             {
                 if (chip == programmer) throw new InvalidOperationException("detached");
@@ -121,12 +125,31 @@ internal static class EditorChipInventoryChecks
             set(stock, "overrideLockInsert", true);
             check(Available().Contains(replacement) && !Fits() && !Install(changed, changedEdits, () => true) && Unchanged(),
                 "full editor lists stock but preserves the old selection without a safe return cell");
+            check(!Install(new[] { programmer, resident, replacement }, new[] { "Denoise", "Mosaic", "Stabilization" }, () => true) &&
+                Unchanged() && ProgramOf(programmer) == rental, "a full return inventory prevents a partial program switch");
             set(stock, "overrideLockInsert", false);
             check(Fits() && !Install(changed, changedEdits, () => false) && Unchanged(),
                 "rejected replacement restores both the incoming and the displaced chip");
             check(Install(changed, changedEdits, () => true) && Read(c, "childItem") == replacement &&
                 Read(programmer, "parentInventory") == stock && Available().Distinct().Count() == 4,
                 "a full editor returns only the displaced reusable chip to stock");
+            tag(idle, memory, clean + ";" + rental);
+            tag(idle, active, clean);
+            check((bool)M("ProgrammableEditChip").GetMethod("Delete", flags)!.Invoke(null, new[] { idle, clean })! &&
+                Available().Contains(idle) && ProgramOf(idle) == "", "deleting the active program leaves the other program available but inactive");
+            var mixed = new[] { programmer, resident, idle };
+            var mixedEdits = new[] { "Denoise", "Mosaic", "Rental" };
+            bool bothSwitched = false;
+            check(!Install(mixed, mixedEdits, () =>
+            {
+                bothSwitched = ProgramOf(programmer) == clean && ProgramOf(idle) == rental;
+                throw new InvalidOperationException("commit failed");
+            }) && bothSwitched && ProgramOf(programmer) == rental && ProgramOf(idle) == "" &&
+                Read(programmer, "parentInventory") == stock && Read(idle, "parentInventory") == stock &&
+                Read(a, "childItem") == denoise && Read(b, "childItem") == resident && Read(c, "childItem") == replacement,
+                "a throwing commit restores active and idle programs, stock and all displaced chips");
+            check(Install(mixed, mixedEdits, () => true) && ProgramOf(programmer) == clean && ProgramOf(idle) == rental,
+                "two physical programmers can run distinct programs, including one with an idle selection");
         }
         finally { current.SetValue(null, previous); }
     }

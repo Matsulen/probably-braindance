@@ -36,6 +36,8 @@ namespace BraindanceExpansion
         private readonly TextMeshProUGUI[] tabs = new TextMeshProUGUI[Filters.Length];
         private readonly List<Card> cards = new List<Card>();
         private readonly List<Card> selection = new List<Card>(3);
+        private EditorChipCatalog catalog = null!;
+        private GameItem[]? assigned;
         private int filter = 1;
         private string? selectedFault;
         private bool onlyAvailable = true, submitting, closing;
@@ -45,7 +47,7 @@ namespace BraindanceExpansion
         {
             internal EditKind Edit;
             internal int Lane;
-            internal GameItem? Chip;
+            internal TextMeshProUGUI? OrdinaryCount, ProgramCount;
             internal bool Matched;
             internal string Terms = "";
             internal Image Border = null!, Face = null!;
@@ -376,19 +378,21 @@ namespace BraindanceExpansion
             empty = Label(viewport.transform, "Empty", L("editor_empty"), 4, 80, 1304, 44, 20, Muted);
         }
 
-        private Card CreateCard(EditorStockProduct product, int owned, GameItem? chip)
+        private Card CreateCard(EditorStockProduct product)
         {
             var edit = product.Edit;
+            var sources = catalog[edit];
+            bool known = sources.Ordinary > 0 || sources.Programs > 0;
             int lane = EditorWaveView.Channel(edit);
             var repairs = FaultCatalog.RepairedBy(edit);
-            var edge = Box(list.content, owned > 0 ? product.Id : "Unknown", 0, 0, 422, CardHeight, Line);
+            var edge = Box(list.content, known ? product.Id : "Unknown", 0, 0, 422, CardHeight, Line);
             var surface = Box(edge.transform, "Fill", 2, 2, 418, CardHeight - 4, Panel);
             var card = new Card
             {
-                Edit = edit, Lane = lane, Chip = chip, Border = edge, Face = surface,
+                Edit = edit, Lane = lane, Border = edge, Face = surface,
                 Check = Check(edge.transform, 387, 60)
             };
-            if (owned == 0)
+            if (!known)
             {
                 // Unknown entries never receive the real sprite, localized name or search terms.
                 for (int i = 0; i < 3; i++)
@@ -409,7 +413,17 @@ namespace BraindanceExpansion
                 Sprite(edge.transform, SpriteKeys.EditChip(edit, true), 16, 16, 64, 64);
                 Label(edge.transform, "Effect", name, 97, 8, 260, 39, 22, Paper, true, true)
                     .enableWordWrapping = edit == EditKind.TrackedRental;
-                Label(edge.transform, "Count", "×" + owned, 358, 8, 59, 29, 17, Muted);
+                if (sources.Ordinary > 0)
+                    card.OrdinaryCount = Label(edge.transform, "Count", "×" + sources.Ordinary,
+                        358, sources.Programs > 0 ? 3 : 8, 59, 22, 17, Muted);
+                if (sources.Programs > 0)
+                {
+                    card.Terms += " " + L("program_chip_name");
+                    int top = sources.Ordinary > 0 ? 24 : 7;
+                    Sprite(edge.transform, ProgrammableEditChip.Sprite, 364, top, 48, 16);
+                    card.ProgramCount = Label(edge.transform, "ProgramCount", "×" + sources.Programs,
+                        374, top + 15, 43, 19, 16, Muted);
+                }
                 // Premium editing is in the editing filter but repairs a defect on the visual track.
                 int icon = edit == EditKind.PremiumEdit ? 1 : lane;
                 if (icon < 3) Icon(edge.transform, icon, 97, 50);
@@ -447,19 +461,11 @@ namespace BraindanceExpansion
             }
             cards.Clear();
             selection.Clear();
-            var available = EditorChipInventory.Available(machine).ToLookup(GetEditKind);
-            var owned = EmporiumEntry.Instance.GetAllOwnedItems(false, true).Concat(HiddenStashHelper.GetParkedItems())
-                .Where(item => item != null && OwnedEditChipCount.IsEditChip(item.identifier) &&
-                    item.unitCount > 0 && GeneralHelper.IsItemEffectivelyOwned(item)).Distinct().ToLookup(GetEditKind);
             var plan = OvernightEditor.PendingPlan(machine);
+            var owned = EmporiumEntry.Instance.GetAllOwnedItems(false, true).Concat(HiddenStashHelper.GetParkedItems());
+            catalog = new EditorChipCatalog(EditorChipInventory.Available(machine), owned, plan);
             foreach (var product in EditorCommerceRules.RegisteredChips)
-            {
-                if (product.Edit == EditKind.RoughCut) continue;
-                var copies = available[product.Edit];
-                var chip = copies.FirstOrDefault(c => plan != null && plan.Uses(c.uniqueId)) ?? copies.FirstOrDefault();
-                int quantity = Math.Max(owned[product.Edit].Sum(c => c.unitCount), copies.Count());
-                cards.Add(CreateCard(product, quantity, chip));
-            }
+                if (product.Edit != EditKind.RoughCut) cards.Add(CreateCard(product));
             cards.Sort((a, b) =>
             {
                 int order = b.Matched.CompareTo(a.Matched);
@@ -471,7 +477,8 @@ namespace BraindanceExpansion
             if (plan != null)
                 for (int i = 0; i < plan.Count; i++)
                 {
-                    var card = cards.Find(c => c.Edit == plan.EditAt(i) && c.Chip?.uniqueId == plan.ChipAt(i));
+                    var card = cards.Find(c => c.Edit == plan.EditAt(i) &&
+                        catalog[c.Edit].Candidates.Any(chip => chip.uniqueId == plan.ChipAt(i)));
                     if (card != null) selection.Add(card);
                 }
             Refresh();
@@ -491,7 +498,7 @@ namespace BraindanceExpansion
             if (!Valid()) return;
             if (!selection.Remove(card))
             {
-                if (card.Chip == null) return;
+                if (!card.Button.interactable) return;
                 if (Limit == 1) selection.Clear();
                 if (selection.Count >= Limit) { status.text = L("editor_limit", Limit); return; }
                 selection.Add(card);
@@ -514,19 +521,25 @@ namespace BraindanceExpansion
             previewTitle.text = L("editor_preview") + (shared.Length == 0 ? "" : "   " + shared);
             waves.Preview(original.Content, preview.Content, operations);
             int limit = Limit;
+            assigned = catalog.Resolve(operations, chips => EditorChipInventory.CanFit(machine, chips));
             foreach (var card in cards)
             {
-                bool chosen = selection.Contains(card);
+                int index = selection.IndexOf(card);
+                bool chosen = index >= 0;
                 card.Border.color = chosen ? Aqua : card.Matched ? Warning : Line;
                 card.Face.color = chosen ? Highlight : Panel;
                 card.Check.enabled = chosen;
-                card.Button.interactable = chosen || card.Chip != null &&
+                if (card.OrdinaryCount != null)
+                    card.OrdinaryCount.color = chosen && assigned != null && !ProgrammableEditChip.IsChip(assigned[index]) ? Good : Muted;
+                if (card.ProgramCount != null)
+                    card.ProgramCount.color = chosen && assigned != null && ProgrammableEditChip.IsChip(assigned[index]) ? Good : Muted;
+                card.Button.interactable = chosen || catalog[card.Edit].Candidates.Count > 0 &&
                     Tape.GetEditStatus(limit == 1 ? original : preview, card.Edit) == EditStatus.Ready &&
-                    (selection.Count == limit || EditorJob.Compatible(operations.Append(card.Edit).ToArray()));
+                    (limit == 1 || selection.Count == limit || catalog.Resolve(operations.Append(card.Edit).ToArray()) != null);
             }
             bool planned = OvernightEditor.PendingPlan(machine) != null;
             bool cancel = planned && selection.Count == 0;
-            var issue = cancel ? null : selection.Count != 0 && !EditorChipInventory.CanFit(machine, selection.Select(c => c.Chip!).ToArray())
+            var issue = cancel ? null : assigned == null
                 ? L("editor_slots") : OvernightEditor.StartIssue(machine);
             status.text = issue ?? "";
             count.text = L("editor_selected", selection.Count, limit);
@@ -590,7 +603,7 @@ namespace BraindanceExpansion
             try
             {
                 bool ok = selection.Count == 0 ? OvernightEditor.TryCancelPlan(machine) :
-                    OvernightEditor.TryStart(machine, original, selection.Select(c => c.Chip!).ToArray(),
+                    assigned != null && OvernightEditor.TryStart(machine, original, assigned,
                         selection.Select(c => c.Edit).ToArray());
                 if (ok)
                 {

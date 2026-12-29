@@ -5,12 +5,13 @@ namespace BraindanceExpansion
 {
     internal static class EditorChipInventory
     {
-        private static bool Usable(GameItem chip, EditKind? expected = null)
+        internal static bool Usable(GameItem chip, EditKind? expected = null)
         {
             var operation = ExpansionMod.GetEditKind(chip);
-            return operation != EditKind.None && operation != EditKind.RoughCut &&
-                (!expected.HasValue || expected == operation) && chip.unitCount == 1 &&
-                !chip.IsTag("ITEM_BEHIND_LOCK_TAG") && !ProgrammableChipHelper.IsBusy(chip) &&
+            bool current = operation != EditKind.None && operation != EditKind.RoughCut &&
+                (!expected.HasValue || expected == operation);
+            if (!current && ProgrammableEditChip.LearnedId(chip, expected) == null) return false;
+            return chip.unitCount == 1 && !chip.IsTag("ITEM_BEHIND_LOCK_TAG") && !ProgrammableChipHelper.IsBusy(chip) &&
                 GeneralHelper.IsItemEffectivelyOwned(chip);
         }
 
@@ -33,7 +34,7 @@ namespace BraindanceExpansion
             chip.parentInventory is GameSlotInventory slot && ReferenceEquals(slot.childItem, chip) &&
             Array.IndexOf(slots, slot) >= 0;
 
-        // A programmed chip supplies its active edit only. Never allocate IDs while browsing.
+        // Each physical chip appears once, even if it knows several programs. Browsing never allocates IDs.
         internal static GameItem[] Available(GameItem machine)
         {
             var slots = OvernightEditor.ChipSlots(machine);
@@ -92,8 +93,16 @@ namespace BraindanceExpansion
                 !GeneralHelper.IsItemEffectivelyOwned(machine) || !(EmporiumEntry.Instance is EmporiumEntry shop))
                 return false;
 
+            var programs = new List<(GameItem Chip, string Before, string After)>();
             for (int i = 0; i < chips.Length; i++)
-                if (Array.IndexOf(operations, operations[i]) != i || Array.IndexOf(chips, chips[i]) != i) return false;
+            {
+                var chip = chips[i];
+                if (Array.IndexOf(operations, operations[i]) != i || Array.IndexOf(chips, chip) != i) return false;
+                if (!ProgrammableEditChip.IsChip(chip)) continue;
+                var id = ProgrammableEditChip.LearnedId(chip, operations[i]);
+                if (id == null) return false;
+                programs.Add((chip, ProgrammableEditChip.SelectedId(chip), id));
+            }
 
             var moves = new List<(GameItem Chip, GameInventory Source, GridShape Shape, GameInventory Target)>();
             bool committed = false;
@@ -137,6 +146,12 @@ namespace BraindanceExpansion
                 }
                 for (int i = 0; i < chips.Length; i++)
                     if (!Installed(slots, chips[i]) || !Usable(chips[i], operations[i])) return false;
+                // Inventory callbacks can change a later program. Only switch once every chip is in place.
+                foreach (var program in programs)
+                {
+                    if (ProgrammableEditChip.SelectedId(program.Chip) != program.Before) return false;
+                    if (program.After != program.Before) ProgrammableEditChip.SetPlanProgram(program.Chip, program.After);
+                }
                 committed = GeneralHelper.IsItemEffectivelyOwned(machine) && commit();
                 return committed;
             }
@@ -148,12 +163,23 @@ namespace BraindanceExpansion
             finally
             {
                 if (!committed)
+                {
                     for (int i = moves.Count - 1; i >= 0; i--)
                     {
                         var move = moves[i];
                         try { Restore(move.Chip, move.Source, move.Shape, move.Target, shop); }
                         catch (Exception error) { System.Diagnostics.Trace.TraceWarning("Editor chip recovery: " + error); }
                     }
+                    foreach (var program in programs)
+                    {
+                        try
+                        {
+                            if (ProgrammableEditChip.SelectedId(program.Chip) != program.Before)
+                                ProgrammableEditChip.SetPlanProgram(program.Chip, program.Before);
+                        }
+                        catch (Exception error) { System.Diagnostics.Trace.TraceWarning("Editor program recovery: " + error); }
+                    }
+                }
             }
         }
 

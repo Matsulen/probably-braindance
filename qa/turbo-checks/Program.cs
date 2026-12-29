@@ -329,6 +329,15 @@ void CheckUpdateNote()
         Apply(N("GameGridInventory"), "Expel", front, featureSlip);
         Open("1.0.11");
         Check(Contents(front).Count==1 && Contents(front).Contains(letter), "the feature note is delivered only once");
+        Open("1.0.11-a");
+        var patchSlip = Contents(front).Cast<object>().Single(it=>it!=letter);
+        Static("ExpansionMod", "LocalizeUpdateNote", featureSlip);
+        Check(Seen()=="1.0.11-a" && (string)Apply(N("GameItem"),"ReadTagString",patchSlip,"SLIP_BODY")! == "update_note_body_1.0.11-a" &&
+            (string)Apply(N("GameItem"),"ReadTagString",featureSlip,"SLIP_BODY")! == "update_note_body_1.0.11",
+            "the chip patch delivers its own note and preserves the previous feature slip");
+        Apply(N("GameGridInventory"), "Expel", front, patchSlip);
+        Open("1.0.11-a");
+        Check(Contents(front).Count==1 && Contents(front).Contains(letter), "the chip patch note is delivered only once");
     }
     finally
     {
@@ -487,6 +496,76 @@ void Programs()
     Tag(chip,"IS_OWNED_TAG",false);
     Check(!Change(removal) && !Remove(removal) && Scan(first)==0,"stale UI actions after sale are harmless");
 }
+object ChipCatalog(object[] available, object? plan = null, params object[] moreOwned)
+{
+    Array Items(object[] items)
+    {
+        var result = Array.CreateInstance(N("GameItem"), items.Length);
+        items.CopyTo(result, 0);
+        return result;
+    }
+    return M("EditorChipCatalog").GetConstructors(flags).Single(c => !c.IsStatic)
+        .Invoke(new[] { Items(available), Items(available.Concat(moreOwned).ToArray()), plan });
+}
+Array EditKinds(string[] edits)
+{
+    var kinds = Array.CreateInstance(M("EditKind"), edits.Length);
+    for (int i = 0; i < edits.Length; i++) kinds.SetValue(Enum.Parse(M("EditKind"), edits[i]), i);
+    return kinds;
+}
+object[]? ResolveChips(object catalog, string[] edits, Func<object[], bool>? fits = null) =>
+    (object[]?)Apply(catalog.GetType(), "Resolve", catalog, EditKinds(edits), fits);
+void CheckChipCatalog()
+{
+    const string stabilizer = "braindance_stabilization_chip";
+    object Programmed(string memory, string active)
+    {
+        var chip = Item(programmer);
+        Tag(chip, memoryKey, memory);
+        Tag(chip, activeKey, active);
+        return chip;
+    }
+    (int, int) Counts(object catalog, string edit)
+    {
+        var sources = Apply(catalog.GetType(), "get_Item", catalog, Enum.Parse(M("EditKind"), edit))!;
+        int Count(string field) => (int)sources.GetType().GetField(field, flags)!.GetValue(sources)!;
+        return (Count("Ordinary"), Count("Programs"));
+    }
+    var a = Programmed(clean + ";" + stabilizer + ";" + clean + ";unknown;braindance_rough_cut_chip", clean);
+    var b = Programmed(clean + ";" + rental, rental);
+    var c = Programmed(rental, "");
+    var ordinary = Item(clean);
+    var single = ChipCatalog(new[] { a, a }, null, Item(rental, false));
+    string[] two = { "Denoise", "Stabilization" };
+    string[] three = { "Denoise", "Rental", "Stabilization" };
+    Check(Counts(single, "Denoise") == (0, 1) && Counts(single, "Stabilization") == (0, 1) &&
+        Counts(single, "Rental") == (0, 0), "learned programs appear once, unknown effects and unpaid stock stay hidden");
+    Check(ResolveChips(single, new[] { "Stabilization" })!.Single() == a && ResolveChips(single, two) == null,
+        "one programmer can preview an inactive edit but cannot supply both");
+    var pair = ChipCatalog(new[] { a, b });
+    Check(ResolveChips(pair, two)!.SequenceEqual(new[] { b, a }) && ResolveChips(pair, three) == null,
+        "two chips reassign overlapping programs and reject a third concurrent edit");
+    var triple = ChipCatalog(new[] { a, b, c });
+    Check(ResolveChips(triple, three)!.SequenceEqual(new[] { b, c, a }) &&
+        ResolveChips(triple, three.Reverse().ToArray())!.SequenceEqual(new[] { a, c, b }),
+        "three overlapping programs backtrack in both selection orders");
+    Check(ResolveChips(ChipCatalog(new[] { c, b }), new[] { "Rental" })!.Single() == b,
+        "the active program outranks an idle duplicate");
+    var mixed = ChipCatalog(new[] { a, b, ordinary });
+    Check(Counts(mixed, "Denoise") == (1, 2) && ResolveChips(mixed, three)!.SequenceEqual(new[] { ordinary, b, a }),
+        "ordinary and program counts stay separate and a normal chip frees the shared programmer");
+    var parked = ChipCatalog(new[] { c }, null, a);
+    Check(Counts(parked, "Denoise") == (0, 1) && ResolveChips(parked, new[] { "Denoise" }) == null,
+        "parked memory counts as owned but cannot supply an edit");
+    Set(a, "parentInventory", Slot(a));
+    Check(ResolveChips(mixed, new[] { "Denoise" }, chips => chips[0] == a)!.Single() == a &&
+        ResolveChips(mixed, three, _ => false) == null, "slot pressure permits a resident alternative or rejects the entire plan");
+    Check(ResolveChips(ChipCatalog(new[] { a, b, Item(removal) }), new[] { "Rental", "RemoveRental" }) == null &&
+        ResolveChips(mixed, new[] { "Denoise", "Denoise" }) == null, "programs respect conflicting and duplicate edit rules");
+    Check(Selected(a) == "Denoise" && Selected(b) == "Rental" && Selected(c) == "None" &&
+        new[] { a, b, c, ordinary }.All(chip => (int)Read(chip, "uniqueId") == 0),
+        "catalog and previews leave programs and native IDs untouched");
+}
 void Editor(string mode)
 {
     Shims.Reset();
@@ -639,13 +718,40 @@ void Editor(string mode)
             bool Locked(bool value) => installed.Append(tape).All(item => Has(item, "LOCKED_TAG") == value) &&
                 new[]{bay,compute}.All(b => (bool)Apply(N("GameInventory"),"IsInsertLocked",b)! == value &&
                     (bool)Apply(N("GameInventory"),"IsRemoveLocked",b)! == value);
+            // The second selection requests Denoise, while its physical chip is running RemoveRental.
+            Tag(programmed, activeKey, removal);
             Night();
-            Check(!Has(host, jobTag) && Energy() == 99, "panel waits for confirmation despite resident chips");
+            Check(!Has(host, jobTag) && Energy() == 99 && Selected(programmed) == "RemoveRental",
+                "panel waits for confirmation without switching a resident chip");
             Tag(power, energyTag, 0);
-            Check(CanOpen() && !Queue() && Locked(false),
-                "unpowered panel still previews but cannot lock a job");
+            Check(CanOpen() && !Queue() && Locked(false) && Selected(programmed) == "RemoveRental",
+                "unpowered panel cannot switch a program or lock a job");
             Tag(power, energyTag, 99);
-            Check(Queue(), "first confirmation reserves the selection");
+            // Exercise the same catalog -> TryStart path at both lower graphical limits.
+            var upgrades = Contents(compute).Cast<object>().ToArray();
+            foreach (var part in upgrades.Skip(2))
+            {
+                Contents(compute).Remove(part);
+                Set(part, "parentInventory", null);
+            }
+            for (int level = 2; level <= 3; level++)
+            {
+                var catalog = ChipCatalog(installed);
+                bool Confirm(int count)
+                {
+                    var requested = new[] { "Denoise", "Stabilization", "RemoveRental" }.Take(count).ToArray();
+                    var resolved = ResolveChips(catalog, requested)!;
+                    return (bool)Static("OvernightEditor", "TryStart", host, source, resolved, EditKinds(requested));
+                }
+                Check(!Confirm(level) && Plan() == null && Selected(programmed) == "RemoveRental",
+                    $"level {level} refuses one edit over capacity before switching programs");
+                Check(Confirm(level - 1) && Selected(programmed) == "Denoise" && (int)Read(Plan()!, "Count") == level - 1 &&
+                    Cancel() && Selected(programmed) == "Denoise" && Energy() == 99 && Locked(false),
+                    $"level {level} commits its exact capacity and cancellation leaves the confirmed program intact");
+                Tag(programmed, activeKey, removal);
+                Put(compute, upgrades[level]);
+            }
+            Check(Queue() && Selected(programmed) == "Denoise", "first confirmation switches to the learned, inactive program");
             Check(CanOpen(), "confirmed plan can be reopened before work");
             Check(Queue(), "same selection may be confirmed twice");
             Check(Locked(false) && Progress() == 0 && Energy() == 99,
@@ -682,6 +788,9 @@ void Editor(string mode)
             Check((int)Read(initialPlan, "Count") == 3 && Enumerable.Range(0, 3).All(i =>
                 (int)Apply(initialPlan.GetType(), "ChipAt", initialPlan, i)! == 121 + i &&
                 Equals(Apply(initialPlan.GetType(), "EditAt", initialPlan, i), edits.GetValue(i))), "reopening restores exact chip IDs and operation order");
+            var reopened = ChipCatalog(installed.Append(Item(clean)).ToArray(), initialPlan);
+            Check(ResolveChips(reopened, new[] { "RemoveRental", "Denoise", "Stabilization" })!.SequenceEqual(installed),
+                "reopened plans retain the assigned programmer even when a new ordinary copy is available");
             // Legacy panel confirmation saved a zero-progress native job with work locks.
             N("MachineProgressHelper").GetMethod("StartProgressTypeMachine", flags, new[] { N("GameItem"), typeof(int) })!
                 .Invoke(null, new[] { host, Read(initialPlan, "Workload") });
@@ -704,13 +813,22 @@ void Editor(string mode)
             var one = Array.CreateInstance(N("GameItem"), 1);
             var operation = Array.CreateInstance(M("EditKind"), 1);
             one.SetValue(programmed, 0);
-            operation.SetValue(edits.GetValue(1), 0);
-            Check((bool)Static("OvernightEditor", "TryStart", host, source, one, operation) && (int)Read(Plan()!, "Count") == 1 &&
-                (int)Read(Plan()!, "ChipId") == 122 && Locked(false), "changing a plan keeps the exact selected reserve chip");
+            bool Revise(int index)
+            {
+                operation.SetValue(edits.GetValue(index), 0);
+                return (bool)Static("OvernightEditor", "TryStart", host, source, one, operation);
+            }
+            Check(Revise(1) && (int)Read(Plan()!, "Count") == 1 && (int)Read(Plan()!, "ChipId") == 122 && Locked(false),
+                "changing a plan keeps the exact selected reserve chip");
+            var prior = PlanText();
+            Check(!Revise(2) && PlanText() == prior && Selected(programmed) == "Denoise" && Read(work,"childItem") == tape,
+                "an unlearned operation cannot overwrite the program, plan or disc");
+            Check(Revise(0) && Selected(programmed) == "RemoveRental" && (int)Read(Plan()!, "ChipId") == 122 &&
+                Equals(Read(Plan()!, "Operation"), edits.GetValue(0)), "a reserve chip can change programs without changing identity");
             var revised = PlanText();
-            operation.SetValue(edits.GetValue(0), 0);
-            Check(!(bool)Static("OvernightEditor", "TryStart", host, source, one, operation) && PlanText() == revised,
-                "a stale replacement cannot overwrite the previous plan");
+            Apply(op.GetType(), "OnLoad", op);
+            Check(PlanText() == revised && Selected(programmed) == "RemoveRental" && Locked(false),
+                "reloading an unpaid update retains the selected program and matching plan");
             Tag(power, energyTag, 0);
             Night();
             Check(CanOpen() && Locked(false) && PlanText() == revised && Progress() == 0 && Cancel() && !Cancel(),
@@ -718,7 +836,8 @@ void Editor(string mode)
             Tag(power, energyTag, 99);
             Night();
             Check(Energy() == 99 && !Has(host,jobTag) && Locked(false), "cancelled zero-night job cannot fall back to automatic editing");
-            Check(Queue(), "panel reopens after cancellation");
+            Check(Selected(programmed) == "RemoveRental" && Queue() && Selected(programmed) == "Denoise",
+                "cancelling leaves the committed program intact until another selection is confirmed");
             Tag(programmed, activeKey, removal);
             Night();
             Check(!Has(host, jobTag) && Energy() == 99 && Locked(false), "changed program invalidates whole batch before billing");
@@ -734,6 +853,8 @@ void Editor(string mode)
             Check(Queue(), "corrected panel job accepted");
             Night(); Night();
             Apply(op.GetType(), "OnLoad", op);
+            Check(!Revise(0) && !(bool)ProgramOp("Activate", programmed, removal) && Selected(programmed) == "Denoise",
+                "paid work blocks plan changes and manual program switches after reload");
             Check(Progress() == 20 && Energy() == 91 && Locked(true) && !CanOpen() && Plan() == null && !Queue() &&
                 !Cancel() && !(bool)Apply(op.GetType(), "CanCancel", op, host)!,
                 "full upgrade retains a single speed bonus, one charge per night and paid progress on reload");
@@ -1174,6 +1295,7 @@ if (baseline) Editor("baseline");
 else
 {
     CheckUpdateNote();
+    CheckChipCatalog();
     EditorChipInventoryChecks.Run(native, mod, Item, DiscGrid, Attach, Slot, Set, Tag, Check);
     Programs(); Editor("program"); Automation(); Editor("automation"); Editor("panel");
     foreach (string mode in new[] { "external listeners", "duplicate callback", "two boosts then night", "finish on boost", "existing night", "same-day reload", "blocked then resume", "missing cell", "missing chip", "missing tape", "unowned chip", "unowned host", "unowned tool", "insufficient energy", "invalid old job", "zero speed", "missing cycle callback", "power lost in early callback", "blocked output" })

@@ -9,7 +9,7 @@ namespace BraindanceExpansion
     {
         private const string MemoryKey = "braindance_expansion.edit_memory_v1";
         private const string ActiveKey = "braindance_expansion.edit_active_v1";
-        private const string Sprite = "bd-programmable-edit-chip";
+        internal const string Sprite = "bd-programmable-edit-chip";
         internal const int Width = 3, Height = 1;
         internal static bool IsChip(GameItem? item) =>
             item != null && item.identifier == EditorCommerceRules.ProgramId && item.unitCount == 1;
@@ -76,12 +76,30 @@ namespace BraindanceExpansion
             return result;
         }
 
+        internal static string? LearnedId(GameItem chip, EditKind? edit)
+        {
+            if (!IsChip(chip)) return null;
+            foreach (string id in Memory(chip))
+                if (Recipe(id) is EditorStockProduct product && (!edit.HasValue || product.Edit == edit)) return id;
+            return null;
+        }
+
+        internal static string SelectedId(GameItem chip) => chip.ReadTagString(ActiveKey);
+
+        // Only the install transaction may switch a chip while the editor is processing.
+        // The editor refreshes once after the whole selection commits or rolls back.
+        internal static void SetPlanProgram(GameItem chip, string id)
+        {
+            Set(chip, ActiveKey, id);
+            chip.SyncModifiedState();
+        }
+
         // Editor display and turbo checks poll this frequently. Match an entire token
         // without splitting the memory, allocating an item or changing saved state.
         internal static EditorStockProduct? Active(GameItem chip)
         {
             if (!IsChip(chip)) return null;
-            var product = Recipe(chip.ReadTagString(ActiveKey));
+            var product = Recipe(SelectedId(chip));
             if (product == null) return null;
             string raw = chip.ReadTagString(MemoryKey);
             if (string.IsNullOrEmpty(raw)) return null;

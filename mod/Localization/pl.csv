@@ -1577,3 +1577,4 @@ update_note_title,Rozszerzenie braindansów {0}
 update_note_body_1.0.10-a,- Wyjście drukarki obudów obsługuje teraz lej wejściowy.\n- Naprawiono odrzucanie czarnych braindansów w zamówieniach rynkowych.\n- Podpowiedzi dotyczące wstępnego montażu nie zasłaniają już przycisku akceptacji.\n- Gabloty ponownie przyciągają nabywców braindansów.\n- Notatki o aktualizacjach można wyłączyć w opcjach.
 update_note_body_1.0.10-b,- Dodano polską wersję językową. Dziękujemy DragoV13 za tłumaczenie.
 update_note_body_1.0.11,- Edytor braindansów można teraz ulepszać zaawansowanymi modułami obliczeniowymi\n- Wstępny montaż jest teraz nieco trudniejszy.\n- Ikona w rogu oznacza braindansy w ekwipunku pasujące do upodobań kupca.\n- Po spełnieniu warunków przy danym stylu pojawi się zielony napis „Gotowe do odblokowania”.
+update_note_body_1.0.11-a,- Naprawiono błąd uniemożliwiający wybór programów zapisanych na programowalnym czipie montażowym w edytorze braindansów.

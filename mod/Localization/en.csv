@@ -1452,3 +1452,4 @@ update_note_title,Braindance Expansion {0}
 update_note_body_1.0.10-a,- The Shell Printer output now accepts an Intake Hopper.\n- Fixed market requests rejecting black braindances.\n- Rough-cut hints no longer cover the accept button.\n- Display cases attract braindance buyers again.\n- You can turn off update slips in Options.
 update_note_body_1.0.10-b,- Added Polish localization. Thanks to DragoV13 for the translation.
 update_note_body_1.0.11,- You can now upgrade the Braindance editor by installing advanced computing modules\n- The rough-cut minigame is a little harder.\n- A special corner icon marks braindances in your inventory that match the buyer’s interests.\n- Eligible styles show “Ready to unlock” in green.
+update_note_body_1.0.11-a,- Fixed an issue that prevented you from selecting programs learned by a programmable edit chip in the Braindance editor.

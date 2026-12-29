@@ -5,8 +5,7 @@ using ColorPixel = UnityEngine.Color32;
 
 namespace BraindanceExpansion
 {
-    // One point-filtered surface. Repaint on interaction only, with no sprite, material
-    // or GameObject allocation for individual samples. Coordinates start at top left.
+    // One reusable point-filtered surface. Coordinates start at top left.
     internal sealed class RoughCutScreen
     {
         internal readonly ColorPixel[] Pixels = new ColorPixel[Width * Height];
@@ -74,7 +73,7 @@ namespace BraindanceExpansion
             }
             Rect(x,y,2,2,bg);
         }
-        private void Icon(int channel,int x,int y,ColorPixel c,ColorPixel bg)
+        internal void Icon(int channel,int x,int y,ColorPixel c,ColorPixel bg)
         {
             switch(channel)
             {
@@ -104,7 +103,7 @@ namespace BraindanceExpansion
                     break;
             }
         }
-        private void Shell(Hit hover)
+        private void Shell(Hit hover, int speed)
         {
             Array.Clear(Pixels,0,Pixels.Length);
             Box(0,0,Width,Height,Edge,10);
@@ -122,11 +121,7 @@ namespace BraindanceExpansion
                 Rect(x-2,12,4,1,Rim);
             }
             Rect(31,24,15,1,Steel);
-            for(int j=0;j<13;j++)
-            {
-                int x=224+j*4;
-                Rect(x,12,2,14,Shade);Rect(x,12,1,13,Wall);Rect(x+2,13,1,13,Rim);
-            }
+            Key(SpeedX,SpeedY,SpeedWidth,SpeedHeight,hover==Hit.Speed ? Hot : speed==2 ? Good : Steel);
             Box(293,8,94,22,Shade,3);Box(294,9,92,20,Screen,2);
             Rect(300,15,15,9,Steel);Rect(301,16,13,7,Screen);Rect(315,17,2,5,Steel);
             for(int j=0;j<3;j++) Rect(302+j*4,17,3,5,Good);
@@ -155,16 +150,17 @@ namespace BraindanceExpansion
             for(int x=0;x<Samples;x+=12) Rect(WaveX+x,y+4,1,43,x%60==0?Grid:Deep);
             for(int j=-2;j<=2;j++) Rect(WaveX,cy+j*9,Samples,1,j==0?Wall:Deep);
             for(int x=0;x<Samples;x+=6) Rect(WaveX+x,y+3,1,x%30==0?3:1,Wall);
-            int hovered=hot && active ? t.Gap(mx-WaveX) : -1;
+            int hovered=hot && active ? t.Gap(t.WaveColumn(mx-WaveX)) : -1;
             int begin=-1;
             for(int x=0;x<=Samples;x++)
             {
-                int a=x==Samples ? 1 : t.Amplitude(x);
+                int column=t.WaveColumn(x);
+                int a=x==Samples ? 1 : t.Amplitude(column);
                 if(a==0) { if(begin<0) begin=x; continue; }
                 if(begin>=0)
                 {
                     int left=WaveX+begin, w=x-begin;
-                    bool over=t.Gap(begin)==hovered;
+                    bool over=t.Gap(t.WaveColumn(begin))==hovered;
                     var gapColor=over?Hot:active?Warn:Shade;
                     var fill=over?C(0x6a4940):active?C(0x47363a):Deep;
                     Rect(left,cy-18,w,37,fill);
@@ -174,12 +170,14 @@ namespace BraindanceExpansion
                         Rect(left,cy-18+j,1,2,gapColor);
                         Rect(left+w-1,cy-18+j,1,2,gapColor);
                     }
+                    // A gap crossing the wrap point can leave a one-pixel fragment.
+                    int cap=Math.Min(5,w);
                     for(int j=0;j<2;j++)
                     {
-                        int bx=j==0?left:left+w-5;
-                        Rect(bx,cy-18,5,1,gapColor);Rect(bx,cy+18,5,1,gapColor);
+                        int bx=j==0?left:left+w-cap;
+                        Rect(bx,cy-18,cap,1,gapColor);Rect(bx,cy+18,cap,1,gapColor);
                     }
-                    if(over)
+                    if(over && w>=17)
                     {
                         Rect(left+w/2-8,cy-8,17,18,fill);
                         Scissors(left+w/2,cy-1,Hot,fill);
@@ -188,10 +186,10 @@ namespace BraindanceExpansion
                 }
                 if(x==Samples) break;
                 int px=WaveX+x;
-                if(i==1 && x%4==3) { Dot(px,cy,Shadow[i]); continue; }
+                if(i==1 && column%4==3) { Dot(px,cy,Shadow[i]); continue; }
                 if(i==2)
                 {
-                    int h=(int)Math.Round(Math.Sin(x*.105)*a);
+                    int h=(int)Math.Round(Math.Sin(column*.105)*a);
                     Rect(px,Math.Min(cy,cy+h),1,Math.Abs(h)+1,Shadow[i]);
                     Rect(px,cy+h-1,1,3,c);
                     if(active) Dot(px,cy+h-1,Paper);
@@ -303,7 +301,7 @@ namespace BraindanceExpansion
         internal void Draw(RoughCutSession game,int mx,int my)
         {
             var hover=game.At(mx,my);
-            Shell(hover);
+            Shell(hover,game.Speed);
             for(int i=0;i<3;i++) Lane(game,i,mx,my);
             Controls(game,hover);
         }

@@ -43,6 +43,13 @@ void Ignore(string type, string name)
     var sprite = Replace(G("GameItem", "SetSpriteAndShape"));
     sprite.Emit(OpCodes.Ldarg_0);
     sprite.Emit(OpCodes.Ret);
+    // Observe the actual format arguments before the headless lookup returns the key.
+    var localized = G("ModHelper", "GetLocalized", 3);
+    var first = localized.Body.Instructions[0];
+    var observe = localized.Body.GetILProcessor();
+    observe.InsertBefore(first, observe.Create(OpCodes.Ldarg_1));
+    observe.InsertBefore(first, observe.Create(OpCodes.Ldarg_2));
+    observe.InsertBefore(first, observe.Create(OpCodes.Call, Mock("ObserveLabel")));
     var loc = Replace(G("LocHelper", "GetLocalizedItem"));
     loc.Emit(OpCodes.Ldarg_0);
     loc.Emit(OpCodes.Ret);
@@ -60,6 +67,8 @@ foreach (var m in game.GetType("MachineryText").Methods.Where(m => m.Name == "Se
     il.Emit(OpCodes.Ret);
 }
 Ignore("MachineryStack", "Validate");
+Ignore("SelectableElement", "SetHidden");
+Ignore("SelectableElement", "SetDisabled");
 Ignore("OverlayHandler", "UpdateInventoryStateUI");
 foreach (var m in game.GetType("PixelElement").Methods.Where(m => m.Name == "RemoveRenderingParent" || m.Name == "SetRenderingParent"))
 {
@@ -311,6 +320,15 @@ void CheckUpdateNote()
         Check(Seen()=="1.0.10-a" && Contents(front).Count==1, "switching saves retains independent update note receipts");
         Open("1.0.10-b");
         Check(Seen()=="1.0.10-b" && Contents(front).Count==2, "the next lowercase suffix delivers a new update note");
+        Apply(N("GameGridInventory"), "Expel", front, Contents(front).Cast<object>().Single(it=>it!=letter));
+        Open("1.0.11");
+        var featureSlip = Contents(front).Cast<object>().Single(it=>it!=letter);
+        Check(Seen()=="1.0.11" && Contents(front).Contains(letter) &&
+            (string)Apply(N("GameItem"),"ReadTagString",featureSlip,"SLIP_BODY")! == "update_note_body_1.0.11",
+            "the feature update delivers its own note after 1.0.10-b");
+        Apply(N("GameGridInventory"), "Expel", front, featureSlip);
+        Open("1.0.11");
+        Check(Contents(front).Count==1 && Contents(front).Contains(letter), "the feature note is delivered only once");
     }
     finally
     {
@@ -384,6 +402,18 @@ void CheckCollectorCounterPlacement()
     finally { instance.SetValue(null,old); }
 }
 CheckCollectorCounterPlacement();
+
+{
+    var module = Item("braindance_advanced_compute_module");
+    Set(module, "name", "先进计算模组");
+    Set(module, "shortDescription", "Old saved upgrade details: 1 / 2 / 3 / 4, 25%");
+    Static("AdvancedComputeModule", "ApplyLabels", module);
+    // Without a locale table the native helper returns the requested key.
+    Check((string)Read(module, "name") == "advanced_compute_module",
+        "the load callback replaces the previous language's saved compute module name");
+    Check((string)Read(module, "shortDescription") == "advanced_compute_module_desc",
+        "the load callback replaces saved compute upgrade details with the localized item summary");
+}
 
 // Use a real tracked rental whose removal takes three ordinary steps at stock
 // speed. The test-only balance is isolated from all player-edited files.
@@ -482,6 +512,9 @@ void Editor(string mode)
     Set(chip, "parentInventory", first);
     Set(tape, "parentInventory", work);
     Set(op, "editChipSlot", first);
+    var chipSlots = Array.CreateInstance(N("GameSlotInventory"), 3);
+    chipSlots.SetValue(first, 0); chipSlots.SetValue(Slot(null), 1); chipSlots.SetValue(Slot(null), 2);
+    Set(op, "chipSlots", chipSlots);
     Set(op, "workSlot", work);
     Set(op, "workLocks", M("BraindanceWorkLocks").GetConstructors(flags).Single(c => !c.IsStatic).Invoke(new[] { host, first, work }));
     var output = Un(M("BraindanceMachineOutput"));
@@ -529,6 +562,198 @@ void Editor(string mode)
         Use(extra, host);
         Night();
         Check(Shims.count == count && Shims.sounds == count && Energy() == 75 && Contents(grid).Count == 1, mode + " stale action and idle night do nothing");
+    }
+    if (mode == "panel")
+    {
+        var bay = Grid();
+        var compute = Grid();
+        Set(op, "modules", bay);
+        var panels = (IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(N("MachineryPanel")))!;
+        // The visible chip column wraps one storage node and one render-only widget.
+        var column = Un(N("MachineryStack"));
+        var children = (IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(N("PixelElement")))!;
+        children.Add(first);
+        children.Add(Un(N("MachineryText")));
+        Set(column, "children", children);
+        foreach (var slot in new[] {cell, bay, column, work, Slot(), grid, chipSlots.GetValue(1)!, chipSlots.GetValue(2)!, compute})
+        {
+            var panel = Un(N("MachineryPanel"));
+            Set(panel, "<content>k__BackingField", slot);
+            if (panels.Count is 6 or 7) Set(panel, "isHidden", true);
+            panels.Add(panel);
+        }
+        var row = Un(N("MachineryPanelRow"));
+        Set(row, "panels", panels);
+        var window = Un(N("PixelWindow"));
+        Set(window, "<childElement>k__BackingField", row);
+        Set(host, "contentWindow", window);
+        Set(op, "openEditor", Un(N("MachineryButton")));
+        object Stored(int index) => Apply(N("MachineHelper"), "GetSlot", null, host, index)!;
+        Check(Stored(2) == first && Stored(3) == work && Stored(5) == grid &&
+            Stored(6) == chipSlots.GetValue(1) && Stored(7) == chipSlots.GetValue(2) && Stored(8) == compute,
+            "native stack and hidden chip storage preserve all editor slot indices");
+        // The separate machine suite tests which kinds of chip the manual input accepts.
+        Set(first, "mayInventoryAddItemFunc", (Func<object,object,bool>)((_,_) => true));
+        Apply(op.GetType(), "BindChipAccess", op);
+        bool Accepts(object part) => (bool)((Delegate)Read(first, "mayInventoryAddItemFunc")).DynamicInvoke(part, first)!;
+        bool CanTake(object part) => (bool)Apply(N("GameItem"), "MayRemove", part)!;
+        var spare = Item(clean);
+        for (int i = 0; i < 4; i++)
+        {
+            Check(Accepts(spare) == (i < 2) && CanTake(chip) == (i < 2) && Accepts(chip), "manual chip access at level " + i);
+            var module = Item("braindance_advanced_compute_module");
+            Tag(module, "MODULE_TYPE_BRAINDANCE_COMPUTE", true);
+            Put(compute, module);
+        }
+        Check(!Accepts(spare) && !CanTake(chip) && Read(first,"childItem") == chip, "upgrade retains the resident chip in place");
+        var incoming = Array.CreateInstance(N("GameItem"), 1);
+        incoming.SetValue(spare, 0);
+        Set(op, "installing", incoming);
+        Check(Accepts(spare) && !Accepts(Item(clean)), "only the exact UI selection may enter the hidden input");
+        Set(op, "installing", null);
+        var programmed = Item(programmer);
+        Tag(programmed, memoryKey, clean + ";" + removal);
+        Tag(programmed, activeKey, clean);
+        var selected = Array.CreateInstance(N("GameItem"), 3);
+        var edits = Array.CreateInstance(M("EditKind"), 3);
+        var installed = new[] {chip, programmed, Item("braindance_stabilization_chip")};
+        for (int i = 0; i < 3; i++)
+        {
+            var part = installed[i];
+            Set(part, "uniqueId", 121 + i);
+            Set(part, "parentInventory", chipSlots.GetValue(i));
+            Set(chipSlots.GetValue(i)!, "currentItem", part);
+            selected.SetValue(part, i);
+            edits.SetValue(Static("ExpansionMod", "GetEditKind", part), i);
+        }
+        var shop = N("EmporiumEntry").GetField("<Instance>k__BackingField", flags)!;
+        var previous = shop.GetValue(null);
+        shop.SetValue(null, Un(N("EmporiumEntry")));
+        try
+        {
+            bool Queue() => (bool)Static("OvernightEditor", "TryStart", host, source, selected, edits);
+            bool CanOpen() => (bool)Static("OvernightEditor", "CanOpen", host);
+            bool Cancel() => (bool)Static("OvernightEditor", "TryCancelPlan", host);
+            object? Plan() => Static("OvernightEditor", "PendingPlan", host);
+            string? PlanText() => Plan() is object plan ? (string)Apply(plan.GetType(), "Encode", plan)! : null;
+            bool Locked(bool value) => installed.Append(tape).All(item => Has(item, "LOCKED_TAG") == value) &&
+                new[]{bay,compute}.All(b => (bool)Apply(N("GameInventory"),"IsInsertLocked",b)! == value &&
+                    (bool)Apply(N("GameInventory"),"IsRemoveLocked",b)! == value);
+            Night();
+            Check(!Has(host, jobTag) && Energy() == 99, "panel waits for confirmation despite resident chips");
+            Tag(power, energyTag, 0);
+            Check(CanOpen() && !Queue() && Locked(false),
+                "unpowered panel still previews but cannot lock a job");
+            Tag(power, energyTag, 99);
+            Check(Queue(), "first confirmation reserves the selection");
+            Check(CanOpen(), "confirmed plan can be reopened before work");
+            Check(Queue(), "same selection may be confirmed twice");
+            Check(Locked(false) && Progress() == 0 && Energy() == 99,
+                "confirmation reserves inputs without starting the machine");
+            Check(!(bool)Apply(op.GetType(), "CanCancelAtMachine", op, host)! &&
+                installed.All(c => !CanTake(c) && (bool)Static("EditorChipInventory","Selectable",c) && !CanTake(c)),
+                "upgraded manual transfer is blocked outside UI checks, plans are cancelled in the editor");
+            var saved = PlanText();
+            var parts = Contents(compute).Cast<object>().ToArray();
+            for (int level = 3; level >= 0; level--)
+            {
+                Contents(compute).Remove(parts[level]);
+                Set(parts[level], "parentInventory", null);
+                Apply(op.GetType(), "Refresh", op);
+                Apply(op.GetType(), "OnLoad", op);
+                Night();
+                Shims.MissingModules = null;
+                Apply(op.GetType(), "ReadDisplay", op);
+                Check(Shims.MissingModules == 4 - level, $"editor shows {4-level} missing modules with {level} installed");
+                Check(PlanText() == saved && Progress() == 0 && Energy() == 99 && CanOpen() == (level >= 2) &&
+                    !(bool)Static("OvernightEditor", "CanUseTurbo",host) && CanTake(chip) == (level < 2) &&
+                    (bool)Apply(op.GetType(), "CanCancelAtMachine",op,host)! == (level < 2) &&
+                    installed.Select((part,i) => Read(chipSlots.GetValue(i)!,"childItem") == part).All(x => x),
+                    "downgrade preserves plan and physical chips without power, turbo or manual fallback at level " + level);
+            }
+            foreach (var part in parts) Put(compute, part);
+            Apply(op.GetType(), "Refresh", op);
+            Shims.MissingModules = null;
+            Apply(op.GetType(), "ReadDisplay", op);
+            Check(Shims.MissingModules == null, "restoring all four modules clears the missing module hint");
+            Check(PlanText() == saved && CanOpen() && (bool)Static("OvernightEditor","CanUseTurbo",host),
+                "reinstalling modules resumes the original batch");
+            var initialPlan = Plan()!;
+            Check((int)Read(initialPlan, "Count") == 3 && Enumerable.Range(0, 3).All(i =>
+                (int)Apply(initialPlan.GetType(), "ChipAt", initialPlan, i)! == 121 + i &&
+                Equals(Apply(initialPlan.GetType(), "EditAt", initialPlan, i), edits.GetValue(i))), "reopening restores exact chip IDs and operation order");
+            // Legacy panel confirmation saved a zero-progress native job with work locks.
+            N("MachineProgressHelper").GetMethod("StartProgressTypeMachine", flags, new[] { N("GameItem"), typeof(int) })!
+                .Invoke(null, new[] { host, Read(initialPlan, "Workload") });
+            foreach (var part in installed.Append(tape)) Static("BraindanceWorkLocks", "Lock", part);
+            Set(host, "name", "超梦编辑器");
+            Apply(op.GetType(), "OnLoad", op);
+            Check((string)Apply(N("GameItem"), "GetDisplayName", host, true)! == "editor" &&
+                (string)Read(host, "shortDescription") == "bd_machine_editor_desc",
+                "loading an editor replaces its saved name and description with the current locale keys");
+            Apply(N("GeneralHelper"), "SetCustomName", null, host, "Studio A");
+            Set(host, "name", "超梦编辑器");
+            Apply(op.GetType(), "OnLoad", op);
+            Check((string)Apply(N("GameItem"), "GetDisplayName", host, true)! == "Studio A",
+                "loading an editor preserves the player's custom display name");
+            Apply(N("GeneralHelper"), "SetCustomName", null, host, "");
+            Check((string)Apply(N("GameItem"), "GetDisplayName", host, true)! == "editor",
+                "clearing the custom name reveals the relocalized editor name");
+            Check(CanOpen() && Locked(false) && PlanText() == saved && Progress() == 0 && Energy() == 99,
+                "legacy unbilled confirmation becomes an editable plan and survives repeated loads");
+            var one = Array.CreateInstance(N("GameItem"), 1);
+            var operation = Array.CreateInstance(M("EditKind"), 1);
+            one.SetValue(programmed, 0);
+            operation.SetValue(edits.GetValue(1), 0);
+            Check((bool)Static("OvernightEditor", "TryStart", host, source, one, operation) && (int)Read(Plan()!, "Count") == 1 &&
+                (int)Read(Plan()!, "ChipId") == 122 && Locked(false), "changing a plan keeps the exact selected reserve chip");
+            var revised = PlanText();
+            operation.SetValue(edits.GetValue(0), 0);
+            Check(!(bool)Static("OvernightEditor", "TryStart", host, source, one, operation) && PlanText() == revised,
+                "a stale replacement cannot overwrite the previous plan");
+            Tag(power, energyTag, 0);
+            Night();
+            Check(CanOpen() && Locked(false) && PlanText() == revised && Progress() == 0 && Cancel() && !Cancel(),
+                "unpowered first night leaves the plan editable and cancellable exactly once");
+            Tag(power, energyTag, 99);
+            Night();
+            Check(Energy() == 99 && !Has(host,jobTag) && Locked(false), "cancelled zero-night job cannot fall back to automatic editing");
+            Check(Queue(), "panel reopens after cancellation");
+            Tag(programmed, activeKey, removal);
+            Night();
+            Check(!Has(host, jobTag) && Energy() == 99 && Locked(false), "changed program invalidates whole batch before billing");
+            Tag(programmed, activeKey, clean);
+            Check(Queue(), "panel accepts the restored program");
+            var reserveSlot = chipSlots.GetValue(2)!;
+            Set(reserveSlot, "currentItem", null);
+            Set(installed[2], "parentInventory", null);
+            Apply(op.GetType(), "Refresh", op);
+            Check(!Has(host,jobTag) && CanOpen() && Locked(false), "withdrawing a reserved chip invalidates only the unbilled plan");
+            Set(reserveSlot, "currentItem", installed[2]);
+            Set(installed[2], "parentInventory", reserveSlot);
+            Check(Queue(), "corrected panel job accepted");
+            Night(); Night();
+            Apply(op.GetType(), "OnLoad", op);
+            Check(Progress() == 20 && Energy() == 91 && Locked(true) && !CanOpen() && Plan() == null && !Queue() &&
+                !Cancel() && !(bool)Apply(op.GetType(), "CanCancel", op, host)!,
+                "full upgrade retains a single speed bonus, one charge per night and paid progress on reload");
+            Set(station, "dayCounter", 13);
+            Tag(power, energyTag, 0);
+            Night();
+            Check(Progress() == 20 && Locked(true), "no power leaves the original paid batch intact");
+            Tag(power, energyTag, 91);
+            Night();
+            Set(station, "dayCounter", 14);
+            Night(); Night();
+            var result = Read(Static("ExpansionMod", "ReadTape", tape), "Content");
+            Check(!Has(host, jobTag) && Locked(false) && Energy() == 75 && Contents(grid).Count == 1 &&
+                ReferenceEquals(Contents(grid)[0], tape) && !(bool)Read(result, "IsRental") &&
+                !(bool)Read(result, "HasNoise") && (bool)Apply(result.GetType(), "HasEdit", result, edits.GetValue(2))! &&
+                installed.Select((part, i) => ReferenceEquals(Read(chipSlots.GetValue(i)!, "childItem"), part)).All(x => x),
+                "panel applies all operations to one physical disc once and releases three reusable chips");
+        }
+        finally { shop.SetValue(null, previous); }
+        return;
     }
     if (mode == "automation")
     {
@@ -949,7 +1174,8 @@ if (baseline) Editor("baseline");
 else
 {
     CheckUpdateNote();
-    Programs(); Editor("program"); Automation(); Editor("automation");
+    EditorChipInventoryChecks.Run(native, mod, Item, DiscGrid, Attach, Slot, Set, Tag, Check);
+    Programs(); Editor("program"); Automation(); Editor("automation"); Editor("panel");
     foreach (string mode in new[] { "external listeners", "duplicate callback", "two boosts then night", "finish on boost", "existing night", "same-day reload", "blocked then resume", "missing cell", "missing chip", "missing tape", "unowned chip", "unowned host", "unowned tool", "insufficient energy", "invalid old job", "zero speed", "missing cycle callback", "power lost in early callback", "blocked output" })
         Editor(mode);
     Shims.Reset();
@@ -968,6 +1194,11 @@ else
 Console.WriteLine("PASS " + passed + " turbo checks");
 public static class Shims
 {
+    public static int? MissingModules;
+    public static void ObserveLabel(string key, object[] args)
+    {
+        if (key == "editor_plan_modules") MissingModules = (int)args.Single();
+    }
     public static object tool = null!, audio = null!;
     public static int count, sounds, early, regular;
     public static string trace = "";

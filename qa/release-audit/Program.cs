@@ -53,6 +53,39 @@ void CheckStorySchedule()
     Check(!(bool)canVisit.Invoke(missed, new object[]{20})! && (bool)canVisit.Invoke(missed, new object[]{21})!,
         "Surplus Value fourth eligible opening guaranteed, no early visits");
 }
+void CheckEditorSignals()
+{
+    var view = Get("EditorWaveView");
+    bool Affects(string edit, int lane) => (bool)view.GetMethod("Affects", flags)!
+        .Invoke(null, new object[]{Enum.Parse(Get("EditKind"), edit), lane})!;
+    Check(Affects("Dolby", 0) && !Affects("Dolby", 1) && Affects("PremiumEdit", 1) &&
+        !Affects("PremiumEdit", 2) && Affects("SensoryRemapping", 2) && !Affects("Mosaic", 0) &&
+        Enumerable.Range(0, 3).All(i => Affects("Replay", i)),
+        "editor preview follows selected tracks and timeline edits");
+    var draw = view.GetMethod("DrawBand", flags)!;
+    int width = (int)view.GetField("Width", flags)!.GetRawConstantValue()!;
+    int height = (int)view.GetField("Height", flags)!.GetRawConstantValue()!;
+    var pixels = Array.CreateInstance(draw.GetParameters()[0].ParameterType.GetElementType()!, width * height);
+    string[][] faults = [["noise", "audio-distortion"], ["screen-shake", "low-picture-quality"], ["poor-quality", "sensory-mismatch"]];
+    for (int lane = 0; lane < faults.Length; lane++)
+    {
+        object[] Render(params string[] remaining)
+        {
+            bool warning = (bool)draw.Invoke(null, new object[] { pixels, lane, 17, faults[lane], remaining })!;
+            if (warning != (remaining.Length != 0)) throw new InvalidOperationException("Incorrect signal warning");
+            return pixels.Cast<object>().ToArray();
+        }
+        var source = Render(faults[lane]);
+        var first = Render(faults[lane][0]);
+        var second = Render(faults[lane][1]);
+        var clean = Render();
+        Check(!first.SequenceEqual(clean) && !second.SequenceEqual(clean) && source.SequenceEqual(Render(faults[lane])) &&
+            Enumerable.Range(0, source.Length).All(i => source[i].Equals(first[i]) && clean[i].Equals(second[i])
+                || source[i].Equals(second[i]) && clean[i].Equals(first[i])),
+            $"editor signal {lane} keeps unresolved faults at their original samples");
+    }
+}
+CheckEditorSignals();
 CheckStorySchedule();
 Check(mod.GetType("BraindanceExpansion.CinemaCollectionLocal") == null,
     "Release excludes the cinema collection starter");
@@ -661,6 +694,12 @@ Check(secondWave.All(id=>optionItems.Any(x=>x.GetProperty("kind").GetString()=="
     File.Exists(Path.Combine(modOut,"Textures","Items","bd-shell-screen-"+id+".png"))),
     "twelve second-wave ordinary motifs installed as starter options");
 var printerPanel=Get("ShellPrinterPanel");
+var refreshPrinterRow=printerPanel.GetMethod("RefreshRow",flags)!;
+var rowOperands=((System.Collections.IEnumerable)getIL.Invoke(null,new object?[]{refreshPrinterRow,null})!).Cast<object>().Select(Operand).ToArray();
+Check(NativeCalls(refreshPrinterRow,"CanClaim")&&!NativeCalls(refreshPrinterRow,"TryClaim")&&
+    rowOperands.Contains("shell_unlock_ready")&&rowOperands.Contains("shell_locked")&&
+    rowOperands.OfType<FieldInfo>().Any(field=>field.Name=="Good"),
+    "printer row shows ready or locked status using manual claim eligibility without claiming");
 var fitOffset=printerPanel.GetMethod("FitOffset",flags)!;
 (float,float) FitOffset(float w,float h,float bw,float bh,float dx,float dy)=>
     ((float,float))fitOffset.Invoke(null,new object[]{w,h,bw,bh,dx,dy})!;

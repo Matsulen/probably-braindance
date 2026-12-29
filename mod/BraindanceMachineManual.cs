@@ -86,9 +86,14 @@ namespace BraindanceExpansion
                 item.name = ExpansionMod.L(titleKey);
                 item.shortDescription = ExpansionMod.L(hintKey);
                 item.flavorText = id == CutterId ? "" : ModuleImpact(id);
+                if (id == EditorId)
+                    item.flavorText = "[" + ExpansionMod.L("advanced_compute_module") + "]\n" +
+                        ExpansionMod.L("bd_machine_editor_manual_upgrades") + "\n\n" + item.flavorText;
             }
             Labels(manual);
             manual.onLoaded += Labels;
+            // Like the native hydroponic note, the editor instructions live entirely in the tooltip.
+            if (id == EditorId) return manual;
             manual.mayActivateSlotItemFunc = (item, _, __) => CanRead(item);
             manual.canActivateSlotItemFunc = (item, _, __) => CanRead(item);
             manual.onActivateSlotItemFunc = (item, _, __) =>
@@ -117,30 +122,49 @@ namespace BraindanceExpansion
                 var closeSprite = wildPaper?.transform.Find("CloseButton")?.GetComponent<UnityEngine.UI.Image>()?.sprite;
                 data.chrome.Add(new PaperElementData
                 {
-                    type = "button", id = CloseButton, action = "close", x = 442, y = 15, w = 28, h = 30
+                    type = "button", id = CloseButton, action = "close", x = Width - 48, y = 15, w = 28, h = 30
                 });
                 page.elements.Add(new PaperElementData
                 {
-                    type = "text", id = "bd-manual-close-fallback", text = "×", x = 442, y = 15, w = 28, h = 30,
+                    type = "text", id = "bd-manual-close-fallback", text = "×", x = Width - 48, y = 15, w = 28, h = 30,
                     style = "body", fontSize = 26, color = "#272D32", align = "center", valign = "middle", raycast = false
                 });
-                AddText(page, "title", title, 25, 20, 402, 37, 25, "#262F32");
+                AddText(page, "title", title, 25, 20, Width - 88, 37, 25, "#262F32");
                 // Vanilla Hydroponic Instruction: operation paragraph, then [Module Impact] and three rows.
-                AddText(page, "instructions", ExpansionMod.L(bodyKey), 25, 71, 440, 108, 19, "#2A3032");
+                AddText(page, "instructions", ExpansionMod.L(bodyKey), 25, id == CutterId ? 61 : 71, Width - 50, 108, 19, "#2A3032");
                 if (id == CutterId)
                 {
                     AddText(page, "power", ExpansionMod.L("bd_machine_cutter_power"), 25, 197, 440, 84, 19, "#304A40");
                 }
                 else
                 {
-                    AddText(page, "module-impact", ExpansionMod.L("bd_machine_manual_impact"), 25, 184, 440, 27, 20, "#304A40");
-                    AddText(page, "efficiency", ExpansionMod.L("bd_machine_manual_efficiency"), 36, 216, 425, 25, 18, "#2A3032");
-                    AddText(page, "performance", ExpansionMod.L("bd_machine_manual_performance", (id == PrinterId ? ShellPrinter.PerformanceWeight : Balance.PerformanceWeight) / 100m), 36, 244, 425, 25, 18, "#2A3032");
-                    AddText(page, "quality", ExpansionMod.L("bd_machine_manual_quality", (id == PrinterId ? ShellPrinter.QualityWeight : Balance.QualityWeight) / 100m), 36, 272, 425, 25, 18, "#2A3032");
+                    AddText(page, "module-impact", ExpansionMod.L("bd_machine_manual_impact"), 25, 184, Width - 50, 27, 20, "#304A40");
+                    AddText(page, "efficiency", ExpansionMod.L("bd_machine_manual_efficiency"), 36, 216, Width - 65, 25, 18, "#2A3032");
+                    AddText(page, "performance", ExpansionMod.L("bd_machine_manual_performance", (id == PrinterId ? ShellPrinter.PerformanceWeight : Balance.PerformanceWeight) / 100m), 36, 244, Width - 65, 25, 18, "#2A3032");
+                    AddText(page, "quality", ExpansionMod.L("bd_machine_manual_quality", (id == PrinterId ? ShellPrinter.QualityWeight : Balance.QualityWeight) / 100m), 36, 272, Width - 65, 25, 18, "#2A3032");
                 }
                 var paper = PaperUI.FromData(ExpansionMod.Id + ":" + id, data, ExpansionMod.Id);
-                void StyleClose(PaperUI screen)
+                void StylePage(PaperUI screen)
                 {
+                    if (id == CutterId)
+                    {
+                        // Native paper text otherwise overflows the heading and power sections.
+                        var heading = screen.Get("title")?.text;
+                        if (heading != null)
+                        {
+                            heading.enableWordWrapping = false;
+                            heading.fontSizeMin = 17;
+                            heading.fontSizeMax = 25;
+                            heading.enableAutoSizing = true;
+                        }
+                        var instructions = screen.Get("instructions")?.text;
+                        if (instructions != null)
+                        {
+                            instructions.fontSizeMin = 15;
+                            instructions.fontSizeMax = 19;
+                            instructions.enableAutoSizing = true;
+                        }
+                    }
                     var image = screen.Get(CloseButton)?.image;
                     if (image == null) return;
                     if (closeSprite != null)
@@ -154,10 +178,10 @@ namespace BraindanceExpansion
                         image.color = Color.clear;
                     }
                 }
-                paper.Rebuilt += StyleClose;
+                paper.Rebuilt += StylePage;
                 openManual = paper;
                 paper.Show();
-                StyleClose(paper);
+                StylePage(paper);
             }
             catch (Exception e)
             {

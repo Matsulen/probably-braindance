@@ -52,6 +52,25 @@ internal static class BuyerRequestChecks
 
         var localCategory = ThemeClassification.ForTheme(street.Id)[0];
         var missingCategory = ThemeClassification.ForTheme(general[0].Id).First(c=>!ThemeClassification.ForTheme(street.Id).Contains(c));
+        check(BuyerRequest.Match(local,false,localCategory,"unrelated","vertigo",false)==BuyerMatch.Full &&
+            BuyerRequest.Match(local,false,missingCategory,street.Id,"vertigo",false)==BuyerMatch.Full &&
+            BuyerRequest.Match(local,false,localCategory,street.Id,"",false)==BuyerMatch.Full &&
+            BuyerRequest.Match(local,false,localCategory,street.Id,"eva",false)==BuyerMatch.Partial &&
+            BuyerRequest.Match(local,false,missingCategory,street.Id,"eva",false)==BuyerMatch.Partial &&
+            BuyerRequest.Match(local,false,missingCategory,"unrelated","vertigo",false)==BuyerMatch.None &&
+            BuyerRequest.Match(local,false,"","","vertigo",false)==BuyerMatch.None,
+            "heart requires a requested category or subject, then the bonus only if requested");
+        var illegal = Finish(black,"vertigo");
+        check(BuyerRequest.Match(illegal,true,"","","vertigo",true)==BuyerMatch.Full &&
+            BuyerRequest.Match(illegal,true,"","","eva",true)==BuyerMatch.None &&
+            BuyerRequest.Match(illegal,true,"","","",true)==BuyerMatch.None &&
+            BuyerRequest.Match(illegal,false,"",black.Id,"vertigo",true)==BuyerMatch.None &&
+            BuyerRequest.Match(local,false,localCategory,street.Id,"vertigo",true)==BuyerMatch.None &&
+            BuyerRequest.Match(local,true,"","","vertigo",false)==BuyerMatch.None &&
+            BuyerRequest.Match(censored,false,"",black.Id,"",false)==BuyerMatch.Full &&
+            blocked.All(t=>BuyerRequest.Match(t,false,"",t.Content.PrimaryTheme,"",false)==BuyerMatch.None) &&
+            BuyerRequest.Match(null,false,localCategory,street.Id,"",false)==BuyerMatch.None,
+            "black buyer's only preference, sale eligibility, censored, raw, blank and unreadable discs");
         check(BuyerRequest.Delta(local,false,localCategory,"unrelated","vertigo")==30 &&
             BuyerRequest.Delta(local,false,missingCategory,street.Id,"vertigo")==30 &&
             BuyerRequest.Delta(local,false,localCategory,street.Id,"vertigo")==30 &&

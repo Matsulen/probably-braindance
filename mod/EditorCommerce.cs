@@ -323,6 +323,7 @@ namespace BraindanceExpansion
                     var cutter = SpawnRoughCutter();
                     if (cutter != null && !store.TryAddDirectSellingItemToTable(cutter))
                         log?.Log("Braindance rough cutter could not be placed in the vendor's stock.");
+                    OfferComputeModules(store, retired: true);
                     // Like CreateRetiredChemist, always offer the guide last. Only the original stock sets the cooldown.
                     EditorHandbook.Offer(store, log);
                     client.OnIntroduced();
@@ -342,6 +343,16 @@ namespace BraindanceExpansion
             item.Destroy();
             log?.Warning("Braindance rough cutter is missing its machine window.");
             return null;
+        }
+
+        // Match the independent chem_module offers on each native supplier's shelf.
+        internal static void OfferComputeModules(PlayerStore store, bool retired)
+        {
+            var module = EditorCommerceRules.ComputeModule;
+            if (retired || (NetworkUpgrade.IsJackson2Unlocked() && RNG.Roll(50))) Offer(store, module);
+            if ((retired || NetworkUpgrade.IsJackson1Unlocked()) && RNG.Roll(50)) Offer(store, module);
+            if (RNG.Roll(50)) Offer(store, module);
+            if (RNG.Roll(25)) Offer(store, module);
         }
 
         internal static bool Offer(PlayerStore store, EditorStockProduct product)

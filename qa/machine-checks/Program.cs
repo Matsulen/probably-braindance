@@ -42,6 +42,12 @@ void Tag(object it,string key,object value) {
     }
 }
 object Slot(object? current=null) { var slot=Un(N("GameSlotInventory")); Set(slot,"currentItem",current); return slot; }
+void AttachChipSlots(object editor, object primary)
+{
+    var slots=Array.CreateInstance(N("GameSlotInventory"),3);
+    slots.SetValue(primary,0); slots.SetValue(Slot(),1); slots.SetValue(Slot(),2);
+    Set(editor,"chipSlots",slots);
+}
 object Grid() { var grid=Un(N("GameGridInventory")); Set(grid,"items",Activator.CreateInstance(typeof(List<>).MakeGenericType(N("GameItem")))); N("TagSystem").GetField("<dict>k__BackingField",flags)!.SetValue(grid,Activator.CreateInstance(N("TagSystem").GetProperty("dict",flags)!.PropertyType));return grid; }
 IList Contents(object grid)=>(IList)N("GameGridInventory").GetField("items",flags)!.GetValue(grid)!;
 object DiscGrid(int rows=3) {
@@ -163,6 +169,7 @@ foreach(var kind in new[]{"Duplicator","OvernightEditor"}) {
     var left=Slot(Item(chipId)); var right=Slot(Item(masterId));
     var locks=M("BraindanceWorkLocks").GetConstructors(flags).Single(c=>!c.IsStatic).Invoke(new[]{nativeMachine,left,right});
     Set(op,"workLocks",locks);
+    if (editor) AttachChipSlots(op,left);
     Tag(nativeMachine,"braindance_expansion.editor_charged_day",71);
     Apply(machineClass,"End",op,new object?[]{null});
     Check((int)Apply(N("GameItem"),"ReadTagInt",nativeMachine,"braindance_expansion.editor_charged_day")! == 71,kind+" day charge survives cancellation");
@@ -194,6 +201,7 @@ foreach(var operation in new[]{"RoughCut","Denoise"}) foreach(var committed in n
     }
     var op=Un(M("OvernightEditor"));
     Set(op,"machine",host); Set(op,"editChipSlot",left); Set(op,"workSlot",right);
+    AttachChipSlots(op,left);
     Set(op,"workLocks",M("BraindanceWorkLocks").GetConstructors(flags).Single(c=>!c.IsStatic).Invoke(new[]{host,left,right}));
     Apply(M("OvernightEditor"),"RestoreJob",op);
     Check(Apply(M("OvernightEditor"),"Active",op)==null &&
@@ -321,6 +329,68 @@ Set(copier,"contentWindow",window);
 Check(ReferenceEquals(((IEnumerable)Read(window,"children")).Cast<object>().Single(),row) &&
       ((IEnumerable)Read(row,"children")).Cast<object>().SequenceEqual(panelOrder),
       "legacy battery/modules/source/carrier/manual/output storage node order preserved");
+{
+    var editor = Item("braindance_editor");
+    int Level() => (int)Static("AdvancedComputeModule","Count",editor);
+    Check(Level()==0, "uninitialized legacy editor has no compute upgrades");
+    var ordinary = DiscGrid();
+    Set(panels[1]!, "<content>k__BackingField", ordinary);
+    Set(editor, "contentWindow", window);
+    Apply(N("MachineHelper"), "SetupModuleBay", null, ordinary, editor, (Action)(()=>{}), null);
+    Check(Level()==0, "legacy editor without a dedicated bay has no compute upgrades");
+    var bay = DiscGrid();
+    foreach (var storage in new[]{Slot(),Slot(),bay})
+    {
+        var panel = Un(N("MachineryPanel"));
+        Set(panel, "<content>k__BackingField", storage);
+        panels.Add(panel);
+    }
+    Static("AdvancedComputeModule","SetupBay",bay,editor,(Action)(()=>{}));
+    Check(ReferenceEquals(Apply(N("MachineHelper"), "GetModuleInv", null, editor), ordinary) &&
+        ReferenceEquals(Static("AdvancedComputeModule","Bay",editor), bay),
+        "universal bay stays at storage 1 and compute bay follows both chip reserves at 8");
+    const string computeId="braindance_advanced_compute_module";
+    object Compute(bool owned=true)
+    {
+        var part=Item(computeId,owned);
+        Tag(part,"MODULE_TYPE_BRAINDANCE_COMPUTE",true);
+        Tag(part,"MODULE_TAG",true);
+        Set(part,"itemFeatures",Activator.CreateInstance(typeof(List<>).MakeGenericType(N("ItemFeature"))));
+        return part;
+    }
+    bool Allowed(object part) => (bool)((Delegate)Read(bay,"mayInventoryAddItemFunc")).DynamicInvoke(part,bay)!;
+    var basic=Item("universal");
+    Tag(basic,"MODULE_TYPE_UNIVERSAL",true);
+    var chem=Item("chem_module");
+    Tag(chem,"MODULE_TYPE_CHEM",true);
+    bool Ordinary(object part) => (bool)((Delegate)Read(ordinary,"mayInventoryAddItemFunc")).DynamicInvoke(part,ordinary)!;
+    Check(Ordinary(basic) && !Ordinary(Compute()) && !Allowed(basic) && !Allowed(chem) &&
+          !Allowed(Compute(false)) && Allowed(Compute()), "universal and compute bays reject each other's modules");
+    Put(ordinary,basic); Put(ordinary,Compute()); Put(bay,Compute(false));
+    Check(Level()==0, "unpaid or misplaced modules do not upgrade the editor");
+    var installed=Compute();
+    var added=((Delegate)Read(bay,"onSlotAddItemEndFunc")).GetInvocationList().Last();
+    // Native lock creation localizes a Unity feature. Start at the saved locked state.
+    Tag(installed,"MODULE_STUCK_TAG",true);
+    Apply(N("ModuleHelper"),"SetModuleUnstuck",null,installed);
+    var activeStore=N("PlayerStore").GetField("instance",flags)!;
+    var previousStore=activeStore.GetValue(null);
+    var loadingStore=Un(N("PlayerStore"));
+    Set(loadingStore,"loadingSave",true);
+    activeStore.SetValue(null,loadingStore);
+    try { added.DynamicInvoke(installed,bay,null); }
+    finally { activeStore.SetValue(null,previousStore); }
+    Check(!(bool)Apply(N("GameItem"),"IsTag",installed,"MODULE_STUCK_TAG")!,
+          "restoring an extracted module does not require another extractor use");
+    Put(bay,installed);
+    for(int i=1;i<4;i++) Put(bay,Compute());
+    Check(Level()==4 && Level()==4 && !Allowed(Compute()) && Ordinary(basic),
+          "four installed compute modules leave the universal bay independent");
+    Contents(bay).Remove(installed);
+    Check(Level()==3 && Allowed(Compute()), "withdrawal frees one compute upgrade");
+    while(panels.Count > panelOrder.Length) panels.RemoveAt(panels.Count-1);
+    Set(panels[1]!, "<content>k__BackingField", moduleBay);
+}
 Static("EditorBodyDrop","Bind",copier,originalSlot,probeGrid);
 object? NativeDrop(object it)=>Apply(N("GameItem"),"TryFindOneValidInventorySlot",copier,it);
 object? RoutedDrop(object it,object? original,bool ran=true) => DropResult(copier,it,original,ran);

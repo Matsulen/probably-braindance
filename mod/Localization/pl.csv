@@ -39,6 +39,36 @@ invalid_job,Poprzednie kopiowanie przerwano: zmienił się materiał wejściowy 
 take_copy,Kopiowanie zakończone
 # 物品名：超梦编辑器
 editor,Edytor braindansów
+advanced_compute_module,Zaawansowany moduł obliczeniowy
+advanced_compute_module_desc,Ulepsza edytor braindansów.
+editor_open,Otwórz edytor
+editor_original,Sygnał źródłowy
+editor_preview,Podgląd zmian
+editor_matched,Pasujące {0}
+editor_all,Wszystkie
+editor_audio,Dźwięk
+editor_sensory,Zmysły
+editor_function,Funkcje
+editor_available,Tylko dostępne
+editor_search,Szukaj czipów lub cech
+editor_selected,Wybrane czipy {0}/{1}
+editor_start,Rozpocznij montaż
+editor_update_plan,Zaktualizuj plan
+editor_cancel_plan,Anuluj plan
+editor_empty,Brak pasujących czipów.
+editor_changed,Płyta lub czipy uległy zmianie. Wybierz ponownie.
+editor_remove,Usuń wynajem
+editor_rent_hint,Codzienna opłata za wynajem
+editor_tracked_hint,Przy braku zwrotu automatycznie prosi ochronę o znalezienie płyty
+editor_remove_hint,Ponownie umożliwia sprzedaż
+editor_ad_hint,Obniża cenę i daje prowizję za reklamę po sprzedaży
+editor_hidden_hint,"Po sprzedaży daje prowizję za reklamę, ale grozi skargami"
+editor_mosaic_hint,Usuwa status kontrabandy i związaną z nim dopłatę
+editor_mask_hint,Ukrywa szczegóły obrazu
+editor_limit,Limit typów czipów wynosi {0}.
+editor_plan_modules,Montaż wstrzymany. Brakujące zaawansowane moduły obliczeniowe: {0}.
+editor_slots,"Zwolnij miejsce w plecaku lub magazynie i spróbuj ponownie."
+editor_cancel_job,Anulować montaż?
 # 物品名：测试用通用编辑芯片
 edit_chip,Czip montażowy [Odszumianie]
 # 编辑器的芯片槽名
@@ -457,9 +487,10 @@ bd_machine_editor_manual_title,Instrukcja edytora braindansów
 # 复制机纸质说明书正文
 bd_machine_copier_manual_body,"„Włóż jeden oryginał i maksymalnie trzy puste płyty.\nZasilana maszyna kopiuje nocą po jednej płycie, zachowując oryginał.\nKopii nie można ponownie kopiować. Obsługiwane są moduły.”"
 # 编辑器纸质说明书正文
-bd_machine_editor_manual_body,Włóż gotową płytę i czip montażowy. Podłącz naładowane źródło zasilania. Edytor pracuje nocą. Czipy są wielokrotnego użytku. Ta maszyna obsługuje moduły.
+bd_machine_editor_manual_body,Włóż gotową płytę i podłącz zasilanie.\nPo włożeniu czipa edytor pracuje nocą. Czipy są wielokrotnego użytku.\nPo odblokowaniu ekranu montażu wybierz na nim czipy i kliknij „Rozpocznij montaż”.\nPlan można zmienić lub anulować przed rozpoczęciem pracy.
+bd_machine_editor_manual_upgrades,1 moduł   Postęp w nocy większy o 25%\n2 moduły   Odblokowują ekran montażu\n3 moduły   Do 2 rodzajów czipów naraz\n4 moduły   Do 3 rodzajów czipów naraz
 bd_machine_cutter_manual_title,Instrukcja edytora wstępnego montażu
-bd_machine_cutter_manual_body,Włóż taśmę główną i czip do wstępnego montażu. Podłącz naładowane źródło zasilania. Przytnij przerwy i dostosuj wzmocnienie ścieżek. Energia jest pobierana przy wysunięciu płyty.
+bd_machine_cutter_manual_body,"Włóż taśmę główną i czip do wstępnego montażu. Podłącz prąd. Wybierz ścieżkę i klikaj ruchome przerwy, by je wyciąć. Ustaw właściwe wzmocnienie przyciskami lub pokrętłem. Utworzenie braindansu zużywa prąd."
 bd_machine_cutter_power,Bardziej złożone taśmy główne są trudniejsze do montażu i wymagają więcej energii.
 rough_cutter_consumption,Energia {0} kJ
 # 机器说明书中的模组影响小标题
@@ -915,13 +946,13 @@ edit_effect_TrackedRental,Wyłącznie do wypożyczania (z lokalizatorem)
 # 芯片悬浮说明：采用普通文本，避免换行截断富文本标签。广告和出租数字读取平衡配置。
 edit_chip_desc,Dodaje znacznik montażu {0} do gotowego braindansu.
 edit_chip_replace_desc,Zastępuje {1} przez {0}. Wymaga znacznika {1}.
-edit_chip_remove_rental_desc,Usuwa czip wypożyczania i status {0}, przywracając zwykłą cenę. Usunięcie czipa z lokalizatorem wymaga więcej pracy.
+edit_chip_remove_rental_desc,"Usuwa czip wypożyczania i ograniczenie {0}, umożliwiając ponowną sprzedaż. Usunięcie czipa z lokalizatorem wymaga więcej pracy."
 edit_chip_function_denoise,Usuwa usterkę [Szumy] i dodaje znacznik [Odszumianie]. Wymaga usterki [Szumy].
-edit_chip_function_mosaic,Dodaje [Mozaikę] do czarnorynkowego braindansu, aby usunąć jego status kontrabandy i dodatkową opłatę.
+edit_chip_function_mosaic,"Dodaje efekt [Mozaika]. Jeśli braindans jest kontrabandą, usuwa ten status i związaną z nim dopłatę."
 edit_chip_function_explicit_ad,Dodaje [Reklamę wbudowaną] i obniża cenę o {0}%. Otrzymujesz prowizję w wysokości {1}% ceny sprzedaży. Ten rodzaj reklamy nie wywołuje skarg.
 edit_chip_function_hidden_ad,Dodaje nieujawnioną reklamę bez obniżania ceny. Otrzymujesz prowizję w wysokości {0}% ceny sprzedaży. Kupujący mogą złożyć skargę i obniżyć twoją reputację w swojej frakcji.
-edit_chip_function_rental,Oznacza braindans jako [Wyłącznie do wypożyczania] i ustawia jego cenę katalogową na {0}% ceny oryginalnej. Otrzymujesz dziennie {1}% jego wartości sprzed obniżki, aż do zwrotu. Wypożyczający mogą zatrzymać braindansy o wysokiej wartości.
-edit_chip_function_tracked_rental,Oznacza braindans jako [Wyłącznie do wypożyczania] i ustawia jego cenę katalogową na {0}% ceny oryginalnej. Otrzymujesz dziennie {1}% jego wartości sprzed obniżki, aż do zwrotu. Może ulepszyć zwykły czip wypożyczania. Jeśli wypożyczający nie zwróci płyty, ochrona namierzy ją i odzyska.
+edit_chip_function_rental,Nadaje status [Wyłącznie do wypożyczania] i obniża cenę do {0}% ceny wyjściowej. Po sprzedaży otrzymujesz za każdy dzień wypożyczenia {1}% wartości sprzed obniżki.
+edit_chip_function_tracked_rental,"Nadaje status [Wyłącznie do wypożyczania (z lokalizatorem)] i obniża cenę do {0}% ceny wyjściowej. Po sprzedaży za każdy dzień wypożyczenia otrzymujesz w kredytach {1}% wartości sprzed obniżki. Można ulepszyć samodzielnie zainstalowany zwykły czip wypożyczania. Jeśli klient nie zwróci płyty, lokalizator może pomóc ochronie ją odnaleźć."
 edit_chip_missing_source,Wymaga dodatkowego znacznika [{0}].
 bd_machine_cancel_stalled,Anulować zablokowane zadanie i odblokować wejścia oraz moduły? Bieżący postęp zostanie utracony. Zużyta energia nie zostanie zwrócona.
 bd_machine_unowned_input,Usuń niezapłacone materiały wejściowe.
@@ -1545,3 +1576,4 @@ deliver_update_notes,Dostarczaj notatki o aktualizacjach
 update_note_title,Rozszerzenie braindansów {0}
 update_note_body_1.0.10-a,- Wyjście drukarki obudów obsługuje teraz lej wejściowy.\n- Naprawiono odrzucanie czarnych braindansów w zamówieniach rynkowych.\n- Podpowiedzi dotyczące wstępnego montażu nie zasłaniają już przycisku akceptacji.\n- Gabloty ponownie przyciągają nabywców braindansów.\n- Notatki o aktualizacjach można wyłączyć w opcjach.
 update_note_body_1.0.10-b,- Dodano polską wersję językową. Dziękujemy DragoV13 za tłumaczenie.
+update_note_body_1.0.11,- Edytor braindansów można teraz ulepszać zaawansowanymi modułami obliczeniowymi\n- Wstępny montaż jest teraz nieco trudniejszy.\n- Ikona w rogu oznacza braindansy w ekwipunku pasujące do upodobań kupca.\n- Po spełnieniu warunków przy danym stylu pojawi się zielony napis „Gotowe do odblokowania”.

@@ -53,12 +53,13 @@ namespace BraindanceExpansion
             GeneralHelper.IsItemOwned(first) && GeneralHelper.IsItemOwned(second);
 
         internal void SetActive(bool active) => SetLocks(active, null);
+        internal void SetEditorInputs(bool active, bool useFirstChip) => SetLocks(active, null, useFirstChip);
 
         // The source and the selected blank belong to the live job. The player
         // can still remove or replace reserve blanks and the outlet during processing.
         internal void SetCarrier(GameItem? selected) => SetLocks(selected != null, selected);
 
-        private void SetLocks(bool active, GameItem? selected)
+        private void SetLocks(bool active, GameItem? selected, bool useFirst = true)
         {
             if (active && HasUnpaidInput()) active = false;
             if (active != machine.IsTag(NativeModuleLock))
@@ -68,7 +69,7 @@ namespace BraindanceExpansion
             }
             if (firstInput.childItem is GameItem first)
             {
-                if (active) Lock(first);
+                if (active && useFirst) Lock(first);
                 else Release(first);
             }
             if (workInput is GameSlotInventory slot)

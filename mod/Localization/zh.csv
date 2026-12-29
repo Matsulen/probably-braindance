@@ -39,6 +39,36 @@ invalid_job,当前复制已停止：投入物或进度变化。
 take_copy,复制完成
 # 物品名：超梦编辑器
 editor,超梦编辑器
+advanced_compute_module,先进计算模组
+advanced_compute_module_desc,用于升级超梦编辑器。
+editor_open,打开编辑器
+editor_original,原始信号
+editor_preview,编辑预览
+editor_matched,匹配 {0}
+editor_all,全部
+editor_audio,声音
+editor_sensory,感官
+editor_function,功能
+editor_available,仅可用
+editor_search,搜索芯片 / 词条
+editor_selected,已选芯片 {0}/{1}
+editor_start,开始编辑
+editor_update_plan,更新计划
+editor_cancel_plan,取消计划
+editor_empty,没有符合条件的芯片。
+editor_changed,超梦或芯片已变更，请重新选择。
+editor_remove,解除出租
+editor_rent_hint,按日收取租金
+editor_tracked_hint,租客违约时可以自动联系治安部找回超梦
+editor_remove_hint,恢复正常出售状态
+editor_ad_hint,降低售价，售出后获得广告提成
+editor_hidden_hint,售出后获得广告提成，但可能引发投诉
+editor_mosaic_hint,解除违禁品状态，取消相应加价
+editor_mask_hint,遮挡画面细节
+editor_limit,最多选择 {0} 种芯片。
+editor_plan_modules,编辑计划已暂停，缺失 {0} 个先进计算模组。
+editor_slots,请腾出背包或仓库空间后重试。
+editor_cancel_job,取消本次编辑？
 # 物品名：测试用通用编辑芯片
 edit_chip,编辑芯片[降噪]
 # 编辑器的芯片槽名
@@ -458,9 +488,10 @@ bd_machine_editor_manual_title,超梦编辑器说明
 # 复制机纸质说明书正文
 bd_machine_copier_manual_body,放入一张超梦原盘和最多三张空白盘。\n接通电源后，机器在夜间逐张复制，保留原盘。\n复制品不可再次复制。此机器可安装模组。
 # 编辑器纸质说明书正文
-bd_machine_editor_manual_body,放入一张成品超梦和一枚编辑芯片。\n接入电源后，编辑器会在夜间自动剪辑。\n芯片可重复使用。此机器可安装模组。
+bd_machine_editor_manual_body,放入一张成品超梦，接入电源。\n装入编辑芯片后，机器会在夜间自动剪辑。芯片可重复使用。\n解锁后，在编辑界面选择芯片并点击「开始编辑」。\n开工前可更改或取消计划。
+bd_machine_editor_manual_upgrades,1 个　每晚完成的工作量提高 25%\n2 个　解锁编辑界面\n3 个　可同时使用 2 种芯片\n4 个　可同时使用 3 种芯片
 bd_machine_cutter_manual_title,超梦粗剪机说明
-bd_machine_cutter_manual_body,放入一张原始母带和一枚粗剪芯片。\n此机器需要电量充足的电源。\n剪除空白片段，调节各轨增益，制成超梦。\n出盘时消耗电量。
+bd_machine_cutter_manual_body,放入超梦母带和粗剪芯片，接入电源。\n选中轨道，点击移动的空白片段将其剪除。\n剪完后通过按钮或旋钮调节该轨增益达到合适位置。\n消耗电量即可完成粗剪，将母带制成超梦。
 bd_machine_cutter_power,母带越复杂，粗剪难度越高，耗电量越大。
 rough_cutter_consumption,耗电量 {0} kJ
 # 机器说明书中的模组影响小标题
@@ -916,13 +947,13 @@ edit_effect_TrackedRental,仅限出租（带追踪器）
 # 芯片悬浮说明：采用普通文本，避免换行截断富文本标签。广告和出租数字读取平衡配置。
 edit_chip_desc,为超梦添加 {0} 编辑词条。
 edit_chip_replace_desc,将超梦的{1}替换为{0}。无法对没有{1}的超梦使用。
-edit_chip_remove_rental_desc,移除超梦上的出租芯片和{0}状态，并恢复定价。移除带追踪器的芯片需要更多工作量。
+edit_chip_remove_rental_desc,移除出租芯片，解除{0}限制，使超梦可以正常出售。移除带追踪器的芯片需要更多工作量。
 edit_chip_function_denoise,移除超梦的[噪音]瑕疵，并添加[降噪]。无法对没有[噪音]的超梦使用。
-edit_chip_function_mosaic,为黑超梦添加[马赛克]，移除违禁品状态和对应加价。
+edit_chip_function_mosaic,为超梦添加[马赛克]。若该超梦为违禁品，同时解除违禁品状态和相应加价。
 edit_chip_function_explicit_ad,添加[内置广告]，降低 {0}%售价。售出后获得成交价 {1}% 的广告提成，不会因这类广告引发投诉。
 edit_chip_function_hidden_ad,植入不公开标注的广告，不会降低售价。售出后获得成交价 {0}% 的广告提成，但可能引发投诉并降低买家所属势力的声望。
-edit_chip_function_rental,将超梦标为[仅限出租]，标价降至原价的 {0}%。出租后每天按折扣前估值的 {1}% 收取租金，直到归还。高价值超梦可能被租客扣下。
-edit_chip_function_tracked_rental,将超梦标为[仅限出租]，标价降至原价的 {0}%。出租后每天按折扣前估值的 {1}% 收取租金，直到归还。可升级已安装普通出租芯片的超梦。如果租客违约，治安部会追踪并归还超梦。
+edit_chip_function_rental,将超梦标为[仅限出租]，标价将会降至原价的 {0}%。出售后即可按照出租的形式收取租金。租期内每天按折扣前估值的 {1}% 收取租金。
+edit_chip_function_tracked_rental,将超梦设置为[仅限出租（带追踪器）]，标价将会降至原价的 {0}%。出售后即可按照出租的形式收取租金。租期内每天按折扣前估值的 {1}% 收取信用点。可升级自行安装的普通出租芯片。如果租客违约，追踪器可以帮助治安部找回超梦。
 edit_chip_missing_source,需要 [{0}] 额外词条。
 bd_machine_cancel_stalled,取消停滞的任务并解除放入物和模组的锁定？当前进度会丢失，已消耗的电量不会退还。
 bd_machine_unowned_input,请取出未拥有的放入物。
@@ -1421,3 +1452,4 @@ deliver_update_notes,投递更新纸条
 update_note_title,超梦扩展 {0}
 update_note_body_1.0.10-a,- 外壳打印机成品槽支持进料斗。\n- 修复黑超梦无法交付市场委托的问题。\n- 粗剪提示不再遮挡接单选项。\n- 修复展示柜无法吸引超梦顾客的问题。\n- 可在「选项」中关闭更新纸条。
 update_note_body_1.0.10-b,- 新增波兰语支持。感谢 DragoV13 提供翻译。
+update_note_body_1.0.11,- 超梦编辑器现在可以通过安装先进计算模组进行升级\n- 粗剪小游戏增加了一些难度。\n- 如果库存中存在符合买家兴趣的超梦，将会有特殊的角标提示。\n- 外观达到解锁条件后会显示绿色的“可解锁”提示。

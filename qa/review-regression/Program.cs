@@ -2587,6 +2587,8 @@ void CheckShellAppearance()
     Put("shell_sales_v1","5999");
     Check(!Can(Appearance("","dual-pearl-teal",""),normal)&&!Claim(dual),"dual palette stays locked below threshold");
     Put("shell_sales_v1","6000");
+    Check(!(bool)Static("ShellCatalog","CanClaim",dual,true)&&(bool)Static("ShellCatalog","CanClaim",dual,false)&&!Unlocked(dual),
+        "printer readiness respects recording type at the sales threshold without unlocking");
     Check(Claim(dual)&&Can(Appearance("","dual-pearl-teal",""),normal)&&!Can(Appearance("","dual-pearl-teal",""),blackDisc)&&
         !Can(Appearance("","dual-ink-cyan",""),normal)&&!Unlocked(dualBlack),"dual palette unlock and eligibility remain separate by tape type");
     Put("shell_sales_v1","0");

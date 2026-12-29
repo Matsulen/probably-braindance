@@ -205,10 +205,21 @@ namespace BraindanceExpansion
         public static readonly Dictionary<string,string> UpgradeGroups = new();
         public static readonly Dictionary<string,NewGameData.StartType[]> GroupOwners = new();
     }
+    static class RNG
+    {
+        public static readonly List<int> Chances = new();
+        public static int Result = 99;
+        public static bool Roll(int chance)
+        {
+            Chances.Add(chance);
+            return Result < chance;
+        }
+    }
     class NetworkUpgrade
     {
-        public static bool IsJackson1Unlocked()=>false;
-        public static bool IsJackson2Unlocked()=>false;
+        public static int JacksonLevel;
+        public static bool IsJackson1Unlocked()=>JacksonLevel>=1;
+        public static bool IsJackson2Unlocked()=>JacksonLevel>=2;
         public static Dictionary<string, NetworkUpgrade> Definitions = new();
         public static NetworkUpgrade? GetDefinition(string id)=>Definitions.GetValueOrDefault(id);
         public string source="", tab="", subtitle="", iconKey="";

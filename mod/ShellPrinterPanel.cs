@@ -316,7 +316,9 @@ namespace BraindanceExpansion
             pageLabel[row].text=(pages[row]+1)+"/"+PageCount(options[row].Length);
             var entry=ShellCatalog.Find(Kinds[row],id);
             bool locked=entry!=null&&!ShellCatalog.Unlocked(entry);
-            detail[row].text=locked?ExpansionMod.L("shell_locked")+" "+hint(entry!):"";
+            bool ready=locked&&ShellCatalog.CanClaim(entry!,isBlack);
+            detail[row].text=locked?ExpansionMod.L(ready?"shell_unlock_ready":"shell_locked")+" "+hint(entry!):"";
+            detail[row].color=ready?Good:Amber;
             selected[row].color=locked?Amber:Cyan;
             for(int s=0;s<PageSize;s++)
             {

@@ -12,6 +12,10 @@ namespace BraindanceExpansion
         private readonly GameSlotInventory battery = new GameSlotInventory();
         private readonly GameGridInventory modules = new GameGridInventory(MachineHelper.DEFAULT_MODULE_BAY_CONFIG, MachineHelper.DEFAULT_MODULE_BAY_WIDTH);
         private readonly GameSlotInventory editChipSlot = new GameSlotInventory(ProgrammableEditChip.Width, ProgrammableEditChip.Height);
+        private readonly GameSlotInventory[] chipSlots;
+        private readonly EditorChipView chipView;
+        private readonly MachineryButton openEditor;
+        private GameItem[]? installing;
         private readonly GameSlotInventory workSlot = new GameSlotInventory(SpriteKeys.TapeWidth, SpriteKeys.TapeHeight);
         private readonly MachineryProgressBar bar = new MachineryProgressBar(0f);
         private readonly MachineryText workloadLabel = BraindanceMachineView.CreateWorkloadLabel();
@@ -31,25 +35,34 @@ namespace BraindanceExpansion
         private OvernightEditor()
         {
             machine = ItemDirectory.CreateEmptyItem(ExpansionMod.OvernightEditorId);
-            machine.name = ExpansionMod.L("editor");
+            ApplyLabels();
             EditorCommerce.ApplyPrice(machine, EditorCommerceRules.EditorPrice);
             machine.onLoaded += loaded => EditorCommerce.ApplyPrice(loaded, EditorCommerceRules.EditorPrice);
             machine.SetSpriteAndShapeFromMod(ExpansionMod.Id, SpriteKeys.Editor(fullNativeFootprint: true));
             InventoryArt.SetNewFootprint(machine, SpriteKeys.EditorWidth, SpriteKeys.EditorHeight);
             machine.EnableTag(MachineHelper.STANDARD_MACHINE_TAG, skipValidate: true);
 
-            SetDescription(machine);
-            // Keep power/modules/chip/work in the old indexes; append only the new manual storage.
+            // Append new storage after the original power, modules, chip, disc, manual and output.
             var manual = BraindanceMachineManual.CreateSlot(BraindanceMachineManual.EditorId);
-            progressLayout = MachineryStack.Vertical(bar, workloadLabel);
-            var window = MachineHelper.CreateMachineryWindow(true,
+            var compute = new GameGridInventory(4, 4);
+            chipSlots = new[] { editChipSlot, ReserveSlot(), ReserveSlot() };
+            var chipLabel = ExpansionMod.L("edit_chip_slot");
+            chipView = new EditorChipView(editChipSlot);
+            openEditor = new MachineryButton(ExpansionMod.L("editor_open"), Open);
+            progressLayout = MachineryStack.Vertical(bar, workloadLabel, openEditor);
+            // Show the last panel next to the universal bay without renumbering saved slots.
+            var window = MachineHelper.CreateMachineryWindow(true, new[] { 0, 1, 9 },
                 MachineHelper.PowerPanel(battery),
                 MachineHelper.Panel(ExpansionMod.L("modules"), modules, "modules"),
-                MachineHelper.Panel(ExpansionMod.L("edit_chip_slot"), editChipSlot, "edit_chip"),
+                MachineHelper.Panel(chipLabel, chipView.Layout, "edit_chip"),
                 MachineHelper.Panel(ExpansionMod.L("edit_work_slot"), workSlot, "work"),
                 MachineHelper.NotePanel(manual),
                 MachineHelper.Panel(ExpansionMod.L("editor_overnight_controls"), progressLayout, "controls"),
-                output.Panel());
+                output.Panel(),
+                // Hidden storage still participates in native save/load at indices 6 and 7.
+                MachineHelper.Panel(chipLabel, chipSlots[1], "edit_chip_2").SetHidden(true),
+                MachineHelper.Panel(chipLabel, chipSlots[2], "edit_chip_3").SetHidden(true),
+                MachineHelper.Panel(ExpansionMod.L("advanced_compute_module"), compute, "compute"));
             machine.SetContentWindow(window);
             EditorBodyDrop.Bind(machine, workSlot, output.Grid);
             workLocks = new BraindanceWorkLocks(machine, editChipSlot, workSlot);
@@ -59,6 +72,7 @@ namespace BraindanceExpansion
             editChipSlot.mayInventoryAddItemFunc = (item, inventory) =>
                 item.unitCount == 1 && GeneralHelper.IsItemOwned(item) &&
                 (ProgrammableEditChip.IsChip(item) || IsEditingChip(item) || (item.identifier == EditorCommerceRules.RoughCutChipId && IsResident(item, inventory)));
+            BindChipAccess();
             workSlot.mayInventoryAddItemFunc = (item, inventory) =>
                 GeneralHelper.IsItemOwned(item) && ExpansionMod.ReadTape(item) is Tape tape &&
                 (tape.Role == TapeRole.Finished || (tape.Role == TapeRole.Raw && IsResident(item, inventory)));
@@ -66,9 +80,10 @@ namespace BraindanceExpansion
             MachineryHelper.InitMachinery(machine, EditorTuning.BaseEnergy, isTogglable: false);
             MachineProgressHelper.InitProgressTypeMachine(machine, EditorTuning.BaseSpeed, useDefaultTooltip: false);
             MachineHelper.SetupModuleBay(modules, machine, Refresh);
-            MachineHelper.SetupCancelAction(machine, CanCancel, _ => { End(null); Refresh(); },
-                () => ExpansionMod.L("bd_machine_cancel_stalled"));
-            BraindanceMachineView.BindInputs(window, Refresh, battery, editChipSlot, workSlot);
+            AdvancedComputeModule.SetupBay(compute, machine, Refresh);
+            MachineHelper.SetupCancelAction(machine, CanCancelAtMachine, _ => Cancel(),
+                () => ExpansionMod.L(Active()?.PoweredNights == 0 ? "editor_cancel_job" : "bd_machine_cancel_stalled"));
+            BraindanceMachineView.BindInputs(window, Refresh, battery, editChipSlot, workSlot, chipSlots[1], chipSlots[2]);
             output.BindChanges(Refresh);
             BraindanceMachineView.Bind(machine, ReadDisplay);
             machine.onLoaded += _ => OnLoad();
@@ -78,6 +93,115 @@ namespace BraindanceExpansion
         }
 
         internal static GameItem Create() => new OvernightEditor().machine;
+
+        private bool PanelMode => AdvancedComputeModule.Count(machine) >= 2;
+        private bool Installing(GameItem chip) => installing != null && Array.IndexOf(installing, chip) >= 0;
+
+        private void BindChipAccess()
+        {
+            // Body drops and quick transfers can reach hidden slots, too.
+            var accepts = editChipSlot.mayInventoryAddItemFunc;
+            editChipSlot.mayInventoryAddItemFunc = (item, slot) =>
+                (IsResident(item, slot) || Installing(item) || !PanelMode) && accepts(item, slot);
+            foreach (var slot in chipSlots)
+                slot.mayInventoryRemoveItemFunc = (item, _) => EditorChipInventory.Checking(item) || !PanelMode;
+        }
+
+        private GameSlotInventory ReserveSlot()
+        {
+            var slot = new GameSlotInventory(ProgrammableEditChip.Width, ProgrammableEditChip.Height);
+            slot.mayInventoryAddItemFunc = (item, inventory) => IsResident(item, inventory) ||
+                (Installing(item) && item.unitCount == 1 &&
+                    GeneralHelper.IsItemOwned(item) && IsEditingChip(item));
+            return slot;
+        }
+
+        internal static GameSlotInventory[] ChipSlots(GameItem machine) =>
+            Editors.TryGetValue(machine, out var editor) ? editor.chipSlots : Array.Empty<GameSlotInventory>();
+
+        internal static GameItem? Input(GameItem machine) =>
+            Editors.TryGetValue(machine, out var editor) ? ExpansionMod.Single(editor.workSlot) : null;
+
+        private void Open()
+        {
+            if (CanOpen(machine)) EditorPanel.Open(machine);
+        }
+
+        internal static EditorJob? PendingPlan(GameItem machine) =>
+            Editors.TryGetValue(machine, out var editor) && editor.Active() is { IsPlan: true } plan ? plan : null;
+
+        internal static bool TryCancelPlan(GameItem machine) =>
+            Editors.TryGetValue(machine, out var editor) && editor.Active()?.IsPlan == true && editor.Cancel();
+
+        private bool Cancel()
+        {
+            if (!CanCancel(machine)) return false;
+            End(null);
+            Refresh();
+            return true;
+        }
+
+        private bool CanPlan() => !machine.IsTag(JobTag) || Active()?.IsPlan == true;
+
+        internal static bool CanOpen(GameItem machine) =>
+            Editors.TryGetValue(machine, out var editor) && !editor.processing && !editor.usingTurbo &&
+            editor.CanPlan() && GeneralHelper.IsItemOwned(machine) && editor.PanelMode &&
+            !editor.workLocks.HasUnpaidInput() && ExpansionMod.Single(editor.workSlot) is GameItem disc &&
+            !GeneralHelper.IsItemLocked(disc) && ExpansionMod.ReadTape(disc) is Tape tape &&
+            tape.Role == TapeRole.Finished && !tape.IsSurplusValueOriginal && tape.Content.Release == null;
+
+        internal static string? StartIssue(GameItem machine)
+        {
+            if (!CanOpen(machine) || !Editors.TryGetValue(machine, out var editor))
+                return ExpansionMod.L("bd_machine_not_ready");
+            if (editor.output.Blocked) return ExpansionMod.L("bd_machine_output_full");
+            if (editor.Speed() <= 0) return ExpansionMod.L("no_progress");
+            return BraindanceMachinePower.CanPower(machine, editor.battery) ? null : ExpansionMod.L("no_power");
+        }
+
+        internal static bool TryStart(GameItem machine, Tape original, GameItem[] chips, EditKind[] operations)
+        {
+            if (StartIssue(machine) != null || !Editors.TryGetValue(machine, out var editor) ||
+                chips.Length == 0 || chips.Length != operations.Length ||
+                chips.Length > EditorJob.SelectionLimit(AdvancedComputeModule.Count(machine))) return false;
+            var held = ExpansionMod.Single(editor.workSlot);
+            if (held == null || ExpansionMod.ReadTape(held)?.Encode() != original.Encode() ||
+                !editor.output.HasSpace(held)) return false;
+            var ids = new int[chips.Length];
+            for (int i = 0; i < chips.Length; i++)
+            {
+                if (ExpansionMod.GetEditKind(chips[i]) != operations[i]) return false;
+                ids[i] = ChipId(chips[i]);
+            }
+            var job = EditorJob.StartPanel(original, ids, operations, AdvancedComputeModule.Count(machine));
+            if (job == null) return false;
+            editor.processing = true;
+            editor.installing = chips;
+            try
+            {
+                return EditorChipInventory.TryInstall(machine, editor.chipSlots, chips, operations,
+                    () => editor.Queue(job, held));
+            }
+            finally
+            {
+                editor.installing = null;
+                editor.processing = false;
+                editor.Refresh();
+            }
+        }
+
+        private bool Queue(EditorJob job, GameItem held)
+        {
+            // Moving each chip invokes native inventory callbacks. Check the live
+            // graph again before replacing the plan. No progress or work locks yet.
+            if (!CanPlan() || NeedsModules(job) || workLocks.HasUnpaidInput() ||
+                !InputsMatch(job, held, ExpansionMod.ReadTape(held)) || !output.HasSpace(held) ||
+                Speed() <= 0 || !BraindanceMachinePower.CanPower(machine, battery)) return false;
+            ClearIssue();
+            StoreJob(job);
+            return true;
+        }
+
         // SaveManager loads through UncheckedAccept. Subsequent native checks must allow
         // the exact restored occupant to remain until withdrawn, never a new insertion.
         private static bool IsResident(GameItem item, GameInventory inventory) =>
@@ -92,16 +216,19 @@ namespace BraindanceExpansion
         internal static int ChipId(GameItem? chip) => chip == null || chip.unitCount != 1 ||
             !IsEditingChip(chip) ? 0 : chip.GetUniqueID();
         private EditorJob? Active() => machine.IsTag(JobTag) ? EditorJob.Read(machine.ReadTagString(JobTag)) : null;
-        private int Speed() => EditorTuning.Speed(
+        private int Speed() => EditorTuning.EffectiveSpeed(
             machine.ReadTagInt(ModuleHelper.TOTAL_PERCENTAGE_PERFORMANCE_BONUS_INT),
-            machine.ReadTagInt(ModuleHelper.TOTAL_PERCENTAGE_QUALITY_BONUS_INT));
+            machine.ReadTagInt(ModuleHelper.TOTAL_PERCENTAGE_QUALITY_BONUS_INT), AdvancedComputeModule.Count(machine));
+
+        private bool CanCancelAtMachine(GameItem item) =>
+            CanCancel(item) && (!PanelMode || Active()?.IsPlan != true);
 
         private bool CanCancel(GameItem item)
         {
-            if (processing || !ReferenceEquals(item, machine) || !GeneralHelper.IsItemOwned(item) ||
-                !machine.IsTag(JobTag) || Speed() > 0) return false;
+            if (processing || usingTurbo || !ReferenceEquals(item, machine) || !GeneralHelper.IsItemOwned(item) ||
+                !machine.IsTag(JobTag)) return false;
             var job = Active();
-            if (job == null) return false;
+            if (job == null || (job.PoweredNights > 0 && Speed() > 0)) return false;
             var progress = MachineProgressHelper.GetProgress(machine);
             return progress.Item1 < job.Workload && !job.CommittedTo(ExpansionMod.ReadTape(workSlot.childItem)) &&
                 !output.HasCommitted(job.CommittedTo);
@@ -112,14 +239,17 @@ namespace BraindanceExpansion
         private static OvernightEditor? Host(GameItem chip)
         {
             var owner = GraphUtils.FindParentType<GameItem>(chip);
-            return owner != null && Editors.TryGetValue(owner, out var editor) &&
-                ReferenceEquals(editor.editChipSlot.childItem, chip) ? editor : null;
+            if (owner != null && Editors.TryGetValue(owner, out var editor))
+                foreach (var slot in editor.chipSlots)
+                    if (ReferenceEquals(slot.childItem, chip)) return editor;
+            return null;
         }
 
         internal static bool ProgramLocked(GameItem chip)
         {
             var editor = Host(chip);
-            return editor != null && (editor.processing || editor.usingTurbo || editor.machine.IsTag(JobTag));
+            return editor != null && (editor.processing || editor.usingTurbo ||
+                editor.Active() is { IsPlan: false } job && job.Uses(chip.uniqueId));
         }
 
         internal static void ProgramChanged(GameItem chip) => Host(chip)?.Refresh();
@@ -129,12 +259,42 @@ namespace BraindanceExpansion
 
         private bool CanAdvanceNow()
         {
-            if (processing || usingTurbo || StoreStation.Instance == null || StoreStation.GetDayCounter() < 0 ||
-                !workLocks.StillOwns(editChipSlot.childItem, workSlot.childItem)) return false;
+            if (processing || usingTurbo || StoreStation.Instance == null || StoreStation.GetDayCounter() < 0) return false;
             var job = Active();
-            if (job == null && machine.IsTag(JobTag)) return false;
+            if (job == null && (machine.IsTag(JobTag) || !workLocks.StillOwns(editChipSlot.childItem, workSlot.childItem))) return false;
             var state = ReadDisplay(job);
             return state.Phase == MachineUiPhase.Ready || state.UseWorkingSprite;
+        }
+
+        private bool NeedsModules(EditorJob job) =>
+            job.FromPanel && job.Count > EditorJob.SelectionLimit(AdvancedComputeModule.Count(machine));
+
+        private bool InputsMatch(EditorJob job, GameItem? held, Tape? tape)
+        {
+            if (!job.FromPanel)
+            {
+                var chip = ExpansionMod.Single(editChipSlot);
+                return workLocks.StillOwns(chip, held) &&
+                    job.Matches(tape, chip?.uniqueId ?? 0, ExpansionMod.GetEditKind(chip));
+            }
+            if (held == null || !ReferenceEquals(held, ExpansionMod.Single(workSlot)) ||
+                !GeneralHelper.IsItemOwned(machine) || !GeneralHelper.IsItemOwned(held) || !job.MatchesTape(tape) ||
+                job.IsPlan && GeneralHelper.IsItemLocked(held)) return false;
+            for (int i = 0; i < job.Count; i++)
+            {
+                bool found = false;
+                foreach (var slot in chipSlots)
+                {
+                    var chip = ExpansionMod.Single(slot);
+                    if (chip == null || chip.uniqueId != job.ChipAt(i)) continue;
+                    if (found || !ReferenceEquals(chip.parentInventory, slot) || !GeneralHelper.IsItemOwned(chip) ||
+                        job.IsPlan && !EditorChipInventory.Selectable(chip) ||
+                        ExpansionMod.GetEditKind(chip) != job.EditAt(i)) return false;
+                    found = true;
+                }
+                if (!found) return false;
+            }
+            return true;
         }
 
         internal static bool TryUseTurbo(GameItem target)
@@ -169,20 +329,20 @@ namespace BraindanceExpansion
                     if (machine.IsTag(JobTag)) End("edit_invalid_job");
                     return;
                 }
-                var chip = ExpansionMod.Single(editChipSlot);
                 var held = ExpansionMod.Single(workSlot);
-                var edit = ExpansionMod.GetEditKind(chip);
-                int id = ChipId(chip);
                 var tape = ExpansionMod.ReadTape(held);
                 var job = Active();
-                bool starting = job == null;
-                if (starting)
+                bool starting = job == null || job.IsPlan;
+                if (job == null)
                 {
                     if (machine.IsTag(JobTag)) { End("edit_invalid_job"); return; }
-                    job = EditorJob.Start(Guid.NewGuid(), tape, id, edit);
-                    if (job == null || held == null || chip == null) { ClearIssue(); return; }
+                    // A cancelled panel selection must not silently run its first chip.
+                    if (PanelMode) return;
+                    var chip = ExpansionMod.Single(editChipSlot);
+                    job = EditorJob.Start(Guid.NewGuid(), tape, ChipId(chip), ExpansionMod.GetEditKind(chip));
+                    if (job == null) { ClearIssue(); return; }
                 }
-                else if (job!.IsLegacyMaster || output.HasCommitted(job.CommittedTo))
+                else if (job.IsLegacyMaster || output.HasCommitted(job.CommittedTo))
                 {
                     End(null);
                     return;
@@ -193,12 +353,14 @@ namespace BraindanceExpansion
                     return;
                 }
 
-                if (job == null || held == null || chip == null || !job.Matches(tape, id, edit))
+                if (job == null || held == null || !InputsMatch(job, held, tape))
                 {
                     End("edit_invalid_job");
                     return;
                 }
 
+                // Removing compute modules pauses the same plan without charging or falling back to slot one.
+                if (NeedsModules(job)) return;
                 (int Current, int Target) progress = starting ? (0, job.Workload) : MachineProgressHelper.GetProgress(machine);
                 if (!output.HasSpace(held)) { issue = null; return; }
                 var speed = Speed();
@@ -211,8 +373,7 @@ namespace BraindanceExpansion
 
                 if (step == EditNightStep.PowerNeeded)
                 {
-                    // Both exact slots and unchanged physical inputs must be verified before native billing.
-                    if (!workLocks.StillOwns(chip, held)) { End("edit_invalid_job"); return; }
+                    if (!InputsMatch(job, held, ExpansionMod.ReadTape(held))) { End("edit_invalid_job"); return; }
                     if (!BraindanceMachinePower.CanPower(machine, battery) || !MachineHelper.TryDrawCyclePower(machine, battery))
                     {
                         issue = "no_power";
@@ -240,15 +401,13 @@ namespace BraindanceExpansion
                     if (progress.Current < progress.Target) return;
                 }
 
-                var currentChip = ExpansionMod.Single(editChipSlot);
-                var currentTape = ExpansionMod.Single(workSlot);
-                if (!ReferenceEquals(chip, currentChip) || !ReferenceEquals(held, currentTape) || !workLocks.StillOwns(chip, held))
+                var currentTape = ExpansionMod.ReadTape(held);
+                if (!InputsMatch(job, held, currentTape))
                 {
                     End("edit_invalid_job");
                     return;
                 }
-                var result = job.Finish(ExpansionMod.ReadTape(currentTape), ChipId(currentChip),
-                    ExpansionMod.GetEditKind(currentChip), progress.Current, progress.Target);
+                var result = job.FinishWork(currentTape, progress.Current, progress.Target);
                 if (result == null) { End("edit_invalid_job"); return; }
                 // Same physical media; native price/content refresh is the existing edit presentation path.
                 ExpansionMod.WriteTape(held, result);
@@ -263,8 +422,27 @@ namespace BraindanceExpansion
 
         private void StoreJob(EditorJob job)
         {
-            machine.ModifyTag(JobTag, tag => { tag.SetEnabled(true); tag.SetString(job.Encode()); }, skipValidate: true);
-            workLocks.SetActive(true);
+            // A plan has no native progress update to refresh modifiedState before it is reopened.
+            machine.ModifyTag(JobTag, tag => { tag.SetEnabled(true); tag.SetString(job.Encode()); }, skipValidate: false);
+            if (!job.IsPlan) SetJobLocks(job);
+        }
+
+        private void SetJobLocks(EditorJob? job)
+        {
+            if (job?.IsPlan == true) job = null;
+            workLocks.SetEditorInputs(job != null, job?.FromPanel != true || job.Uses(editChipSlot.childItem?.uniqueId ?? 0));
+            if (AdvancedComputeModule.Bay(machine) is GameGridInventory compute)
+            {
+                if (job != null) compute.LockInv();
+                else compute.UnlockInv();
+            }
+            for (int i = 1; i < chipSlots.Length; i++)
+            {
+                if (!(chipSlots[i].childItem is GameItem chip)) continue;
+                if (job?.FromPanel == true && job.Uses(chip.uniqueId) && GeneralHelper.IsItemOwned(chip))
+                    BraindanceWorkLocks.Lock(chip);
+                else BraindanceWorkLocks.Release(chip);
+            }
         }
 
         private void EjectCommitted(GameItem item)
@@ -288,14 +466,18 @@ namespace BraindanceExpansion
             issue = warning;
             machine.ModifyTag(JobTag, tag => { tag.SetString(""); tag.SetEnabled(false); }, skipValidate: true);
             MachineProgressHelper.FinishProgressTypeMachine(machine);
-            workLocks.SetActive(false);
+            SetJobLocks(null);
         }
 
-        private static void SetDescription(GameItem item) => item.shortDescription = ExpansionMod.L("bd_machine_editor_desc");
+        private void ApplyLabels()
+        {
+            machine.name = ExpansionMod.L("editor");
+            machine.shortDescription = ExpansionMod.L("bd_machine_editor_desc");
+        }
 
         private void OnLoad()
         {
-            SetDescription(machine);
+            ApplyLabels();
             displayedSprite = null; // Restored items can retain an older visual key.
             BraindanceMachinePower.Restore(machine, modules, EditorTuning.BaseEnergy);
             RestoreJob();
@@ -309,14 +491,25 @@ namespace BraindanceExpansion
             bool invalid = job == null || workLocks.HasUnpaidInput();
             var tape = ExpansionMod.ReadTape(workSlot.childItem);
             bool blockedRental = job != null && Tape.GetEditStatus(tape, job.Operation) == EditStatus.ThirdPartyRental;
-            if (!invalid && !blockedRental && !job!.IsLegacyMaster && tape?.IsSurplusValueOriginal != true && tape?.Content.Release == null &&
-                !job.CommittedTo(tape) && !output.HasCommitted(job.CommittedTo)) return;
+            bool resume = !invalid && !blockedRental && !job!.IsLegacyMaster && tape?.IsSurplusValueOriginal != true &&
+                tape?.Content.Release == null && !job.CommittedTo(tape) && !output.HasCommitted(job.CommittedTo);
+            if (resume && !job!.IsPlan) return;
 
             // Interrupted master and story disc jobs cannot run here. Leave both inputs and any
             // committed product exactly where they were saved, available for pickup.
             // Capture any native removal blocker restored before the machine callback.
-            if (editChipSlot.childItem is GameItem chip && GeneralHelper.IsItemLocked(chip)) BraindanceWorkLocks.Lock(chip);
+            foreach (var slot in chipSlots)
+                if (slot.childItem is GameItem chip && GeneralHelper.IsItemLocked(chip)) BraindanceWorkLocks.Lock(chip);
             if (workSlot.childItem is GameItem held && GeneralHelper.IsItemLocked(held)) BraindanceWorkLocks.Lock(held);
+            if (resume)
+            {
+                // Earlier builds started native progress and locked inputs at confirmation.
+                // A saved zero-night job has no paid work and remains an editable plan.
+                SetJobLocks(null);
+                MachineProgressHelper.FinishProgressTypeMachine(machine);
+                if (InputsMatch(job!, workSlot.childItem, tape)) return;
+                invalid = true;
+            }
             End(blockedRental ? "rental_edit_third_party" : invalid ? "edit_invalid_job" : null);
         }
 
@@ -324,8 +517,24 @@ namespace BraindanceExpansion
         {
             if (processing) return; // The cycle refreshes once after ejection.
             var job = Active();
-            workLocks.SetActive(job != null);
+            // During decode the child slots attach one by one. RestoreJob handles
+            // a pending plan only after the complete machine has been loaded.
+            if (job?.IsPlan != true || !SaveManager.IsDecoding) SetJobLocks(job);
+            if (job?.IsPlan == true && !SaveManager.IsDecoding &&
+                !InputsMatch(job, workSlot.childItem, ExpansionMod.ReadTape(workSlot.childItem)))
+            {
+                End("edit_invalid_job");
+                job = null;
+            }
             output.RefreshSpace(ExpansionMod.Single(workSlot));
+            if (machine.contentWindow != null)
+            {
+                bool advanced = PanelMode;
+                bool show = (job == null || job.IsPlan) && advanced;
+                openEditor.SetHidden(!show);
+                if (show) openEditor.SetDisabled(!CanOpen(machine));
+                chipView?.Refresh(machine.contentWindow, advanced, job);
+            }
             BraindanceMachineView.SyncEffectiveSpeed(machine, Speed());
             var state = ReadDisplay(job);
             BraindanceMachineView.SyncSprite(machine, ref displayedSprite, SpriteKeys.Editor(
@@ -341,8 +550,9 @@ namespace BraindanceExpansion
             if (workLocks.HasUnpaidInput())
                 return new MachineReadout(MachineUiPhase.Blocked, ExpansionMod.L("bd_machine_unowned_input"));
             var chip = ExpansionMod.Single(editChipSlot);
-            var tape = ExpansionMod.ReadTape(ExpansionMod.Single(workSlot));
-            var edit = ExpansionMod.GetEditKind(chip);
+            var held = ExpansionMod.Single(workSlot);
+            var tape = ExpansionMod.ReadTape(held);
+            var edit = job?.Operation ?? ExpansionMod.GetEditKind(chip);
             if (tape?.Content.Release == CinemaRelease.Gold)
                 return new MachineReadout(MachineUiPhase.Blocked, ExpansionMod.L("cinema_gold_locked"), showLabelInPanel: true);
             if (tape?.Content.Release != null)
@@ -354,17 +564,22 @@ namespace BraindanceExpansion
             if (tape?.Role == TapeRole.Raw || edit == EditKind.RoughCut)
                 return new MachineReadout(MachineUiPhase.Blocked,
                     ExpansionMod.L(tape?.Role == TapeRole.Raw ? "edit_requires_finished" : "rough_cut_edited"));
-            // Hovering must never allocate a native item ID. An active job already identified this chip.
+            if (job == null && PanelMode)
+                return new MachineReadout(MachineUiPhase.Idle, ExpansionMod.L(tape == null ? "bd_machine_not_ready" : "editor_open"));
+            // Hovering must never allocate a native item ID. An active job already identified its chips.
             if (Tape.GetEditStatus(tape, edit) == EditStatus.ThirdPartyRental)
                 return new MachineReadout(MachineUiPhase.Blocked, ExpansionMod.L("rental_edit_third_party"), showLabelInPanel: true);
-            if (job != null && !job.Matches(tape, chip?.uniqueId ?? 0, edit))
+            if (job != null && !InputsMatch(job, held, tape))
                 return new MachineReadout(MachineUiPhase.Blocked, ExpansionMod.L("edit_invalid_job"));
 
             if (job != null)
             {
-                (int Current, int Target) p = MachineProgressHelper.GetProgress(machine);
+                (int Current, int Target) p = job.IsPlan ? (0, job.Workload) : MachineProgressHelper.GetProgress(machine);
                 if (p.Target != job.Workload || p.Current < 0)
                     return new MachineReadout(MachineUiPhase.Blocked, ExpansionMod.L("edit_invalid_job"));
+                if (NeedsModules(job))
+                    return new MachineReadout(MachineUiPhase.Paused,
+                        ExpansionMod.L("editor_plan_modules", Math.Max(0, job.Count + 1 - AdvancedComputeModule.Count(machine))), p.Current, p.Target);
                 if (output.Blocked)
                     return new MachineReadout(MachineUiPhase.Paused, ExpansionMod.L("bd_machine_output_full"), p.Current, p.Target);
                 int speed = Speed();
@@ -376,6 +591,8 @@ namespace BraindanceExpansion
                         return new MachineReadout(MachineUiPhase.Paused, ExpansionMod.L("no_power"), p.Current, p.Target);
                 }
                 int remaining = EditorTuning.Remaining(p.Current, p.Target, speed);
+                if (job.IsPlan)
+                    return new MachineReadout(MachineUiPhase.Ready, ExpansionMod.L("edit_overnight_ready", remaining), 0, p.Target);
                 return new MachineReadout(MachineUiPhase.Running,
                     ExpansionMod.L("edit_overnight_progress", p.Current, p.Target, job.PoweredNights, remaining),
                     p.Current, p.Target, ExpansionMod.L("bd_machine_editor_working", remaining));

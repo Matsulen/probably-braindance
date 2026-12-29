@@ -7,13 +7,15 @@ namespace BraindanceExpansion
     internal sealed class RoughCutSession
     {
         internal const int Width = 440, Height = 280, WaveX = 76, Samples = 300;
+        internal const int SpeedX = 224, SpeedY = 7, SpeedWidth = 52, SpeedHeight = 24;
         internal const int FirstRow = 38, RowStep = 55, RowHeight = 51;
         internal const int DialX = 44, DialY = 237, MeterX = 106, MeterWidth = 156;
         internal const int Steps = 24;
         internal static int GradeFor(int complexity) => complexity < 6 ? 0 : complexity < 12 ? 1 : complexity < 20 ? 2 : 3;
-        internal enum Hit { None, Close, Select, Cut, Minus, Plus, Dial, Meter, Finish }
+        internal enum Hit { None, Close, Speed, Select, Cut, Minus, Plus, Dial, Meter, Finish }
         internal readonly Track[] Tracks;
         internal int Selected { get; private set; }
+        internal int Speed { get; private set; } = 1;
         internal Track Current => Tracks[Selected];
         internal bool Ready => Tracks[0].Ready && Tracks[1].Ready && Tracks[2].Ready;
 
@@ -31,8 +33,12 @@ namespace BraindanceExpansion
             internal bool InRange(int step) => Math.Abs(step - Target) <= Tolerance;
             internal bool Ready => Trimmed && InRange(Level);
 
-            internal Track(Random rng, int channel, int grade)
+            internal readonly int ColumnsPerSecond;
+            private int offset;
+
+            internal Track(Random rng, int channel, int grade, int columnsPerSecond)
             {
+                ColumnsPerSecond = columnsPerSecond;
                 int count = Math.Max(2, grade + 1);
                 Tolerance = grade == 0 ? 2 : grade == 3 ? 0 : 1;
                 starts = new int[count];
@@ -66,6 +72,17 @@ namespace BraindanceExpansion
                     signal[x] = (byte)Math.Max(2, Math.Min(18, (int)(v * 18 + .5)));
                 }
             }
+
+            internal bool AdvanceWave(double seconds)
+            {
+                int next = (int)(seconds * ColumnsPerSecond) % Samples;
+                if (next == offset) return false;
+                offset = next;
+                return true;
+            }
+
+            internal int WaveColumn(int x) =>
+                (uint)x < Samples ? (x + offset) % Samples : -1;
 
             // Map screen columns to surviving samples. A splice closes the actual
             // gap, preserves the signal on either side and refits the entire trace.
@@ -117,20 +134,41 @@ namespace BraindanceExpansion
         {
             if ((uint)grade > 3) throw new ArgumentOutOfRangeException(nameof(grade));
             var rng = new Random(master.GetHashCode());
-            Tracks = new[] { new Track(rng, 0, grade), new Track(rng, 1, grade), new Track(rng, 2, grade) };
+            // Draw speeds without replacement, independently of the master's signal seed.
+            var tempo = new Random(Guid.NewGuid().GetHashCode());
+            int[] speeds = { 24, 30, 36 };
+            Tracks = new Track[3];
+            for (int i = 0; i < Tracks.Length; i++)
+            {
+                int pick = tempo.Next(i, speeds.Length);
+                Tracks[i] = new Track(rng, i, grade, speeds[pick]);
+                speeds[pick] = speeds[i];
+            }
         }
 
         internal static int Row(int y) => (y - FirstRow) / RowStep;
 
+        // Only scale new time, keeping each track's fractional position across speed changes.
+        private double lastElapsed, waveTime;
+        internal bool AdvanceWave(double elapsedSeconds)
+        {
+            waveTime += (elapsedSeconds - lastElapsed) * Speed;
+            lastElapsed = elapsedSeconds;
+            bool changed = false;
+            foreach (var track in Tracks) changed |= track.AdvanceWave(waveTime);
+            return changed;
+        }
+
         internal Hit At(int x, int y)
         {
             if (x < 0 || x >= Width || y < 0 || y >= Height) return Hit.None;
+            if (x >= SpeedX && x < SpeedX + SpeedWidth && y >= SpeedY && y < SpeedY + SpeedHeight) return Hit.Speed;
             if (x >= 398 && x < 430 && y >= 5 && y < 34) return Hit.Close;
             if (y >= FirstRow && y < FirstRow + 3 * RowStep && x >= 14 && x < 426 &&
                 (y - FirstRow) % RowStep < RowHeight)
             {
                 if (Row(y) != Selected) return Hit.Select;
-                if (Current.Gap(x - WaveX) >= 0) return Hit.Cut;
+                if (Current.Gap(Current.WaveColumn(x - WaveX)) >= 0) return Hit.Cut;
             }
             if (y < 211 || y > 263) return Hit.None;
             if (Ready && x >= 309 && x < 425 && y >= 216 && y <= 257) return Hit.Finish;
@@ -147,8 +185,9 @@ namespace BraindanceExpansion
         {
             switch (At(x, y))
             {
+                case Hit.Speed: Speed = Speed == 1 ? 2 : 1; return true;
                 case Hit.Select: Selected = Row(y); return true;
-                case Hit.Cut: return Current.Cut(x - WaveX);
+                case Hit.Cut: return Current.Cut(Current.WaveColumn(x - WaveX));
                 case Hit.Minus: return Current.Tune(Current.Level - 1);
                 case Hit.Plus: return Current.Tune(Current.Level + 1);
                 case Hit.Meter: return Slide(x);

@@ -346,6 +346,8 @@ internal static class ReviewChecks
         }
         check(Size("bd-storage-case",48,32) && Size("bd-storage-case-4x3",64,48) && Size("player-placeholder",32,32),
             "legacy and new case and legacy player images fit their masks");
+        check(Size("bd-buyer-heart-full",11,11) && Size("bd-buyer-heart-partial",11,11),
+            "buyer preference hearts fit the 11x11 overlay");
         check(Size("bd-cinema-case",48,48) && Size("bd-cinema-case-complete",48,48) && Size("bd-cinema-gold",32,16),
             "both cinema case covers fit 3x3 and the gold disc fits 2x1");
         var filmKeys=editions.Cast<object>().Select(f=>"bd-cinema-film-"+M("CinemaRelease").GetProperty("Id",F)!.GetValue(f)).ToArray();
@@ -463,12 +465,87 @@ internal static class ReviewChecks
         check(new[]{"EditorId","CopierId","CutterId","PrinterId"}.All(key=>items.Contains(manual.GetField(key,F)!.GetRawConstantValue()!)),
             "native registry resolves all three dedicated machine manuals");
         var catalog=((IEnumerable)M("EditorCommerceRules").GetField("RegisteredChips",F)!.GetValue(null)!).Cast<object>().ToArray();
+        var editorPanel = M("EditorPanel");
+        var closing = Instructions(editorPanel.GetMethod("DisposePanel", F)!).Cast<object>()
+            .Select(Method).OfType<string>().ToList();
+        int hide = closing.IndexOf("SetActive"), focus = closing.IndexOf("get_currentSelectedGameObject");
+        int transform = closing.IndexOf("get_transform");
+        check(hide >= 0 && hide < focus && focus < transform &&
+            closing.Skip(focus + 1).Take(transform - focus - 1).Contains("op_Inequality"),
+            "editor releases its input shield and checks Unity object lifetime before reading the selected transform");
+        var editorFilters = (string[])editorPanel.GetField("Filters", F)!.GetValue(null)!;
+        bool Visible(int tab, int lane, bool matched, bool only, bool available, string query) =>
+            (bool)Call(editorPanel, "Visible", tab, lane, matched, only, available, "Dolby Audio 音频失真", query)!;
+        check(Visible(0, 0, true, true, true, "音频") && !Visible(0, 0, false, true, true, "") &&
+            Visible(1, 0, false, true, true, "DOLBY") && !Visible(1, 0, true, true, false, "") &&
+            Visible(1, 0, true, false, false, "") && !Visible(1, 0, true, false, true, "unrelated") &&
+            Enumerable.Range(0, 5).All(lane => Enumerable.Range(2, 5).All(tab =>
+                Visible(tab, lane, false, true, true, "") == (tab == lane + 2))),
+            "editor matching, all, five categories and inventory filter compose with chip and trait search");
+        int HeightFor(int cards) => (int)Call(editorPanel, "ContentHeight", cards)!;
+        check(HeightFor(0) == 203 && HeightFor(6) == 203 && HeightFor(7) == 310 && HeightFor(9) == 310,
+            "editor fits two three-chip rows and scrolls to the entire next row");
+        object Operation(string name) => Enum.Parse(M("EditKind"), name);
+        bool Match(bool matched, string edit, string? id) => (bool)Call(editorPanel, "MatchesFault", matched, Operation(edit), id)!;
+        check(Match(true,"Dolby","audio-distortion") && !Match(true,"Dolby","noise") && Match(true,"Dolby",null) &&
+            !Match(false,"Dolby","audio-distortion") && Match(true,"PremiumEdit","rough-cut") &&
+            Match(true,"FootageRepair","screen-tearing") && Match(true,"FootageRepair","low-picture-quality") &&
+            !Match(true,"Replay","low-picture-quality"), "fault buttons narrow owned matches to the exact repair");
+        var moduleFactory = Instructions(M("AdvancedComputeModule").GetMethod("Create",F)!).Cast<object>().Select(Method).ToArray();
+        var moduleLabels = Instructions(M("AdvancedComputeModule").GetMethod("ApplyLabels",F)!).Cast<object>().Select(Method).ToArray();
+        check(moduleFactory.Count(name => name == "ApplyLabels") == 2 && moduleFactory.Contains("set_onLoaded") &&
+            moduleLabels.Contains("set_name") && moduleLabels.Contains("set_shortDescription"),
+            "new and restored compute modules refresh both localized labels");
+        var waveAssets = Instructions(M("EditorWaveView").GetMethod("Build",F)!).Cast<object>()
+            .Select(i => Read(i,"operand")).OfType<string>().ToArray();
+        check(waveAssets.Contains("bd-shell-ui-arrow-right") && Size("bd-shell-ui-arrow-right",16,16),
+            "signal comparison uses the packaged arrow independently of the active font");
+        object Recording(string faults, string edit = "None") => Call(M("RecordingContent"),"Read","food","real-pain",faults,
+            Operation(edit),false,false,600,0,Enum.Parse(M("RentalMode"),"None"),false)!;
+        object Simulate(object disc, string edit) => M("RecordingContent").GetMethod("Apply", F)!.Invoke(disc,new[]{Operation(edit)})!;
+        var discWithFaults = Recording("audio-distortion,noise,screen-tearing,low-picture-quality");
+        var repairedAudio = Simulate(discWithFaults, "Dolby");
+        var repeatRepair = Recording("audio-distortion", "Dolby");
+        var leased = Simulate(discWithFaults, "Rental");
         var proof=new Dictionary<string,object>();
         foreach(string language in new[]{"zh","en","ja","ru","es","pl"})
         {
             var rows=File.ReadAllLines(Path.Combine(root,"Localization",language+".csv"));
             string Local(string key)=>(string)Call(loader,"ParseCsvValue",rows.Single(s=>
                 s.StartsWith(key+",",StringComparison.Ordinal))[(key.Length+1)..])!;
+            var notice = Local("update_note_body_1.0.11").Split('\n');
+            check(notice.Length == 4 && notice.All(line => line.StartsWith("- ") && line.Length > 2) &&
+                notice[3].Contains(Local("shell_unlock_ready")) && !string.IsNullOrWhiteSpace(Local("update_note_body_1.0.10-b")),
+                language + " feature note has four entries and preserves the previous note");
+            string Delta(object a, object b, int lane) =>
+                (string)Call(M("EditorPreviewChanges"), "Text", a, b, lane, (Func<string,string>)Local)!;
+            string Removed(string key) => "<color=#F0B56F><s>[" + Local(key) + "]</s></color>";
+            string Added(string key) => "<color=#9CDB73>+[" + Local(key) + "]</color>";
+            check(Delta(discWithFaults, repairedAudio, 0) == Removed("content_audio-distortion")+" "+Added("edit_effect_Dolby") &&
+                Delta(discWithFaults, repairedAudio, 1) == "" && Delta(discWithFaults, discWithFaults, 0) == "" &&
+                Delta(repeatRepair, Simulate(repeatRepair,"Dolby"), 0) == Removed("content_audio-distortion") &&
+                Delta(discWithFaults, Simulate(discWithFaults,"FootageRepair"), 1) ==
+                    Removed("content_low-picture-quality")+" "+Removed("content_screen-tearing")+" "+Added("edit_chip_footage_repair_effect") &&
+                Delta(discWithFaults, Simulate(discWithFaults,"PainReduction"), 2) ==
+                    Removed("content_real-pain")+" "+Added("edit_chip_pain_reduction_effect") &&
+                Delta(discWithFaults, Simulate(discWithFaults,"Replay"), 3) == Added("edit_chip_replay_effect") &&
+                Delta(leased, Simulate(leased,"TrackedRental"), 3) == Removed("edit_effect_Rental")+" "+Added("edit_effect_TrackedRental") &&
+                Delta(leased, Simulate(leased,"RemoveRental"), 3) == Removed("edit_effect_Rental"),
+                language+" actual preview deltas for repairs, existing effects, replacement, replay and rental");
+            check(editorFilters.All(key=>!string.IsNullOrWhiteSpace(Local(key))) &&
+                string.Format(Local("editor_selected"), 2, 3).Contains("2/3") &&
+                string.Format(Local("editor_matched"), 7).Contains("7") &&
+                string.Format(Local("editor_plan_modules"), 4).Contains("4") &&
+                !string.IsNullOrWhiteSpace(Local("editor_search")) && !string.IsNullOrWhiteSpace(Local("editor_start")),
+                language+" graphic editor tabs, matching count, selection and controls");
+            var upgrades = Local("bd_machine_editor_manual_upgrades").Replace("\\n","\n").Split('\n');
+            check(!Local("advanced_compute_module_desc").Any(char.IsDigit) && upgrades.Length == 4 &&
+                upgrades.Select((line, i) => line.StartsWith((i+1).ToString())).All(ok => ok) &&
+                upgrades[0].Contains("25") && upgrades[2].Contains('2') && upgrades[3].Contains('3') &&
+                new[]{"editor_update_plan","editor_cancel_plan","editor_rent_hint","editor_tracked_hint",
+                    "editor_ad_hint","editor_hidden_hint","editor_remove_hint","editor_mask_hint","editor_mosaic_hint"}
+                    .All(key => Local(key).Length > 0 && !Local(key).Any(char.IsDigit)),
+                language+" editor upgrade tiers in manual, plan controls and short functional hints");
             check(new[]{"shell_styles","shell_favorites","shell_favorite_empty","shell_favorite_undo"}
                 .All(key=>!string.IsNullOrWhiteSpace(Local(key))) &&
                 string.Format(Local("shell_favorite_count"),19).Contains("19"),
@@ -580,12 +657,15 @@ internal static class ReviewChecks
             var apprenticeGift=Local("apprentice_service_cash_desc");
             var gift=Local("editor_service_cash_desc");
             string bookName=language=="zh"?"超梦编辑入门手册":"Braindance Editing Handbook";
-            check(new[]{cutterText,slip}.All(text=>
+            bool CutterGuide(string text) =>
                 text.Contains(language=="zh"?"原始母带":"raw master",StringComparison.OrdinalIgnoreCase) &&
                 text.Contains(language=="zh"?"增益":"gain",StringComparison.OrdinalIgnoreCase) &&
                 !text.Contains(Local("rough_cutter_start"),StringComparison.OrdinalIgnoreCase) &&
                 !text.Contains(Local("rough_cutter_finish"),StringComparison.OrdinalIgnoreCase) &&
-                !text.Contains("\\n")) &&
+                !text.Contains("\\n");
+            check(CutterGuide(cutterText) && (language=="zh"
+                ? slip=="放入超梦母带和粗剪芯片，接入电源。\n选中轨道，点击移动的空白片段将其剪除。\n剪完后通过按钮或旋钮调节该轨增益达到合适位置。\n消耗电量即可完成粗剪，将母带制成超梦。"
+                : CutterGuide(slip)) &&
                 !editorSlip.Contains(language=="zh"?"粗剪":"rough cut",StringComparison.OrdinalIgnoreCase) &&
                 apprenticeGift.Contains(bookName,StringComparison.OrdinalIgnoreCase) &&
                 apprenticeGift.Contains(language=="zh"?"超梦霓虹灯牌":"Neon Braindance Sign",StringComparison.OrdinalIgnoreCase) &&

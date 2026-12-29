@@ -71,8 +71,24 @@ namespace BraindanceExpansion
         private static readonly ConditionalWeakTable<GameItem, TooltipSource> Readouts =
             new ConditionalWeakTable<GameItem, TooltipSource>();
 
-        internal static void Enable() => ModHook.OnCreateTooltipLate += AddTooltip;
-        internal static void Disable() => ModHook.OnCreateTooltipLate -= AddTooltip;
+        internal static void Enable()
+        {
+            ModHook.OnCreateTooltipLate += AddTooltip;
+            ModHook.OnNewGameStarted += ResetEditor;
+            ModHook.OnGameLoadedInit += EditorPanel.Close;
+            ModHook.OnGoingSleepEarly += EditorPanel.Close;
+        }
+
+        internal static void Disable()
+        {
+            ModHook.OnCreateTooltipLate -= AddTooltip;
+            ModHook.OnNewGameStarted -= ResetEditor;
+            ModHook.OnGameLoadedInit -= EditorPanel.Close;
+            ModHook.OnGoingSleepEarly -= EditorPanel.Close;
+            EditorPanel.Close();
+        }
+
+        private static void ResetEditor(string _) => EditorPanel.Close();
         internal static void Bind(GameItem item, Func<MachineReadout> read) => Readouts.Add(item, new TooltipSource(read));
 
         // The native module bay recalculates preliminary performance on insertion/removal. Our existing

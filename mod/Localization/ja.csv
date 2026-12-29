@@ -19,6 +19,36 @@ no_progress,一時停止：処理速度がゼロです。
 invalid_job,素材または進捗が変化したため、前回の複製を中止しました。
 take_copy,複製完了
 editor,ブレインダンス編集機
+advanced_compute_module,高度演算モジュール
+advanced_compute_module_desc,ブレインダンス編集機を強化する。
+editor_open,編集画面を開く
+editor_original,元の信号
+editor_preview,編集プレビュー
+editor_matched,一致 {0}
+editor_all,すべて
+editor_audio,音声
+editor_sensory,感覚
+editor_function,機能
+editor_available,使用可能のみ
+editor_search,チップ・特性を検索
+editor_selected,選択中のチップ {0}/{1}
+editor_start,編集開始
+editor_update_plan,計画を更新
+editor_cancel_plan,計画を取り消す
+editor_empty,該当するチップがありません。
+editor_changed,ディスクかチップが変わりました。選び直してください。
+editor_remove,レンタル解除
+editor_rent_hint,毎日レンタル料を受け取る
+editor_tracked_hint,未返却時に保安局へ自動で捜索を依頼
+editor_remove_hint,通常の販売を再開する
+editor_ad_hint,売価を下げ、販売時に広告報酬を得る
+editor_hidden_hint,販売時に広告報酬を得るが、苦情の恐れがある
+editor_mosaic_hint,禁制品指定とそれに伴う割増を解除
+editor_mask_hint,映像の細部を隠す
+editor_limit,チップは最大{0}種類まで選べます。
+editor_plan_modules,編集を一時停止中。高度演算モジュールがあと{0}個必要です。
+editor_slots,バックパックか倉庫に空きを作ってから、もう一度お試しください。
+editor_cancel_job,編集を取り消しますか？
 edit_chip,編集チップ[ノイズ除去]
 edit_chip_slot,編集チップ
 edit_work_slot,完成版ディスク
@@ -245,9 +275,10 @@ bd_machine_coefficient_entry,{0} ×{1}
 bd_machine_copier_manual_title,ブレインダンス複製機の取扱説明書
 bd_machine_editor_manual_title,ブレインダンス編集機の取扱説明書
 bd_machine_copier_manual_body,元のブレインダンス1枚と空ディスクを最大3枚セットします。\n電力を供給すると夜間に1枚ずつ複製します。元のディスクは消費されません。\n複製品の再複製はできません。モジュールに対応しています。
-bd_machine_editor_manual_body,完成版ディスクと編集チップをセットし、充電済みの電源を接続してください。作業は夜間に進みます。チップは繰り返し使用でき、モジュールにも対応しています。
+bd_machine_editor_manual_body,完成版ディスクを入れ、電源を接続します。\n編集チップを装着すると夜間に自動で編集します。チップは再使用できます。\n編集画面の解放後は、そこでチップを選び「編集開始」を押します。\n作業開始前なら計画を変更・取り消しできます。
+bd_machine_editor_manual_upgrades,1個　一晩の作業量が25%増加\n2個　編集画面を解放\n3個　2種類のチップを同時に使用可能\n4個　3種類のチップを同時に使用可能
 bd_machine_cutter_manual_title,ラフカット機の取扱説明書
-bd_machine_cutter_manual_body,未編集マスターとラフカット用チップをセットし、充電済みの電源を接続してください。不要な区間をカットし、各トラックのゲインを調整します。電力はディスクを取り出すときに消費します。
+bd_machine_cutter_manual_body,マスターとラフカット用チップを入れ、電源を接続。トラックを選び、流れる空白をクリックして切り取ります。ボタンかつまみでゲインを適正範囲に合わせます。電力を消費し、マスターからブレインダンスを作ります。
 bd_machine_cutter_power,複雑なマスターほどカットが難しくなり、消費電力も増えます。
 rough_cutter_consumption,電力：{0} kJ
 bd_machine_manual_impact,[モジュールの効果]：
@@ -529,13 +560,13 @@ edit_effect_Rental,レンタル専用
 edit_effect_TrackedRental,レンタル専用（追跡機能付き）
 edit_chip_desc,完成版ブレインダンスに編集タグ{0}を追加する。
 edit_chip_replace_desc,{1}を{0}に置き換える。{1}が付いていないと使用できない。
-edit_chip_remove_rental_desc,レンタルチップと{0}の状態を解除し、価格を元に戻す。追跡機能付きチップの取り外しには、より多くの作業量が必要。
+edit_chip_remove_rental_desc,レンタルチップと{0}の制限を解除し、通常販売を可能にする。追跡機能付きチップの取り外しには、より多くの作業量が必要。
 edit_chip_function_denoise,欠点[ノイズ]を除去し、[ノイズ除去]を追加する。欠点[ノイズ]が付いていないと使用できない。
-edit_chip_function_mosaic,違法ブレインダンスに[モザイク]を追加し、禁制品指定と価格の上乗せを取り除く。
+edit_chip_function_mosaic,ブレインダンスに[モザイク]を追加する。禁制品の場合は指定とそれに伴う価格の上乗せを解除する。
 edit_chip_function_explicit_ad,[内蔵広告]を追加し、販売価格を{0}%下げる。売却時には成約価格の{1}%が広告報酬として支払われる。この広告で苦情は発生しない。
 edit_chip_function_hidden_ad,表示されない広告を挿入する。販売価格は下がらない。売却時には成約価格の{0}%が広告報酬として支払われるが、苦情が入って買い手の所属勢力での評判が下がることがある。
-edit_chip_function_rental,ブレインダンスを[レンタル専用]にして、提示価格を元の{0}%にする。返却まで毎日、割引前の価値の{1}%を受け取る。高額なディスクは借り手が返却しないことがある。
-edit_chip_function_tracked_rental,ブレインダンスを[レンタル専用]にして、提示価格を元の{0}%にする。返却まで毎日、割引前の価値の{1}%を受け取る。通常のレンタルチップから交換できる。借り手が返却しない場合は保安局が追跡し、回収する。
+edit_chip_function_rental,[レンタル専用]に設定し、提示価格を元の{0}%に下げる。販売後はレンタル料を受け取れる。レンタル期間中は毎日、割引前の評価額の{1}%が支払われる。
+edit_chip_function_tracked_rental,[レンタル専用（追跡機能付き）]に設定し、提示価格を元の{0}%に下げる。販売後はレンタル料を受け取れる。レンタル期間中は毎日、割引前の評価額の{1}%がクレジットで支払われる。自分で取り付けた通常のレンタルチップを強化できる。借り手が契約に違反した場合、追跡装置が保安局による回収に役立つ。
 edit_chip_missing_source,追加タグ[{0}]が必要です。
 bd_machine_cancel_stalled,停止中の作業を取り消して、素材とモジュールのロックを解除しますか？ 現在の進捗は失われ、使った電力は戻りません。
 bd_machine_unowned_input,未購入の素材を取り出してください。
@@ -1128,3 +1159,4 @@ deliver_update_notes,更新のお知らせを受け取る
 update_note_title,ブレインダンス拡張 {0}
 update_note_body_1.0.10-a,- 外装プリンターの完成品欄に投入ホッパーを設置できます。\n- 市場の依頼で違法ブレインダンスを納品できない不具合を修正。\n- ラフカットの案内が受注ボタンに重ならなくなりました。\n- 展示ケースで集客できない不具合を修正。\n- 設定で更新のお知らせをオフにできます。
 update_note_body_1.0.10-b,- ポーランド語に対応しました。翻訳を提供してくださった DragoV13 さんに感謝します。
+update_note_body_1.0.11,- 高度演算モジュールを取り付けてブレインダンス編集機を強化できるようになりました\n- ラフカットのミニゲームの難易度が少し上がりました。\n- 在庫に買い手の好みに合うブレインダンスがあると、アイコンの隅に専用のマークが付きます。\n- 外装の解放条件を満たすと「解放可能」と緑色で表示されます。

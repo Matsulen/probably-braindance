@@ -40,6 +40,36 @@ invalid_job,La copia anterior se detuvo: cambió la entrada o el progreso.
 take_copy,Copia completa
 # 物品名：超梦编辑器
 editor,Editora de danzas cerebrales
+advanced_compute_module,Módulo de cálculo avanzado
+advanced_compute_module_desc,Mejora la editora de danzas cerebrales.
+editor_open,Abrir editora
+editor_original,Señal original
+editor_preview,Vista previa
+editor_matched,Coinciden {0}
+editor_all,Todos
+editor_audio,Audio
+editor_sensory,Sensorial
+editor_function,Funciones
+editor_available,Solo disponibles
+editor_search,Buscar chips o atributos
+editor_selected,Chips elegidos {0}/{1}
+editor_start,Iniciar edición
+editor_update_plan,Actualizar plan
+editor_cancel_plan,Cancelar plan
+editor_empty,No hay chips que coincidan.
+editor_changed,Se ha cambiado el disco o algún chip. Vuelve a elegir.
+editor_remove,Quitar renta
+editor_rent_hint,Cobra la renta diaria
+editor_tracked_hint,"Si no se devuelve, avisa automáticamente a Seguridad para recuperarlo"
+editor_remove_hint,Permite volver a vender el disco
+editor_ad_hint,Baja el precio y cobra comisión por publicidad al vender
+editor_hidden_hint,"Cobras por publicidad al vender, pero puede haber quejas"
+editor_mosaic_hint,Quita el estado de contrabando y su recargo
+editor_mask_hint,Oculta detalles de la imagen
+editor_limit,Elige hasta {0} tipos de chips.
+editor_plan_modules,Edición en pausa. Módulos de cálculo avanzado que faltan: {0}.
+editor_slots,Haz espacio en la mochila o en el almacén y vuelve a intentarlo.
+editor_cancel_job,¿Cancelar esta edición?
 # 物品名：测试用通用编辑芯片
 edit_chip,Chip de edición [Reducción de ruido]
 # 编辑器的芯片槽名
@@ -458,9 +488,10 @@ bd_machine_editor_manual_title,Instrucciones de la editora de danzas cerebrales
 # 复制机纸质说明书正文
 bd_machine_copier_manual_body,"Inserta un original y hasta tres discos vírgenes.\nCon energía, la máquina copia un disco por noche y conserva el original.\nLas copias no se pueden duplicar. Admite módulos."
 # 编辑器纸质说明书正文
-bd_machine_editor_manual_body,Inserta un disco terminado y un chip de edición. Conecta una fuente de energía cargada. La editora trabaja durante la noche. Los chips son reutilizables. Esta máquina admite módulos.
+bd_machine_editor_manual_body,"Inserta una danza cerebral terminada y conecta la corriente.\nCon un chip de edición reutilizable, la editora trabaja de noche.\nAl desbloquear la pantalla de edición, elige los chips allí y pulsa Iniciar edición.\nPuedes cambiar o cancelar el plan antes de que empiece el trabajo."
+bd_machine_editor_manual_upgrades,1 módulo   +25 % de avance por noche\n2 módulos   Acceso a la pantalla de edición\n3 módulos   Hasta 2 tipos de chips a la vez\n4 módulos   Hasta 3 tipos de chips a la vez
 bd_machine_cutter_manual_title,Instrucciones de la cortadora en bruto
-bd_machine_cutter_manual_body,Inserta una cinta maestra sin editar y un chip de corte en bruto. Conecta una fuente de energía cargada. Recorta los huecos y ajusta la ganancia de las pistas. La energía se consume al expulsar el disco.
+bd_machine_cutter_manual_body,"Inserta la cinta maestra y el chip de corte en bruto. Conecta la corriente. Elige una pista y pulsa los huecos móviles para cortarlos. Ajusta la ganancia con los botones o el dial al rango indicado. Crear la danza cerebral consume energía."
 bd_machine_cutter_power,Las maestras más complejas son más difíciles de cortar y requieren más energía.
 rough_cutter_consumption,Energía {0} kJ
 # 机器说明书中的模组影响小标题
@@ -916,13 +947,13 @@ edit_effect_TrackedRental,Solo renta (con rastreo)
 # 芯片悬浮说明：采用普通文本，避免换行截断富文本标签。广告和出租数字读取平衡配置。
 edit_chip_desc,Agrega la etiqueta de edición {0} a una danza cerebral terminada.
 edit_chip_replace_desc,Reemplaza {1} por {0}. Requiere la etiqueta {1}.
-edit_chip_remove_rental_desc,Quita el chip de renta y el estado {0}, y restaura el precio normal. Quitar un chip con rastreo requiere más trabajo.
+edit_chip_remove_rental_desc,Quita el chip de renta y la restricción {0} para volver a vender el disco. Quitar un chip con rastreo requiere más trabajo.
 edit_chip_function_denoise,Quita el defecto [Ruido] y agrega [Sin ruido]. Requiere el defecto [Ruido].
-edit_chip_function_mosaic,Agrega [Mosaico] a una danza cerebral negra para quitarle el estado de contrabando y el recargo.
+edit_chip_function_mosaic,"Añade [Mosaico] a la danza cerebral. Si es de contrabando, elimina ese estado y el recargo correspondiente."
 edit_chip_function_explicit_ad,Agrega [Publicidad integrada] y baja el precio {0}%. Ganas el {1}% del precio de venta como comisión. Este tipo de publicidad no genera quejas.
 edit_chip_function_hidden_ad,Agrega publicidad no declarada sin bajar el precio. Ganas el {0}% del precio de venta como comisión. Los compradores pueden quejarse y bajar tu reputación con su facción.
-edit_chip_function_rental,Marca la danza cerebral como [Solo renta] y fija su precio de lista al {0}% del original. Ganas el {1}% de su valor sin descuento por día hasta que la devuelvan. Los clientes pueden quedarse con las danzas cerebrales de alto valor.
-edit_chip_function_tracked_rental,Marca la danza cerebral como [Solo renta] y fija su precio de lista al {0}% del original. Ganas el {1}% de su valor sin descuento por día hasta que la devuelvan. Puede mejorar un chip de renta normal. Si el cliente no la devuelve, Seguridad rastreará y devolverá la danza cerebral.
+edit_chip_function_rental,"Marca la danza cerebral como [Solo renta] y baja su precio al {0}% del original. Tras la venta, cobras una renta diaria equivalente al {1}% del valor sin descuento."
+edit_chip_function_tracked_rental,"Marca la danza cerebral como [Solo renta (con rastreo)] y baja su precio al {0}% del original. Tras la venta, cobras una renta diaria en créditos equivalente al {1}% del valor sin descuento. Puedes mejorar un chip de renta normal que hayas instalado. Si el cliente incumple el contrato, el rastreador puede ayudar a Seguridad a recuperar la danza cerebral."
 edit_chip_missing_source,Requiere la etiqueta extra [{0}].
 bd_machine_cancel_stalled,¿Cancelar el trabajo detenido y desbloquear las entradas y los módulos? Se perderá el progreso actual. La energía gastada no se reembolsa.
 bd_machine_unowned_input,Quita las entradas sin pagar.
@@ -1547,3 +1578,4 @@ deliver_update_notes,Recibir notas de actualización
 update_note_title,Danzas cerebrales {0}
 update_note_body_1.0.10-a,- La salida de la impresora de carcasas admite una tolva de entrada.\n- El mercado ya acepta danzas cerebrales negras en los encargos.\n- La ayuda de corte en bruto ya no tapa el botón de aceptar.\n- Las vitrinas vuelven a atraer clientes.\n- Puedes desactivar estas notas en Opciones.
 update_note_body_1.0.10-b,- Se ha añadido la localización al polaco. Gracias a DragoV13 por la traducción.
+update_note_body_1.0.11,- Ahora puedes mejorar la editora de danzas cerebrales con módulos de cálculo avanzado\n- El minijuego de corte en bruto es un poco más difícil.\n- Un icono en la esquina marca las danzas cerebrales del inventario que interesan al comprador.\n- Las carcasas que cumplan los requisitos mostrarán «Listo para desbloquear» en verde.

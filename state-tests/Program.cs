@@ -320,6 +320,7 @@ Check(copyOfMosaicOffer.Content.IsBlack && copyOfMosaicOffer.Content.IsMosaicked
 Check(BlackLampRules.SupplierId != BuybackRules.SupplierId && BlackLampRules.LampId != BuybackRules.SignId,
     "native black lamp invitation is separate from the ordinary buyback sign");
 var editInput = RoughCut(Tape.Raw(Guid.NewGuid(), 4));
+EditorBatchChecks.Run(Check, editInput);
 var chipStationId = 101;
 var nightEditorJob = EditorJob.Start(Guid.NewGuid(), editInput, chipStationId, EditKind.Denoise)!;
 Check(nightEditorJob.Workload == EditorTuning.Workload(4) && nightEditorJob.Workload > EditorTuning.Workload(2) &&
@@ -384,12 +385,12 @@ Check(jacksonDraws.Count(b=>b.Length>0)==20 && jacksonDraws.Count(b=>b.Any(p=>!p
       jacksonDraws.Where(b=>b.Length>0).All(b=>b.Count(p=>p.IsChip)==2 && b.Distinct().Count()==b.Length && b.All(p=>!p.IsAdvertising)),
       "Jackson: 20% total, 2 distinct normal chips, devices only on 5%");
 var retiredStock = EditorCommerceRules.RetiredStock(n=>0);
-Check(retiredStock.Length==10 && retiredStock.Count(p=>p.IsChip)==7 && retiredStock.Distinct().Count()==10 &&
+Check(retiredStock.Length==11 && retiredStock.Count(p=>p.IsChip)==8 && retiredStock.Distinct().Count()==11 &&
       retiredStock.All(p=>!p.IsAdvertising) && EditorCommerceRules.AdvertisingChips.Count==2,
-      "retired editor: three machines plus at most 7 distinct chips; advertising isolated");
+      "retired editor offers three machines and at most 8 distinct non-advertising chips");
 var baseRetiredStock = EditorCommerceRules.RetiredStock(n=>n-1);
-Check(baseRetiredStock.Count(p=>p.IsChip)==5 && baseRetiredStock.Count(p=>!p.IsChip)==3 &&
-      baseRetiredStock.All(p=>!p.IsAdvertising), "retired editor always has five chips even if no extra rolls succeed");
+Check(baseRetiredStock.Count(p=>p.IsChip)==6 && baseRetiredStock.Count(p=>!p.IsChip)==3 &&
+      baseRetiredStock.All(p=>!p.IsAdvertising), "retired editor always has six chips even if no extra rolls succeed");
 Check(Enumerable.Range(0,100).All(i=>EditorCommerceRules.JacksonBatch(i,_=>0,false).All(p=>p.Id!="braindance_duplicator")) && EditorCommerceRules.JacksonBatch(0,_=>0,true).Any(p=>p.Id=="braindance_duplicator"), "Jackson only offers copier to licensed saves");
 Check(EditorCommerceRules.RetiredStock(_=>0,false).All(p=>p.Id!="braindance_duplicator") && EditorCommerceRules.RetiredStock(_=>0,false).Any(p=>p.Id=="braindance_editor"), "retired stock gates only copier");
 Check(EditorCommerceRules.ShellPrinterStock.Price==300 &&

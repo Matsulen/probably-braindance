@@ -26,6 +26,9 @@ namespace BraindanceExpansion
         internal static int JacksonChance => Balance.Int("stock.jackson_editor_chance", 20, 0, 100, "杰克逊博士刷出额外编辑设备／芯片的概率（%）");
         internal static int CopierPrice => Balance.Int("items.copier_price", 1200, 1, 1000000, "超梦复制机基础价（信用点）");
         internal static int EditorPrice => Balance.Int("items.editor_price", 500, 1, 1000000, "超梦编辑器基础价（信用点）");
+        internal const string ComputeModuleId = "braindance_advanced_compute_module";
+        internal static readonly EditorStockProduct ComputeModule = new EditorStockProduct(ComputeModuleId,
+            "advanced_compute_module", () => Balance.Int("items.advanced_compute_module_price", 250, 1, 1000000, "先进计算模组基础价（信用点）"));
         internal const string ProgramId = "braindance_programmable_edit_chip";
         internal const string DenoiseId = "braindance_edit_chip_test";
         internal const string RentalId = "braindance_rental_chip";
@@ -114,11 +117,11 @@ namespace BraindanceExpansion
             ISet<string>? owned = null)
         {
             // Like the retired gunsmith: a base assortment plus independent chances for extras.
-            int guaranteed = Math.Min(NormalChips.Count, Balance.Int("stock.retired_editor_guaranteed_chips", 5, 0, 8,
+            int guaranteed = Math.Min(NormalChips.Count, Balance.Int("stock.retired_editor_guaranteed_chips", 6, 0, 8,
                 "退休超梦编辑师每次保底的不同芯片数量"));
             int extraChance = Balance.Int("stock.retired_editor_extra_chip_chance", 40, 0, 100,
                 "退休超梦编辑师未抽到的普通芯片各自额外出现的概率（%）");
-            int limit = Math.Max(guaranteed, Math.Min(NormalChips.Count, Balance.Int("stock.retired_editor_max_chips", 7, 0, 8,
+            int limit = Math.Max(guaranteed, Math.Min(NormalChips.Count, Balance.Int("stock.retired_editor_max_chips", 8, 0, 8,
                 "退休超梦编辑师每次最多带来的不同芯片数量")));
             var remaining = NormalChips.ToList();
             var chips = new List<EditorStockProduct>(limit);

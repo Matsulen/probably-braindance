@@ -4,6 +4,8 @@ using System.Linq;
 
 namespace BraindanceExpansion
 {
+    internal enum BuyerMatch { None, Partial, Full }
+
     internal static class BuyerRequest
     {
         // Only preview missing modifiers on display. On the sales counter they are already
@@ -46,6 +48,17 @@ namespace BraindanceExpansion
             tape?.Role == TapeRole.Finished &&
             ((theme.Length > 0 && theme == tape.Content.PrimaryTheme) ||
              (classification.Length > 0 && ThemeClassification.ForTheme(tape.Content.PrimaryTheme).Contains(classification)));
+
+        // A bonus alone never satisfies the main request. Black buyers ask only for the bonus.
+        internal static BuyerMatch Match(Tape? tape, bool black, string classification, string theme,
+            string extra, bool contraband)
+        {
+            if (tape == null || !TapeMarketRules.MayBuy(tape, black, contraband)) return BuyerMatch.None;
+            bool bonus = extra.Length != 0 && tape.Content.ExtraContent.Contains(extra);
+            if (black) return bonus ? BuyerMatch.Full : BuyerMatch.None;
+            if (!Matches(tape, classification, theme)) return BuyerMatch.None;
+            return bonus || extra.Length == 0 ? BuyerMatch.Full : BuyerMatch.Partial;
+        }
 
         internal static int Delta(Tape? tape, bool black, string classification, string theme, string extra)
         {

@@ -92,6 +92,7 @@ namespace BraindanceExpansion
                     }
                 }
                 Add(store, SupplyBalance.PlayerFor(StockChannel.Jackson, Roll));
+                if (unlocked) EditorCommerce.OfferComputeModules(store, retired: false);
                 if (offerHandbook && EditorHandbook.MissingFrom(HiddenStashHelper.GetParkedItems()))
                     EditorHandbook.Offer(store, log);
             }

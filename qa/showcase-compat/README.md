@@ -6,7 +6,7 @@
 
 在仓库根目录用 PowerShell 7 执行，示例路径按本机安装位置替换。
 
-    & ".\qa\showcase-compat\Test-Showcase.ps1" -GameRoot "D:\Games\Probably Stolen" -ExpansionDll "C:\Lab\braindance_expansion\BraindanceExpansion.dll" -BillboardDll "C:\Lab\PawnshopBillboards\PawnshopBillboards.Mod.dll" -DonationDll "C:\Lab\probably_chest_cavity\ProbablyDonated.dll" -Python "C:\Python312\python.exe" -OutputDirectory "C:\Lab\showcase-results"
+    & ".\qa\showcase-compat\Test-Showcase.ps1" -GameRoot "<Game directory>" -ExpansionDll "<Test directory>\braindance_expansion\BraindanceExpansion.dll" -BillboardDll "<Test directory>\PawnshopBillboards\PawnshopBillboards.Mod.dll" -DonationDll "<Test directory>\probably_chest_cavity\ProbablyDonated.dll" -Python "<Python directory>\python.exe" -OutputDirectory "<Test directory>\showcase-results"
 
 省略 `-DonationDll` 可只运行基础组。旧包对照可加 `-Baseline` 跳过仅适用于新版的灯牌缓存保护失效试验。测试失败时保留每组日志，禁止将这些文件、程序集和存档放入源码库或安装包。
 

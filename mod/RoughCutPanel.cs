@@ -19,16 +19,18 @@ namespace BraindanceExpansion
         private RectTransform face = null!;
         private Texture2D texture = null!;
         private TextMeshProUGUI[] names = null!;
+        private TextMeshProUGUI speed = null!;
         private GameObject trim = null!, finish = null!;
         private Func<bool> valid = null!, commit = null!;
         private Action? closed;
         private Hit pressed;
-        private int pointer, hover = -1;
+        private int pointer, mouseX = -1, mouseY = -1;
+        private double openedAt;
         private bool closing, submitting;
         private float nextTick;
 
         // Start already has MachineryButton's native click. Use the game's SFX
-        // channels and settings, never a private AudioSource or an Update loop.
+        // channels and settings for all other actions too.
         private static void Play(string sound, bool secondary = false)
         {
             if (!AudioManager.Exists) return;
@@ -39,7 +41,7 @@ namespace BraindanceExpansion
         private void Changed(Hit action, bool wasReady, int x, int y)
         {
             Draw(x,y);
-            if (action == Hit.Select) Play("effect_button2");
+            if (action == Hit.Select || action == Hit.Speed) Play("effect_button2");
             else if (action == Hit.Cut) Play("small_module_drop");
             else if (!wasReady && game.Current.Ready)
             {
@@ -143,6 +145,7 @@ namespace BraindanceExpansion
             var ink = new Color32(41,34,52,255);
             var light = new Color32(222,219,192,255);
             Label("Title", ExpansionMod.L("rough_cutter"), 63, 5, 153, 27, 27, ink, true);
+            speed = Label("Speed", "1×", SpeedX, SpeedY, SpeedWidth, SpeedHeight - 3, 24, ink);
             Label("Energy", energy + " kJ", 318, 9, 66, 19, 21, light);
             string[] keys = { "rough_cutter_audio", "rough_cutter_visual", "rough_cutter_thermal" };
             names = new TextMeshProUGUI[3];
@@ -150,6 +153,7 @@ namespace BraindanceExpansion
                 names[i] = Label(keys[i], ExpansionMod.L(keys[i]), 17, FirstRow + i*RowStep + 27, 51, 19, 21, light);
             trim = Label("Trim", ExpansionMod.L("rough_cutter_trim"), 64, 220, 220 - 22*game.Current.GapCount, 29, 24, light).gameObject;
             finish = Label("Finish", ExpansionMod.L("rough_cutter_finish"), 314, 218, 105, 33, 24, ink).gameObject;
+            openedAt = Time.unscaledTimeAsDouble;
             Draw(-1,-1);
         }
 
@@ -189,21 +193,27 @@ namespace BraindanceExpansion
             return tmp;
         }
 
-        private int Highlight(int x,int y)
+        // Process the EventSystem's clicks against the last frame before scrolling.
+        private void LateUpdate()
         {
-            Hit action = game.At(x,y);
-            if (action==Hit.Select) return 100+Row(y);
-            if (action==Hit.Cut) return 200+game.Current.Gap(x-WaveX);
-            return (int)action;
+            if (!closing && game.AdvanceWave(Time.unscaledTimeAsDouble - openedAt)) Paint();
         }
-        private void Draw(int x,int y)
+
+        private void Paint()
         {
-            hover = Highlight(x,y);
-            art.Draw(game,x,y);
+            art.Draw(game,mouseX,mouseY);
             texture.SetPixels32(art.Pixels);
             texture.Apply(false,false);
+        }
+
+        private void Draw(int x,int y)
+        {
+            mouseX=x;
+            mouseY=y;
+            Paint();
             for (int i=0;i<3;i++) names[i].color = i==game.Selected ?
                 new Color32(41,34,52,255) : new Color32(222,219,192,255);
+            speed.text = game.Speed == 1 ? "1×" : "2×";
             trim.SetActive(!game.Current.Trimmed);
             finish.SetActive(game.Ready);
         }
@@ -218,14 +228,8 @@ namespace BraindanceExpansion
             return true;
         }
 
-        public void OnPointerMove(PointerEventData e)
-        {
-            if (pressed == Hit.None && Point(e,out int x,out int y) && Highlight(x,y)!=hover) Draw(x,y);
-        }
-        public void OnPointerExit(PointerEventData e)
-        {
-            if (!closing && hover!=0) Draw(-1,-1);
-        }
+        public void OnPointerMove(PointerEventData e) => Point(e,out mouseX,out mouseY);
+        public void OnPointerExit(PointerEventData e) => mouseX = mouseY = -1;
         public void OnPointerDown(PointerEventData e)
         {
             if (submitting || pressed!=Hit.None || e.button!=PointerEventData.InputButton.Left ||

@@ -39,6 +39,36 @@ invalid_job,Previous copy stopped: input or progress changed.
 take_copy,Copy complete
 # 物品名：超梦编辑器
 editor,Braindance editor
+advanced_compute_module,Advanced computing module
+advanced_compute_module_desc,Upgrades the braindance editor.
+editor_open,Open editor
+editor_original,Original signal
+editor_preview,Edit preview
+editor_matched,Matches {0}
+editor_all,All
+editor_audio,Sound
+editor_sensory,Sensory
+editor_function,Functions
+editor_available,Available only
+editor_search,Search chips or traits
+editor_selected,Chips selected {0}/{1}
+editor_start,Start editing
+editor_update_plan,Update plan
+editor_cancel_plan,Cancel plan
+editor_empty,No matching chips.
+editor_changed,The disc or chips changed. Select again.
+editor_remove,Remove rental
+editor_rent_hint,Earn daily rent
+editor_tracked_hint,Auto-alerts Security to recover overdue discs
+editor_remove_hint,Allow normal sales again
+editor_ad_hint,Lower the price and earn ad commission on sale
+editor_hidden_hint,"Earn ad commission on sale, but buyers may complain"
+editor_mosaic_hint,Remove contraband status and its markup
+editor_mask_hint,Obscure visual details
+editor_limit,Select up to {0} chip types.
+editor_plan_modules,Editing paused. Missing advanced computing modules: {0}.
+editor_slots,Free up space in your backpack or storage and try again.
+editor_cancel_job,Cancel this edit?
 # 物品名：测试用通用编辑芯片
 edit_chip,Edit Chip [Denoise]
 # 编辑器的芯片槽名
@@ -457,9 +487,10 @@ bd_machine_editor_manual_title,Braindance Editor Instructions
 # 复制机纸质说明书正文
 bd_machine_copier_manual_body,"Insert one original and up to three blank discs.\nThe powered machine copies one disc at a time overnight, keeping the original.\nCopies cannot be duplicated. Modules are supported."
 # 编辑器纸质说明书正文
-bd_machine_editor_manual_body,Insert a finished disc and an edit chip. Connect a charged power source. The editor runs overnight. Chips are reusable. This machine accepts modules.
+bd_machine_editor_manual_body,"Insert a finished disc and connect power.\nInstall a reusable edit chip for overnight editing.\nOnce unlocked, select chips in the editor and click Start editing.\nYou can change or cancel the plan before work begins."
+bd_machine_editor_manual_upgrades,1 module   +25% progress per night\n2 modules   Unlock the editing screen\n3 modules   Use 2 chip types at once\n4 modules   Use 3 chip types at once
 bd_machine_cutter_manual_title,Rough Cutter Instructions
-bd_machine_cutter_manual_body,Insert a raw master and a Rough-Cut Chip. Connect a charged power source. Trim gaps and adjust track gain. Power is drawn when the disc is ejected.
+bd_machine_cutter_manual_body,"Insert a raw master and a rough-cut chip. Connect power. Select a track and click moving gaps to cut them. Use the buttons or dial to set the gain in range. The cutter uses power to turn the master into a braindance."
 bd_machine_cutter_power,More complex masters are harder to cut and require more power.
 rough_cutter_consumption,Energy {0} kJ
 # 机器说明书中的模组影响小标题
@@ -915,13 +946,13 @@ edit_effect_TrackedRental,Rental Only (Tracked)
 # 芯片悬浮说明：采用普通文本，避免换行截断富文本标签。广告和出租数字读取平衡配置。
 edit_chip_desc,Adds the {0} editing tag to a finished braindance.
 edit_chip_replace_desc,Replaces {1} with {0}. Requires the {1} tag.
-edit_chip_remove_rental_desc,Removes the rental chip and the {0} status and restores normal pricing. Removing a tracked chip takes more work.
+edit_chip_remove_rental_desc,Removes the rental chip and the {0} restriction so the disc can be sold again. Removing a tracked chip takes more work.
 edit_chip_function_denoise,Removes the [Noise] defect and adds [Denoise]. Requires the [Noise] defect.
-edit_chip_function_mosaic,Adds [Mosaic] to a black braindance to remove its contraband status and surcharge.
+edit_chip_function_mosaic,"Adds [Mosaic] to a braindance. If it is contraband, this removes that status and the associated markup."
 edit_chip_function_explicit_ad,Adds [Built-in Advertising] and lowers the price by {0}%. Earn {1}% of the sale price as commission. This type of advertising does not trigger complaints.
 edit_chip_function_hidden_ad,Adds undisclosed advertising without lowering the price. Earn {0}% of the sale price as commission. Buyers may complain and lower your reputation with their faction.
-edit_chip_function_rental,Marks the braindance [Rental Only] and sets its listed price to {0}% of the original price. Earn {1}% of its pre-discount value per day until it is returned. Renters may keep high-value braindances.
-edit_chip_function_tracked_rental,Marks the braindance [Rental Only] and sets its listed price to {0}% of the original price. Earn {1}% of its pre-discount value per day until it is returned. Can upgrade a standard rental chip. If the renter defaults, Security will track and return the braindance.
+edit_chip_function_rental,"Marks the braindance [Rental Only] and lowers its price to {0}% of the original. After the sale, you collect rent. Daily rent is {1}% of the pre-discount value."
+edit_chip_function_tracked_rental,"Marks the braindance [Rental Only (Tracked)] and lowers its price to {0}% of the original. After the sale, you collect rent. Each day of the rental pays {1}% of the pre-discount value in credits. You can upgrade a standard rental chip you installed. If the renter defaults, the tracker can help Security recover the braindance."
 edit_chip_missing_source,Requires the [{0}] extra tag.
 bd_machine_cancel_stalled,Cancel the stalled job and unlock the inputs and modules? Current progress will be lost. Spent power will not be refunded.
 bd_machine_unowned_input,Remove the unpaid inputs.
@@ -1420,3 +1451,4 @@ deliver_update_notes,Deliver update slips
 update_note_title,Braindance Expansion {0}
 update_note_body_1.0.10-a,- The Shell Printer output now accepts an Intake Hopper.\n- Fixed market requests rejecting black braindances.\n- Rough-cut hints no longer cover the accept button.\n- Display cases attract braindance buyers again.\n- You can turn off update slips in Options.
 update_note_body_1.0.10-b,- Added Polish localization. Thanks to DragoV13 for the translation.
+update_note_body_1.0.11,- You can now upgrade the Braindance editor by installing advanced computing modules\n- The rough-cut minigame is a little harder.\n- A special corner icon marks braindances in your inventory that match the buyer’s interests.\n- Eligible styles show “Ready to unlock” in green.

@@ -284,6 +284,7 @@ namespace BraindanceExpansion
             dir.Add(BraindanceStorage.Id, BraindanceStorage.Create);
             dir.Add(CinemaCollectionCase.Id, CinemaCollectionCase.Create);
             dir.Add(OvernightEditorId, OvernightEditor.Create);
+            dir.Add(AdvancedComputeModule.Id, AdvancedComputeModule.Create);
             dir.Add(EditorCommerceRules.ProgramId, ProgrammableEditChip.Create);
             dir.Add(EditorServiceRules.RoughCutterId, RoughCutter.Create);
             foreach (var chip in EditorCommerceRules.RegisteredChips)

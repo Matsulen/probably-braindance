@@ -1,5 +1,5 @@
 param(
-    [string]$GameManagedDir = "D:\Program Files (x86)\Steam\steamapps\common\Probably Stolen\Probably Stolen_Data\Managed",
+    [Parameter(Mandatory)] [string]$GameManagedDir,
     [string]$StageRoot = (Join-Path "$PSScriptRoot" "stage\braindance_expansion_v1.0.8-d-workshop"),
     [string]$SampleSaveDirectory = ""
 )

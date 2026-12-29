@@ -345,7 +345,7 @@ namespace BraindanceExpansion
             return Matches(tape, kind, subject, contraband, legacyGrade);
         }
 
-        private static bool InSelectableStock(EmporiumEntry shop, GameItem item)
+        internal static bool InSelectableStock(EmporiumEntry shop, GameItem item)
         {
             // Only sale-ready shop grids and their ordinary storage descendants.
             // Exclude locked or unpaid ancestors, shop machines, collections, hidden stock,

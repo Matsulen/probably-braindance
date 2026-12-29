@@ -31,6 +31,7 @@ void Reset(bool unlocked=true,int bits=7,bool special=false)
     ModHelper.Factory=ModHelper.Valid; ModHelper.PaperCalls=0;
     ModHelper.CopyDocumentRegistered=false;
     ModHelper.CutterFactory=ModHelper.ValidCutter; ModHelper.CutterCalls=0;
+    RNG.Chances.Clear(); RNG.Result=99; NetworkUpgrade.JacksonLevel=0;
     Rng.Calls.Clear(); Rng.First=Rng.Later=0;
     HiddenStashHelper.Parked.Clear();
     PlayerStore.Instance.networkUpgrade[Service]=new(){purchased=unlocked};
@@ -334,11 +335,25 @@ void Doctor(int roll,bool unlocked=true,bool shopStart=false,bool owned=false,bo
         draws.Add(100);
         if(unlocked || roll<25) expected.Add(PlayerCatalog.BasicId);
     }
+    Check(RNG.Chances.SequenceEqual(unlocked && !specialStock ? new[]{50,25} : Array.Empty<int>()),
+          "compute modules require ordinary Jackson stock and editor access");
     bool book=!specialStock && (unlocked || shopStart) && !owned && !parked;
     if(book) expected.Add(Book);
     string shelf=specialStock?"special":inStore?"in-store":"underground";
     Check(store.Stock.SequenceEqual(expected) && Rng.Calls.SequenceEqual(draws) &&
         ModHelper.PaperCalls==(book?1:0),$"Jackson {shelf} roll={roll} unlocked={unlocked} shop={shopStart} owned={owned} parked={parked} tools={tools}");
+}
+foreach (int level in new[]{0,1,2})
+foreach (int trial in new[]{24,25,49,50})
+{
+    Reset(); Reload();
+    NetworkUpgrade.JacksonLevel=level; RNG.Result=trial;
+    PlayerStore.Instance.currentClientInstance=new(){identifier="inventor"};
+    ordinary(true); ordinary(true);
+    int expected=(trial<50 ? level+1 : 0)+(trial<25 ? 1 : 0);
+    Check(RNG.Chances.SequenceEqual(Enumerable.Repeat(50,level+1).Append(25)) &&
+          PlayerStore.Instance.Stock.Count(id=>id==EditorCommerceRules.ComputeModuleId)==expected,
+          $"Jackson level {level} offers compute modules only once at roll {trial}");
 }
 Doctor(99); Doctor(99,owned:true); Doctor(99,parked:true);
 Doctor(9); Doctor(0); Doctor(0,owned:true); Doctor(9,parked:true);
@@ -505,7 +520,9 @@ void Retired(bool products,bool book,bool lost=false,bool parked=false,bool cutt
     Check(!store.Attempts.Contains(Denoise) && store.Attempts.Contains(EditorCommerceRules.RemoveRentalId),
           "retired stock swaps the already granted denoise chip for an unavailable recipe");
     if(lost && !parked) goods.Add(EditorCommerceRules.RoughCutChipId);
-    var requests=goods.Append(Cutter).Append(Book);
+    var requests=goods.Append(Cutter).Append(EditorCommerceRules.ComputeModuleId).Append(Book);
+    Check(RNG.Chances.SequenceEqual(new[]{50,50,25}) && EditorCommerceRules.ComputeModule.Price==250,
+        "retired editor offers one compute module plus three independent chances");
     Check(store.Attempts.SequenceEqual(requests) && client.Introduced==1 &&
         store.Stock.SequenceEqual(requests.Where(id=>id==Book?book:id==Cutter?cutter:products)) &&
         ModHelper.Data.GetValueOrDefault(Last,-1)==(products?StoreStation.Day:-1),

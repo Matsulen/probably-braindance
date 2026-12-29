@@ -30,11 +30,15 @@ namespace BraindanceExpansion
             internal readonly string Classification;
             internal readonly string Theme;
             internal readonly string Bonus;
+            internal readonly string Extra;
+            internal readonly bool Black;
 
             internal TabletRequest(string classification, string theme, string extra, bool black)
             {
                 Classification = black ? "" : classification;
                 Theme = black ? "" : theme;
+                Extra = extra;
+                Black = black;
                 // BuyerDelta pays an ordinary buyer's extra only on a matching theme.
                 // Black buyers can pay for the extra alone. Do not promise a fixed amount.
                 bool paysMore = black ? TapeMarketRules.TipPercent > 100 :
@@ -58,6 +62,7 @@ namespace BraindanceExpansion
         internal static void Disable()
         {
             enabled = false;
+            BuyerHearts.Clear();
             ShowcaseObservation.Disconnect();
             ShowcaseDisplay.Reset();
             ModHook.OnNewGameStarted -= ReadyNew;
@@ -76,6 +81,7 @@ namespace BraindanceExpansion
 
         private static void Ready()
         {
+            BuyerHearts.Clear();
             ShowcaseObservation.Connect();
             Register(OrdinaryId, OrdinaryFactory);
             Register(HobbyistId, HobbyistFactory);
@@ -559,10 +565,12 @@ namespace BraindanceExpansion
                 // are game acceptance rules, so preferences must never be added there.
                 Requests.GetValue(client, _ => new TabletRequest(classification, theme, extra, black));
                 UpdateExistingQuotes(true);
+                BuyerHearts.Show(client);
             };
             client.OnDismiss += () =>
             {
                 Requests.Remove(client);
+                BuyerHearts.Clear(client);
                 UpdateExistingQuotes(false);
             };
 

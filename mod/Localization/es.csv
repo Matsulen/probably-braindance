@@ -1546,3 +1546,4 @@ story_sv_sv_ret_retry,"Te lo traigo otro día."
 deliver_update_notes,Recibir notas de actualización
 update_note_title,Danzas cerebrales {0}
 update_note_body_1.0.10-a,- La salida de la impresora de carcasas admite una tolva de entrada.\n- El mercado ya acepta danzas cerebrales negras en los encargos.\n- La ayuda de corte en bruto ya no tapa el botón de aceptar.\n- Las vitrinas vuelven a atraer clientes.\n- Puedes desactivar estas notas en Opciones.
+update_note_body_1.0.10-b,- Se ha añadido la localización al polaco. Gracias a DragoV13 por la traducción.

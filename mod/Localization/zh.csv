@@ -1420,3 +1420,4 @@ rental_management_seized,已被治安部扣押
 deliver_update_notes,投递更新纸条
 update_note_title,超梦扩展 {0}
 update_note_body_1.0.10-a,- 外壳打印机成品槽支持进料斗。\n- 修复黑超梦无法交付市场委托的问题。\n- 粗剪提示不再遮挡接单选项。\n- 修复展示柜无法吸引超梦顾客的问题。\n- 可在「选项」中关闭更新纸条。
+update_note_body_1.0.10-b,- 新增波兰语支持。感谢 DragoV13 提供翻译。

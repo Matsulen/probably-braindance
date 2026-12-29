@@ -1,6 +1,6 @@
 # Braindance Expansion
 
-Source snapshot for version 1.0.10-a of the Braindance Expansion mod for Probably Stolen. The Windows game assemblies and artwork are not redistributed in this repository. The playable download is available on [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3858690947).
+Source snapshot for version 1.0.10-b of the Braindance Expansion mod for Probably Stolen. The Windows game assemblies and artwork are not redistributed in this repository. The playable download is available on [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3858690947).
 
 ## Build
 
@@ -16,7 +16,7 @@ The build does not install the mod or publish to Steam. Keep local assembly copi
 
 See the [community translation guide](translations/community/README.md) for submission paths and copyable prompts in Chinese and English.
 
-Spanish translation: FastWey.
+Spanish translation: FastWey. Polish translation: DragoV13.
 
 ## License
 

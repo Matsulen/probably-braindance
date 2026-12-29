@@ -390,10 +390,10 @@ Check(File.ReadLines(Path.Combine(modOut,"Localization","zh.csv")).Contains(labe
     "new case name is present in both editable localization files");
 
 var noteVersion = System.Xml.Linq.XDocument.Load(Path.Combine(modOut, "manifest.xml")).Root!.Element("ModVersion")!.Value;
-Check(new[] { "zh", "en", "ja", "ru", "es" }.All(locale =>
+Check(new[] { "zh", "en", "ja", "ru", "es", "pl" }.All(locale =>
     File.ReadLines(Path.Combine(modOut, "Localization", locale + ".csv")).Any(line =>
         line.StartsWith("update_note_body_" + noteVersion + ",", StringComparison.Ordinal))),
-    "the installed version has a matching update slip in all five languages");
+    "the installed version has a matching update slip in all six languages");
 
 var retiredFeature="premiumBuy15";
 var retiredFactory=Get("EditorCommerce").GetMethod("MakeRetired",flags)!;

@@ -1419,3 +1419,4 @@ rental_management_seized,Seized by Security
 deliver_update_notes,Deliver update slips
 update_note_title,Braindance Expansion {0}
 update_note_body_1.0.10-a,- The Shell Printer output now accepts an Intake Hopper.\n- Fixed market requests rejecting black braindances.\n- Rough-cut hints no longer cover the accept button.\n- Display cases attract braindance buyers again.\n- You can turn off update slips in Options.
+update_note_body_1.0.10-b,- Added Polish localization. Thanks to DragoV13 for the translation.

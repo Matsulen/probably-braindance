@@ -36,7 +36,8 @@ internal static class LocalizationChecks
         string[] Parts(string value) => Tokens.Matches(value).Select(m => m.Value).Order(StringComparer.Ordinal).ToArray();
         // Older release packages used this same probe without Japanese or Russian.
         // Keep those packages probeable when neither new file exists.
-        var locales = new[] { "ja", "ru" }.Concat(File.Exists(Path.Combine(root, "Localization", "es.csv")) ? new[] { "es" } : Array.Empty<string>()).ToArray();
+        var locales = new[] { "ja", "ru" }.Concat(new[] { "es", "pl" }
+            .Where(locale => File.Exists(Path.Combine(root, "Localization", locale + ".csv")))).ToArray();
         if (!locales.Any(loc => File.Exists(Path.Combine(root, "Localization", loc + ".csv")))) return;
         foreach (string locale in locales)
         {
@@ -70,13 +71,13 @@ internal static class LocalizationChecks
         var ruStory = ru.Keys.Where(Story).ToHashSet();
         if (jaStory.Count == 0 || !jaStory.SetEquals(ruStory))
             throw new InvalidDataException("Japanese and Russian story keys differ");
-        if (locales.Contains("es"))
+        foreach (var locale in locales.Where(language => language is "es" or "pl"))
         {
-            var es = Load("es");
-            if (!jaStory.SetEquals(es.Keys.Where(Story))) throw new InvalidDataException("Spanish story keys differ");
+            var translated = Load(locale);
+            if (!jaStory.SetEquals(translated.Keys.Where(Story))) throw new InvalidDataException($"{locale} story keys differ");
             foreach (string key in jaStory)
-                if (string.IsNullOrWhiteSpace(es[key]) || !Parts(ja[key]).SequenceEqual(Parts(es[key])))
-                    throw new InvalidDataException($"Spanish story placeholder mismatch: {key}");
+                if (string.IsNullOrWhiteSpace(translated[key]) || !Parts(ja[key]).SequenceEqual(Parts(translated[key])))
+                    throw new InvalidDataException($"{locale} story placeholder mismatch: {key}");
         }
         foreach (string key in jaStory)
             if (string.IsNullOrWhiteSpace(ja[key]) || string.IsNullOrWhiteSpace(ru[key]) ||
@@ -95,7 +96,8 @@ internal static class LocalizationChecks
         manifest.GetType().GetField("ID")!.SetValue(manifest, "braindance_expansion");
         loadedType.GetField("Manifest")!.SetValue(loaded, manifest);
         var tables = new Dictionary<string, Dictionary<string, string>>();
-        foreach (var language in new[] { "zh", "en", "ja", "ru", "es" })
+        foreach (var language in new[] { "zh", "en", "ja", "ru", "es", "pl" }.Where(language =>
+            File.Exists(Path.Combine(root, "Localization", language + ".csv"))))
             tables[language] = File.ReadLines(Path.Combine(root, "Localization", language + ".csv"), Utf8)
                 .Where(line => !string.IsNullOrWhiteSpace(line) && !line.TrimStart().StartsWith('#'))
                 .Select(line => line.Split(',', 2)).ToDictionary(row => row[0].Trim(), row => parse(row[1]));
@@ -108,7 +110,7 @@ internal static class LocalizationChecks
             var resolve = mod.GetType("BraindanceExpansion.SurplusValueText")!.GetMethod("ForLocale", Flags)!;
             string Get(string locale, string key, params object[] args) => (string)resolve.Invoke(null, new object[] { locale, key, args })!;
             int count = 0;
-            foreach (var language in new[] { "ja", "ru", "es" })
+            foreach (var language in tables.Keys.Where(language => language is not ("zh" or "en")))
                 foreach (var (key, value) in tables[language].Where(pair => pair.Key.StartsWith("story_sv_")))
                 {
                     var args = Enumerable.Repeat<object>(123, CompositeFormat.Parse(value).MinimumArgumentCount).ToArray();

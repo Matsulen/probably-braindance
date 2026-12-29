@@ -3,8 +3,8 @@
   <ID>braindance_expansion</ID>
   <Name>Braindance Expansion</Name>
   <Author>Stelaphix</Author>
-  <ModVersion>1.0.10-a</ModVersion>
-  <Description>Braindance Expansion with market news and advance tips from the information broker. Spanish translation: FastWey.</Description>
+  <ModVersion>1.0.10-b</ModVersion>
+  <Description>Braindance Expansion with market news and advance tips from the information broker. Spanish translation: FastWey. Polish translation: DragoV13.</Description>
   <GameVersions><Version>1.0.1.5</Version><Version>1.0.2.1</Version><Version>1.0.2.2</Version></GameVersions>
   <Prerequisites />
   <Assemblies><Assembly>BraindanceExpansion.dll</Assembly></Assemblies>

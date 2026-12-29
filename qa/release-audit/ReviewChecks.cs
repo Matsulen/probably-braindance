@@ -464,7 +464,7 @@ internal static class ReviewChecks
             "native registry resolves all three dedicated machine manuals");
         var catalog=((IEnumerable)M("EditorCommerceRules").GetField("RegisteredChips",F)!.GetValue(null)!).Cast<object>().ToArray();
         var proof=new Dictionary<string,object>();
-        foreach(string language in new[]{"zh","en","ja","ru","es"})
+        foreach(string language in new[]{"zh","en","ja","ru","es","pl"})
         {
             var rows=File.ReadAllLines(Path.Combine(root,"Localization",language+".csv"));
             string Local(string key)=>(string)Call(loader,"ParseCsvValue",rows.Single(s=>

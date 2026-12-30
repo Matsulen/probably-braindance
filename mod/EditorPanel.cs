@@ -302,7 +302,8 @@ namespace BraindanceExpansion
             BuildFilters();
             BuildList();
             Box(face, "Divider", 45, 758, 1312, 2, Line);
-            count = Label(face, "Selected", "", 46, 772, 930, 56, 24, Paper, true, true);
+            count = Label(face, "Selected", "", 46, 772, 1046, 56, 24, Paper, bold: true);
+            count.alignment = TextAlignmentOptions.MidlineRight;
             start = Key(face, "Start", "bd-shell-ui-key-start", 1120, 772, 236, 56, "Action", L("editor_start"), Ink, Submit);
             RefreshInventory();
         }
@@ -542,12 +543,16 @@ namespace BraindanceExpansion
             var issue = cancel ? null : assigned == null
                 ? L("editor_slots") : OvernightEditor.StartIssue(machine);
             status.text = issue ?? "";
-            count.text = L("editor_selected", selection.Count, limit);
+            count.text = L("editor_selected", selection.Count, limit) + "     " +
+                L("shell_work_cost", PreviewWorkload(original, operations));
             start.GetComponentInChildren<TextMeshProUGUI>(true).text =
                 L(cancel ? "editor_cancel_plan" : planned ? "editor_update_plan" : "editor_start");
             start.interactable = cancel || (issue == null && selection.Count > 0 && selection.Count <= limit);
             Filter(reset: false);
         }
+
+        internal static int PreviewWorkload(Tape original, EditKind[] operations) =>
+            operations.Length == 0 ? 0 : EditorTuning.BatchWorkload(original, operations);
 
         internal static bool Visible(int filter, int lane, bool matches, bool only, bool usable, string terms, string query) =>
             (!only || usable) && (filter == 0 ? matches : filter == 1 || filter == lane + 2) &&
@@ -602,9 +607,10 @@ namespace BraindanceExpansion
             submitting = true;
             try
             {
+                bool noRoom = false;
                 bool ok = selection.Count == 0 ? OvernightEditor.TryCancelPlan(machine) :
                     assigned != null && OvernightEditor.TryStart(machine, original, assigned,
-                        selection.Select(c => c.Edit).ToArray());
+                        selection.Select(c => c.Edit).ToArray(), out noRoom);
                 if (ok)
                 {
                     if (selection.Count != 0 && AudioManager.Exists) AudioManager.Instance.Play("module_insert");
@@ -613,7 +619,7 @@ namespace BraindanceExpansion
                 else if (!closing)
                 {
                     RefreshInventory();
-                    if (status.text.Length == 0) status.text = L("editor_changed");
+                    if (status.text.Length == 0) status.text = L(noRoom ? "editor_slots" : "editor_changed");
                 }
             }
             finally { submitting = false; }

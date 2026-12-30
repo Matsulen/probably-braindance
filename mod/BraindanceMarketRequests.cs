@@ -345,12 +345,14 @@ namespace BraindanceExpansion
             return Matches(tape, kind, subject, contraband, legacyGrade);
         }
 
-        internal static bool InSelectableStock(EmporiumEntry shop, GameItem item)
+        internal static bool InSelectableStock(EmporiumEntry shop, GameItem item) =>
+            InSelectableInventory(shop, item.parentInventory);
+
+        internal static bool InSelectableInventory(EmporiumEntry shop, GameInventory? inventory)
         {
             // Only sale-ready shop grids and their ordinary storage descendants.
             // Exclude locked or unpaid ancestors, shop machines, collections, hidden stock,
             // vending, trash, offsite bags, and transient cursor/swap buffers.
-            var inventory = item.parentInventory;
             for (int depth = 0; inventory != null && depth < 64; depth++)
             {
                 if (inventory.IsRemoveLocked()) return false;

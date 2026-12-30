@@ -128,6 +128,22 @@ namespace BraindanceExpansion
         internal static Tape? Preview(Tape tape, IReadOnlyList<EditKind> operations) =>
             Compatible(operations) ? Apply(tape, operations, Guid.NewGuid()) : null;
 
+        internal EditorJob? WithoutChip(int id, Tape? original)
+        {
+            int index = Array.IndexOf(chips, id);
+            if (!IsPlan || index < 0) return this;
+            if (Count == 1 || original == null || !MatchesTape(original)) return null;
+            var remaining = new List<int>(chips);
+            var operations = new List<EditKind>(edits);
+            remaining.RemoveAt(index);
+            operations.RemoveAt(index);
+            if (Preview(original, operations) == null) return null;
+            // A downgraded editor may still need modules. Keep that plan paused.
+            return new EditorJob(OutputRevision, TapeId, OriginalRecording, OriginalRevision,
+                remaining.ToArray(), operations.ToArray(), Complexity,
+                EditorTuning.BatchWorkload(original, operations), 0, true);
+        }
+
         private static Tape? Apply(Tape tape, IReadOnlyList<EditKind> operations, Guid finalRevision)
         {
             // Intermediate revisions are in memory only. Commit the complete disc once.

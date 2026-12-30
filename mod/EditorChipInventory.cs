@@ -15,18 +15,7 @@ namespace BraindanceExpansion
                 GeneralHelper.IsItemEffectivelyOwned(chip);
         }
 
-        // The editor can vet its own installed chips without allowing a player transfer.
-        // Keep native ownership, item-specific restrictions and actual work locks in force.
-        [ThreadStatic] private static GameItem? checking;
-        internal static bool Checking(GameItem chip) => ReferenceEquals(checking, chip);
-
-        private static bool Removable(GameItem chip)
-        {
-            var previous = checking;
-            checking = chip;
-            try { return chip.MayRemove() && chip.MaxNumRemove() >= 1; }
-            finally { checking = previous; }
-        }
+        private static bool Removable(GameItem chip) => chip.MayRemove() && chip.MaxNumRemove() >= 1;
 
         internal static bool Selectable(GameItem chip) => Usable(chip) && Removable(chip);
 
@@ -65,14 +54,7 @@ namespace BraindanceExpansion
         {
             if (!(slot.childItem is GameItem chip) || !ReferenceEquals(chip.parentInventory, slot) ||
                 slot.IsInsertLocked() || Array.IndexOf(selected, chip) >= 0 || !Selectable(chip)) return null;
-            SlotMarker? Find(GameInventory? stock)
-            {
-                if (stock == null || stock.IsInsertLocked() || !GeneralHelper.MayPlayerInsertInto(stock)) return null;
-                var marker = stock.TryFindOneValidInventorySlot(chip);
-                return marker != null && ReferenceEquals(marker.inventory, stock) && marker.targetItem == null &&
-                    marker.numTransfer >= 1 ? marker : null;
-            }
-            return Find(shop.invElement) ?? Find(shop.backInvinvElement);
+            return EditorChipOrigin.ReturnSlot(shop, chip);
         }
 
         internal static bool CanFit(GameItem machine, GameItem[] chips)
@@ -87,8 +69,9 @@ namespace BraindanceExpansion
         }
 
         internal static bool TryInstall(GameItem machine, GameSlotInventory[] slots, GameItem[] chips,
-            EditKind[] operations, Func<bool> commit)
+            EditKind[] operations, Func<bool> commit, out bool noRoom)
         {
+            noRoom = false;
             if (chips.Length == 0 || chips.Length > slots.Length || chips.Length != operations.Length ||
                 !GeneralHelper.IsItemEffectivelyOwned(machine) || !(EmporiumEntry.Instance is EmporiumEntry shop))
                 return false;
@@ -104,7 +87,16 @@ namespace BraindanceExpansion
                 programs.Add((chip, ProgrammableEditChip.SelectedId(chip), id));
             }
 
-            var moves = new List<(GameItem Chip, GameInventory Source, GridShape Shape, GameInventory Target)>();
+            var moves = new List<(GameItem Chip, GameInventory Source, GridShape Shape, GameInventory Target, string Origin)>();
+            bool Transfer(GameItem chip, GameInventory source, SlotMarker marker, bool incoming)
+            {
+                var shape = chip.modifiedShape;
+                moves.Add((chip, source, shape, marker.inventory, EditorChipOrigin.Read(chip)));
+                if (marker.TryAcceptOnce(1) != 1 || !ReferenceEquals(chip.parentInventory, marker.inventory)) return false;
+                EditorChipOrigin.Write(chip, incoming ? EditorChipOrigin.Capture(shop, source, shape) : "");
+                return true;
+            }
+
             bool committed = false;
             try
             {
@@ -129,20 +121,20 @@ namespace BraindanceExpansion
                         var home = ReturnSlot(shop, slot, chips);
                         if (home == null || outgoing == null) continue;
                         if (!ReferenceEquals(outgoing.parentInventory, slot) || !Selectable(outgoing)) return false;
-                        moves.Add((outgoing, slot, outgoing.modifiedShape, home.inventory));
-                        if (home.TryAcceptOnce(1) != 1 || !ReferenceEquals(outgoing.parentInventory, home.inventory) ||
+                        if (!Transfer(outgoing, slot, home, incoming: false) ||
                             !GeneralHelper.IsItemOwned(outgoing) || !Free(slot)) return false;
                         target = slot;
                     }
-                    var marker = target?.TryFindOneValidInventorySlot(chip);
-                    if (target == null || marker == null || !ReferenceEquals(marker.inventory, target) ||
+                    // Two displacements can compete for the same last cell after the UI preview.
+                    if (target == null) { noRoom = true; return false; }
+                    var marker = target.TryFindOneValidInventorySlot(chip);
+                    if (marker == null || !ReferenceEquals(marker.inventory, target) ||
                         marker.targetItem != null || marker.numTransfer < 1 || !Removable(chip) || !Free(target) ||
                         !ReferenceEquals(chip.parentInventory, source) || !Usable(chip, operations[i]) ||
                         !BraindanceMarketRequests.InSelectableStock(shop, chip)) return false;
 
                     // Native transfer expels first. Either side can throw after changing the graph.
-                    moves.Add((chip, source, chip.modifiedShape, target));
-                    if (marker.TryAcceptOnce(1) != 1 || !ReferenceEquals(chip.parentInventory, target)) return false;
+                    if (!Transfer(chip, source, marker, incoming: true)) return false;
                 }
                 for (int i = 0; i < chips.Length; i++)
                     if (!Installed(slots, chips[i]) || !Usable(chips[i], operations[i])) return false;
@@ -167,7 +159,7 @@ namespace BraindanceExpansion
                     for (int i = moves.Count - 1; i >= 0; i--)
                     {
                         var move = moves[i];
-                        try { Restore(move.Chip, move.Source, move.Shape, move.Target, shop); }
+                        try { Restore(move.Chip, move.Source, move.Shape, move.Target, shop, move.Origin); }
                         catch (Exception error) { System.Diagnostics.Trace.TraceWarning("Editor chip recovery: " + error); }
                     }
                     foreach (var program in programs)
@@ -183,7 +175,8 @@ namespace BraindanceExpansion
             }
         }
 
-        private static void Restore(GameItem chip, GameInventory source, GridShape shape, GameInventory target, EmporiumEntry shop)
+        private static void Restore(GameItem chip, GameInventory source, GridShape shape, GameInventory target,
+            EmporiumEntry shop, string previousOrigin)
         {
             if (chip.parentInventory != null && !ReferenceEquals(chip.parentInventory, target)) return;
             var installedShape = chip.modifiedShape;
@@ -205,6 +198,8 @@ namespace BraindanceExpansion
             }
             finally
             {
+                // Expel or UncheckedAccept may throw after the chip has already moved back.
+                if (ReferenceEquals(chip.parentInventory, source)) EditorChipOrigin.Write(chip, previousOrigin);
                 if (chip.parentInventory == null && (target is GameSlotInventory slot ? slot.childItem == null :
                     target.CheckInventorySlotStillValid(chip, installedShape, chip.modifiedState)))
                 {

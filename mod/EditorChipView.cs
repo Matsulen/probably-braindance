@@ -1,65 +1,32 @@
-using UnityEngine;
+using System.Collections.Generic;
 
 namespace BraindanceExpansion
 {
-    internal sealed class EditorChipView
+    // All three native slots share one visual column. The reserve slots are already
+    // registered by their own panels at storage indices 6 and 7 in existing saves.
+    internal sealed class EditorChipView : MachineryStack, MachineryContainer
     {
-        private const int Size = 16, Gap = 4;
-        private readonly GameSlotInventory primary;
-        private readonly MachineryText preview = new MachineryText("").SetMinHeight(Size);
-        private readonly TreeNodeRender[] icons = new TreeNodeRender[3];
-        private bool refreshing;
+        private readonly GameSlotInventory[] slots;
 
-        internal MachineryStack Layout { get; }
-
-        internal EditorChipView(GameSlotInventory primary)
+        internal EditorChipView(GameSlotInventory[] slots) : base(true, 4)
         {
-            this.primary = primary;
-            // The empty three-cell slot still has its full width before Hide or a chip insertion.
-            preview.ResizePixels(primary.widthPixels, Size);
-            preview.handler.gameObject.SetActive(false);
-            Layout = MachineryStack.Vertical(primary, preview);
-            for (int i = 0; i < icons.Length; i++)
-            {
-                var icon = icons[i] = TreeNodeRender.Instantiate().SetParent(preview.handler);
-                icon.image.raycastTarget = false;
-                icon.image.enabled = false;
-                icon.rectTransform.anchorMin = icon.rectTransform.anchorMax = icon.rectTransform.pivot = new Vector2(0, 1);
-            }
+            this.slots = slots;
+            foreach (var slot in slots) Add(slot);
         }
 
-        internal void Refresh(PixelWindow window, bool advanced, EditorJob? job)
-        {
-            if (refreshing || (!advanced && !primary.isHidden)) return;
-            refreshing = true;
-            try
-            {
-                int count = job?.Count ?? 0;
-                int height = Size + Mathf.Max(0, count - 1) * (Size + Gap);
-                bool resize = preview.heightPixels != height;
-                bool toggle = primary.isHidden != advanced;
-                if (resize) preview.SetMinHeight(height);
-                if (toggle)
-                {
-                    preview.handler.gameObject.SetActive(advanced);
-                    // Hide/Show also update the slot's native visibility flag across validation.
-                    if (advanced) primary.Hide(); else primary.Show();
-                }
-                if (toggle || resize) window.Validate();
-                if (!advanced) return;
+        void MachineryContainer.CollectStorage(List<GraphNodeStorage> storage) => storage.Add(slots[0]);
 
-                int x = (preview.widthPixels - Size) / 2;
-                for (int i = 0; i < icons.Length; i++)
-                {
-                    var icon = icons[i];
-                    var sprite = job != null && i < count ? CustomUIManager.Instance?.GetModSprite(ExpansionMod.Id,
-                        SpriteKeys.EditChip(job.EditAt(i), true), true) : null;
-                    if (sprite == null) { icon.image.enabled = false; continue; }
-                    MachineryStyle.SetSimple(icon, sprite, Color.white);
-                    MachineryStyle.Place(icon, x, i * (Size + Gap), Size, Size);
-                }
+        internal void Refresh(PixelWindow window, bool advanced)
+        {
+            bool changed = false;
+            foreach (var slot in slots)
+            {
+                bool hide = slot.childItem == null && (advanced || slot != slots[0]);
+                if (slot.isHidden == hide) continue;
+                if (hide) slot.Hide(); else slot.Show();
+                changed = true;
             }
-            finally { refreshing = false; }
+            if (changed) window.Validate();
         }
     }
 }

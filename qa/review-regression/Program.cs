@@ -1061,6 +1061,37 @@ Check(Preview("No goods detected",(0,100))=="- Tourist (100%)" &&
     var blackJob=Static("CopyJob","Start",Guid.NewGuid(),blackDisc,ordinaryBlank);
     var blackCopy=ReferralDisc(Static("Tape","Finish",blackJob,blackDisc,ordinaryBlank),true,"braindance_carrier");
     var maskedItem=ReferralDisc(Static("Tape","Edit",blackDisc,Enum.Parse(M("EditKind"),"Mosaic"),Guid.NewGuid()),false);
+    // The Out of Stock sign can occupy the cell beside a rotated disc. Neither the buyer
+    // nor the badge should treat it as media, even with a merchant filter configured.
+    {
+        var sign=Item("sign_out_of_stock");
+        Set(sign,"itemTypes",new List<string>());
+        Set(sign,"itemFeatures",Activator.CreateInstance(typeof(List<>).MakeGenericType(N("ItemFeature"))));
+        Tag(sign,"IMPORTANT_TAG",true);
+        Tag(sign,"OUT_OF_STOCK_SIGN_OFF_STRING",bd+".retired_editor");
+        Tag(sign,"SHOWCASE_SPECIAL_ITEM_TAG","");
+        var buyer=Client(bd+".ordinary_buyer",false);
+        Set(buyer,"displayName","Buyer");
+        warnedLabels.Add(bd+":buyer_regular_greet");
+        try { Static("BraindanceBuyers","ConfigureOrdinaryDemand",buyer,"romance","clear-audio"); }
+        catch(TargetInvocationException e) when (e.InnerException is NullReferenceException ex &&
+            ex.TargetSite?.DeclaringType==N("RichTextBuilder") && ex.TargetSite.Name=="Add") {}
+        var wants=(Delegate)Read(buyer,"willAcceptItem");
+        Check((bool)Apply(N("OutOfStockSignHelper"),"IsSign",null,sign)! && !(bool)wants.DynamicInvoke(sign)! &&
+            !Accept(buyer,sign) && !Accept(upperBlack,sign) && !Accept(market,sign) && Accept(buyer,ordinaryDisc),
+            "Out of Stock sign is neither preferred nor bought, finished disc is accepted");
+        string Heart(object it) => Static("BuyerRequest","Match",Static("ExpansionMod","ReadTape",it),
+            false,"","romance","missing",false).ToString()!;
+        Check(Heart(sign)=="None" && Heart(ordinaryDisc)=="Partial","only the matching disc gets a hollow heart");
+        var shape=Activator.CreateInstance(N("GridShapeBuilder"),2,1)!;
+        foreach(int turn in new[]{0,1,2,3})
+        {
+            Apply(N("GridShapeBuilder"),"SetOrientation",shape,turn);
+            var corner=Static("BraindanceBuyers+BuyerHearts","TopRight",shape,32,2);
+            Check((float)FieldOf(corner,"x")== (turn%2==0 ? 62 : 30) && (float)FieldOf(corner,"y")==-2,
+                "heart stays inside the rightmost occupied cell at turn "+turn);
+        }
+    }
     var lockedItem=ReferralDisc(blackDisc,true);
     Tag(lockedItem,"NOT_FOR_RESALE",true);
     var medical=Item("test_medical");

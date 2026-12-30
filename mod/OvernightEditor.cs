@@ -11,7 +11,7 @@ namespace BraindanceExpansion
         private readonly GameItem machine;
         private readonly GameSlotInventory battery = new GameSlotInventory();
         private readonly GameGridInventory modules = new GameGridInventory(MachineHelper.DEFAULT_MODULE_BAY_CONFIG, MachineHelper.DEFAULT_MODULE_BAY_WIDTH);
-        private readonly GameSlotInventory editChipSlot = new GameSlotInventory(ProgrammableEditChip.Width, ProgrammableEditChip.Height);
+        private readonly GameSlotInventory editChipSlot = NewChipSlot();
         private readonly GameSlotInventory[] chipSlots;
         private readonly EditorChipView chipView;
         private readonly MachineryButton openEditor;
@@ -45,23 +45,25 @@ namespace BraindanceExpansion
             // Append new storage after the original power, modules, chip, disc, manual and output.
             var manual = BraindanceMachineManual.CreateSlot(BraindanceMachineManual.EditorId);
             var compute = new GameGridInventory(4, 4);
-            chipSlots = new[] { editChipSlot, ReserveSlot(), ReserveSlot() };
+            chipSlots = new[] { editChipSlot, NewChipSlot(), NewChipSlot() };
             var chipLabel = ExpansionMod.L("edit_chip_slot");
-            chipView = new EditorChipView(editChipSlot);
+            // Create the saved panels first so the visible stack owns the slots' rendering parent.
+            var second = new MachineryPanel(chipLabel, chipSlots[1], "edit_chip_2").SetHidden(true);
+            var third = new MachineryPanel(chipLabel, chipSlots[2], "edit_chip_3").SetHidden(true);
+            chipView = new EditorChipView(chipSlots);
             openEditor = new MachineryButton(ExpansionMod.L("editor_open"), Open);
             progressLayout = MachineryStack.Vertical(bar, workloadLabel, openEditor);
-            // Show the last panel next to the universal bay without renumbering saved slots.
-            var window = MachineHelper.CreateMachineryWindow(true, new[] { 0, 1, 9 },
+            // Keep the compute bay next to modules and show the manual last without renumbering saved slots.
+            var window = MachineHelper.CreateMachineryWindow(true, new[] { 0, 1, 9, 2, 3, 5, 6, 4 },
                 MachineHelper.PowerPanel(battery),
                 MachineHelper.Panel(ExpansionMod.L("modules"), modules, "modules"),
-                MachineHelper.Panel(chipLabel, chipView.Layout, "edit_chip"),
+                MachineHelper.Panel(chipLabel, chipView, "edit_chip"),
                 MachineHelper.Panel(ExpansionMod.L("edit_work_slot"), workSlot, "work"),
                 MachineHelper.NotePanel(manual),
                 MachineHelper.Panel(ExpansionMod.L("editor_overnight_controls"), progressLayout, "controls"),
                 output.Panel(),
                 // Hidden storage still participates in native save/load at indices 6 and 7.
-                MachineHelper.Panel(chipLabel, chipSlots[1], "edit_chip_2").SetHidden(true),
-                MachineHelper.Panel(chipLabel, chipSlots[2], "edit_chip_3").SetHidden(true),
+                second, third,
                 MachineHelper.Panel(ExpansionMod.L("advanced_compute_module"), compute, "compute"));
             machine.SetContentWindow(window);
             EditorBodyDrop.Bind(machine, workSlot, output.Grid);
@@ -83,7 +85,7 @@ namespace BraindanceExpansion
             AdvancedComputeModule.SetupBay(compute, machine, Refresh);
             MachineHelper.SetupCancelAction(machine, CanCancelAtMachine, _ => Cancel(),
                 () => ExpansionMod.L(Active()?.PoweredNights == 0 ? "editor_cancel_job" : "bd_machine_cancel_stalled"));
-            BraindanceMachineView.BindInputs(window, Refresh, battery, editChipSlot, workSlot, chipSlots[1], chipSlots[2]);
+            BraindanceMachineView.BindInputs(window, Refresh, battery, workSlot);
             output.BindChanges(Refresh);
             BraindanceMachineView.Bind(machine, ReadDisplay);
             machine.onLoaded += _ => OnLoad();
@@ -93,6 +95,9 @@ namespace BraindanceExpansion
         }
 
         internal static GameItem Create() => new OvernightEditor().machine;
+
+        private static GameSlotInventory NewChipSlot() =>
+            new GameSlotInventory(ProgrammableEditChip.Width, ProgrammableEditChip.Height).SetMachineryStyle();
 
         private bool PanelMode => AdvancedComputeModule.Count(machine) >= 2;
         private bool Installing(GameItem chip) => installing != null && Array.IndexOf(installing, chip) >= 0;
@@ -104,16 +109,35 @@ namespace BraindanceExpansion
             editChipSlot.mayInventoryAddItemFunc = (item, slot) =>
                 (IsResident(item, slot) || Installing(item) || !PanelMode) && accepts(item, slot);
             foreach (var slot in chipSlots)
-                slot.mayInventoryRemoveItemFunc = (item, _) => EditorChipInventory.Checking(item) || !PanelMode;
+            {
+                if (slot != editChipSlot)
+                    slot.mayInventoryAddItemFunc = (item, inventory) => IsResident(item, inventory) ||
+                        (Installing(item) && accepts(item, inventory));
+                slot.onSlotAddItemEndFunc += (_, __, ___) => Refresh();
+                slot.onSlotRemoveItemEndFunc += ChipLeaving;
+            }
         }
 
-        private GameSlotInventory ReserveSlot()
+        private void ChipLeaving(GameItem chip, GameInventory source, SlotMarker marker)
         {
-            var slot = new GameSlotInventory(ProgrammableEditChip.Width, ProgrammableEditChip.Height);
-            slot.mayInventoryAddItemFunc = (item, inventory) => IsResident(item, inventory) ||
-                (Installing(item) && item.unitCount == 1 &&
-                    GeneralHelper.IsItemOwned(item) && (ProgrammableEditChip.IsChip(item) || IsEditingChip(item)));
-            return slot;
+            if (installing != null || SaveManager.IsDecoding) return;
+            // Even dropping back on the same slot expels first. Wait for the native
+            // transfer to attach the chip before touching its return address or plan.
+            void Landed(GameItem item, GameInventory target, SlotMarker _)
+            {
+                chip.onSlotAddItemFunc -= Landed;
+                if (ReferenceEquals(source, target) || !ReferenceEquals(chip.parentInventory, target)) return;
+                EditorChipOrigin.Write(chip, "");
+                var plan = Active();
+                if (plan?.IsPlan == true)
+                {
+                    var remaining = plan.WithoutChip(chip.uniqueId, ExpansionMod.ReadTape(workSlot.childItem));
+                    if (remaining == null) End(null);
+                    else if (remaining != plan) StoreJob(remaining);
+                }
+                Refresh();
+            }
+            chip.onSlotAddItemFunc += Landed;
         }
 
         internal static GameSlotInventory[] ChipSlots(GameItem machine) =>
@@ -159,8 +183,10 @@ namespace BraindanceExpansion
             return BraindanceMachinePower.CanPower(machine, editor.battery) ? null : ExpansionMod.L("no_power");
         }
 
-        internal static bool TryStart(GameItem machine, Tape original, GameItem[] chips, EditKind[] operations)
+        internal static bool TryStart(GameItem machine, Tape original, GameItem[] chips, EditKind[] operations,
+            out bool noRoom)
         {
+            noRoom = false;
             if (StartIssue(machine) != null || !Editors.TryGetValue(machine, out var editor) ||
                 chips.Length == 0 || chips.Length != operations.Length ||
                 chips.Length > EditorJob.SelectionLimit(AdvancedComputeModule.Count(machine))) return false;
@@ -180,7 +206,7 @@ namespace BraindanceExpansion
             try
             {
                 return EditorChipInventory.TryInstall(machine, editor.chipSlots, chips, operations,
-                    () => editor.Queue(job, held));
+                    () => editor.Queue(job, held), out noRoom);
             }
             finally
             {
@@ -541,7 +567,7 @@ namespace BraindanceExpansion
                 bool show = (job == null || job.IsPlan) && advanced;
                 openEditor.SetHidden(!show);
                 if (show) openEditor.SetDisabled(!CanOpen(machine));
-                chipView?.Refresh(machine.contentWindow, advanced, job);
+                chipView?.Refresh(machine.contentWindow, advanced);
             }
             BraindanceMachineView.SyncEffectiveSpeed(machine, Speed());
             var state = ReadDisplay(job);

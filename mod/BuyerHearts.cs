@@ -76,9 +76,8 @@ namespace BraindanceExpansion
                     pair = (Create(item.middle), Create(item.fakeMiddle));
                     Nodes.Add(item, pair);
                 }
-                int px = Mathf.Max(1, UISettings.current.gridSize / 16);
-                Place(pair.Real, sprite, real, px);
-                Place(pair.Ghost, sprite, ghost, px);
+                Place(pair.Real, sprite, real, item.modifiedShape);
+                Place(pair.Ghost, sprite, ghost, item.modifiedShape);
             }
 
             private static TreeNodeRender Create(TreeNodeRender parent)
@@ -87,17 +86,38 @@ namespace BraindanceExpansion
                 node.gameObject.name = "BraindanceExpansion.BuyerHeart";
                 node.image.raycastTarget = false;
                 var rect = node.rectTransform;
-                rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.one;
+                rect.anchorMin = rect.anchorMax = Vector2.up;
+                rect.pivot = Vector2.one;
                 return node;
             }
 
-            private static void Place(TreeNodeRender node, Sprite? sprite, bool visible, int px)
+            // The native middle node keeps its unrotated width. Only the occupied grid turns.
+            private static Vector2 TopRight(GridShape shape, int gridSize, int px) =>
+                new Vector2(shape.globalWidth * gridSize - px, -px);
+
+            private static void Place(TreeNodeRender node, Sprite? sprite, bool visible, GridShape shape)
             {
                 node.image.enabled = visible && sprite != null;
                 if (!node.image.enabled) return;
+                int gridSize = UISettings.current.gridSize;
+                int px = Mathf.Max(1, gridSize / 16);
                 node.image.sprite = sprite;
                 node.rectTransform.sizeDelta = new Vector2(11 * px, 11 * px);
-                node.rectTransform.anchoredPosition = new Vector2(-px, -px);
+                node.rectTransform.anchoredPosition = TopRight(shape, gridSize, px);
+            }
+
+            // Drag rotation updates tempShape and recenters the ghost without refreshing marks.
+            [HarmonyPatch(typeof(GameItemElement), nameof(GameItemElement.SetCenteredPosition))]
+            private static class DraggedHeart
+            {
+                private static void Postfix(GameItemElement __instance)
+                {
+                    if (owner == null || !Nodes.TryGetValue(__instance, out var pair) || !pair.Ghost.image.enabled) return;
+                    int gridSize = UISettings.current.gridSize;
+                    var corner = TopRight(__instance.tempShape, gridSize, Mathf.Max(1, gridSize / 16));
+                    var rect = pair.Ghost.rectTransform;
+                    if (rect.anchoredPosition != corner) rect.anchoredPosition = corner;
+                }
             }
         }
     }

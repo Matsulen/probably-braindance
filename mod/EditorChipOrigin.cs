@@ -39,6 +39,28 @@ namespace BraindanceExpansion
             return result;
         }
 
+        // Use the same five roots that admit chips into the editor. Native owned-item
+        // lists can be filtered; matching a saved ID does not depend on their scope.
+        private static GameItem? FindOwner(EmporiumEntry shop, int id)
+        {
+            var pending = new Queue<GameInventory>();
+            var visited = new HashSet<GameInventory>();
+            foreach (var root in Roots(shop))
+                if (root != null) pending.Enqueue(root);
+            while (pending.Count > 0)
+            {
+                var inventory = pending.Dequeue();
+                if (!visited.Add(inventory) || !BraindanceMarketRequests.InSelectableInventory(shop, inventory)) continue;
+                foreach (var item in inventory.childItems)
+                {
+                    if (!ReferenceEquals(item.parentInventory, inventory) || !GeneralHelper.IsItemOwned(item)) continue;
+                    if (item.uniqueId == id) return item;
+                    foreach (var compartment in Compartments(item)) pending.Enqueue(compartment);
+                }
+            }
+            return null;
+        }
+
         internal static string Capture(EmporiumEntry shop, GameInventory source, GridShape shape)
         {
             int ownerId = 0, index = Array.IndexOf(Roots(shop), source);
@@ -47,21 +69,23 @@ namespace BraindanceExpansion
                 var owner = source.GetParentItem();
                 if (owner == null || (index = Compartments(owner).IndexOf(source)) < 0) return "";
                 ownerId = owner.GetUniqueID();
+                if (ownerId <= 0) return "";
             }
             return FormattableString.Invariant($"{ownerId}|{index}|{shape.minX}|{shape.minY}|{shape.orientation}|{(shape.flipped ? 1 : 0)}");
         }
 
         internal static SlotMarker? ReturnSlot(EmporiumEntry shop, GameItem chip)
         {
-            // Old saves, manually inserted chips and a container no longer owned by the
-            // player have no recoverable destination. Keep the previous safe fallback.
-            SlotMarker? Legacy() => Find(shop.invElement, chip) ?? Find(shop.backInvinvElement, chip);
-            var fields = Read(chip).Split('|');
+            // Only chips without a recorded origin can use legacy stock. A recorded
+            // but unavailable home must never silently divert into another inventory.
+            string address = Read(chip);
+            if (address.Length == 0) return Find(shop.invElement, chip) ?? Find(shop.backInvinvElement, chip);
+            var fields = address.Split('|');
             if (fields.Length != 6 || !int.TryParse(fields[0], out int ownerId) || ownerId < 0 ||
                 !int.TryParse(fields[1], out int index) || index < 0 ||
                 !int.TryParse(fields[2], out int x) || !int.TryParse(fields[3], out int y) ||
                 !int.TryParse(fields[4], out int turn) || turn < 0 || turn > 3 ||
-                (fields[5] != "0" && fields[5] != "1")) return Legacy();
+                (fields[5] != "0" && fields[5] != "1")) return null;
 
             GameInventory? stock;
             if (ownerId == 0)
@@ -71,12 +95,13 @@ namespace BraindanceExpansion
             }
             else
             {
-                var owner = shop.GetAllOwnedItems(false, true).Find(item => item.uniqueId == ownerId);
-                if (owner == null) return Legacy();
+                var owner = shop.GetAllOwnedItems(false, true).Find(item => item.uniqueId == ownerId) ??
+                    FindOwner(shop, ownerId);
+                if (owner == null) return null;
                 var compartments = Compartments(owner);
                 stock = index < compartments.Count ? compartments[index] : null;
             }
-            if (stock == null) return Legacy();
+            if (stock == null) return null;
             if (!BraindanceMarketRequests.InSelectableInventory(shop, stock)) return null;
             var original = new GridShapeBuilder(chip.modifiedShape).SetTransform(x, y, fields[5] == "1", turn);
             return Find(stock, chip, original);

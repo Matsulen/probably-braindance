@@ -90,11 +90,15 @@ namespace BraindanceExpansion
             var moves = new List<(GameItem Chip, GameInventory Source, GridShape Shape, GameInventory Target, string Origin)>();
             bool Transfer(GameItem chip, GameInventory source, SlotMarker marker, bool incoming)
             {
-                var shape = chip.modifiedShape;
+                var shape = new GridShapeBuilder(chip.modifiedShape).Build();
+                // Capture while the source still owns the chip, before native transfer
+                // callbacks can change its shape, container or storage graph.
+                string origin = incoming ? EditorChipOrigin.Capture(shop, source, shape) : "";
+                if (incoming && origin.Length == 0) return false;
                 moves.Add((chip, source, shape, marker.inventory, EditorChipOrigin.Read(chip)));
                 if (marker.TryAcceptOnce(1) != 1 || !ReferenceEquals(chip.parentInventory, marker.inventory)) return false;
-                EditorChipOrigin.Write(chip, incoming ? EditorChipOrigin.Capture(shop, source, shape) : "");
-                return true;
+                EditorChipOrigin.Write(chip, origin);
+                return EditorChipOrigin.Read(chip) == origin;
             }
 
             bool committed = false;

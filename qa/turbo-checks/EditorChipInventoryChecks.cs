@@ -244,8 +244,10 @@ internal static class EditorChipInventoryChecks
                 "competing returns signal insufficient space and roll back the entire update");
             Items(stock).Remove(box);
             set(box, "parentInventory", null);
-            check(Install(mixed, mixedEdits, () => true) && Read(boxed, "parentInventory") == stock &&
-                Items(decoy).Count == 0, "a missing source uses legacy stock without guessing by container name");
+            check(!Fits(mixed) && !Install(mixed, mixedEdits, () => true) && noRoom &&
+                Read(socket, "childItem") == boxed && Items(decoy).Count == 0 &&
+                Read(idle, "parentInventory") == stock,
+                "a missing recorded source refuses replacement instead of moving the chip into unrelated stock");
         }
         finally { current.SetValue(null, previous); }
     }

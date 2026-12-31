@@ -77,6 +77,7 @@ namespace BraindanceExpansion
             ModHook.OnNewGameStarted += ResetEditor;
             ModHook.OnGameLoadedInit += EditorPanel.Close;
             ModHook.OnGoingSleepEarly += EditorPanel.Close;
+            ModHook.OnLeavingStoreEarly += EditorPanel.Close;
         }
 
         internal static void Disable()
@@ -85,6 +86,7 @@ namespace BraindanceExpansion
             ModHook.OnNewGameStarted -= ResetEditor;
             ModHook.OnGameLoadedInit -= EditorPanel.Close;
             ModHook.OnGoingSleepEarly -= EditorPanel.Close;
+            ModHook.OnLeavingStoreEarly -= EditorPanel.Close;
             EditorPanel.Close();
         }
 

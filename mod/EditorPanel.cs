@@ -71,7 +71,8 @@ namespace BraindanceExpansion
                 frame.anchorMax = Vector2.one;
                 frame.offsetMin = frame.offsetMax = Vector2.zero;
                 ReaderPointerShield.Attach(root);
-                root.GetComponent<Image>().color = new Color32(16, 13, 25, 154);
+                // Only the editor face is interactive; the surrounding paper canvas is not a modal shield.
+                root.GetComponent<Image>().raycastTarget = false;
                 var panel = root.AddComponent<EditorPanel>();
                 active = panel;
                 panel.machine = machine;
@@ -94,7 +95,18 @@ namespace BraindanceExpansion
             if (active != null) active.DisposePanel();
         }
 
-        private void OnDisable() => DisposePanel();
+        // Native Escape hides this direct paper child. An ancestor being temporarily
+        // hidden does not mean the player closed this editor.
+        private void OnDisable() { if (!gameObject.activeSelf) DisposePanel(); }
+        private void OnDestroy()
+        {
+            if (ReferenceEquals(active, this)) active = null;
+            waves?.Dispose();
+            waves = null!;
+        }
+
+        internal static GameObject? InputRoot => active != null && !active.closing && active.gameObject.activeInHierarchy
+            ? active.gameObject : null;
         private void DisposePanel()
         {
             if (closing) return;
@@ -111,6 +123,7 @@ namespace BraindanceExpansion
                     events.SetSelectedGameObject(null);
             }
             waves?.Dispose();
+            waves = null!;
             Destroy(gameObject);
         }
 
@@ -277,6 +290,12 @@ namespace BraindanceExpansion
             face = Region(transform, "Editor", 0, 0, Width, Height);
             face.anchorMin = face.anchorMax = face.pivot = new Vector2(.5f, .5f);
             face.anchoredPosition = Vector2.zero;
+            // Native StoreUI is on the root; the face supplies the actual entry in raycast results.
+            // A clear, raycastable image catches blank portions without blocking adjacent window controls.
+            var hit = face.gameObject.AddComponent<Image>();
+            hit.color = Color.clear;
+            hit.canvasRenderer.cullTransparentMesh = false;
+            hit.raycastTarget = true;
             Fit();
             BuildHousing();
             Sprite(face, SpriteKeys.Editor(true), 66, 18, 52, 42);

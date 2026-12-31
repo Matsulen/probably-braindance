@@ -65,14 +65,7 @@ namespace BraindanceExpansion
             root.SetActive(false);
             try
             {
-                var frame = (RectTransform)root.transform;
-                frame.SetParent(canvas.transform, false);
-                frame.anchorMin = Vector2.zero;
-                frame.anchorMax = Vector2.one;
-                frame.offsetMin = frame.offsetMax = Vector2.zero;
-                ReaderPointerShield.Attach(root);
-                // Only the editor face is interactive; the surrounding paper canvas is not a modal shield.
-                root.GetComponent<Image>().raycastTarget = false;
+                ModPaperWindow.Attach(root, (RectTransform)canvas.transform, Width, Height, .94f, .94f, "editor");
                 var panel = root.AddComponent<EditorPanel>();
                 active = panel;
                 panel.machine = machine;
@@ -105,8 +98,6 @@ namespace BraindanceExpansion
             waves = null!;
         }
 
-        internal static GameObject? InputRoot => active != null && !active.closing && active.gameObject.activeInHierarchy
-            ? active.gameObject : null;
         private void DisposePanel()
         {
             if (closing) return;
@@ -128,15 +119,6 @@ namespace BraindanceExpansion
         }
 
         private void Update() => waves.Tick();
-        private void OnRectTransformDimensionsChange() { if (face != null && !closing) Fit(); }
-
-        private void Fit()
-        {
-            var bounds = ((RectTransform)transform).rect;
-            float scale = Mathf.Min(1f, .94f * Mathf.Min(bounds.width / Width, bounds.height / Height));
-            if (scale > 0) face.localScale = new Vector3(scale, scale, 1);
-        }
-
         internal static RectTransform Region(Transform parent, string name, int x, int y, int w, int h)
         {
             var rect = (RectTransform)new GameObject(name, typeof(RectTransform)).transform;
@@ -290,13 +272,11 @@ namespace BraindanceExpansion
             face = Region(transform, "Editor", 0, 0, Width, Height);
             face.anchorMin = face.anchorMax = face.pivot = new Vector2(.5f, .5f);
             face.anchoredPosition = Vector2.zero;
-            // Native StoreUI is on the root; the face supplies the actual entry in raycast results.
-            // A clear, raycastable image catches blank portions without blocking adjacent window controls.
-            var hit = face.gameObject.AddComponent<Image>();
-            hit.color = Color.clear;
-            hit.canvasRenderer.cullTransparentMesh = false;
-            hit.raycastTarget = true;
-            Fit();
+            ModPaperWindow.ProtectBody(face);
+            ModPaperWindow.Handle(face, 8, 0, Width - 16, 86);
+            ModPaperWindow.Handle(face, 0, 86, 32, Height - 112);
+            ModPaperWindow.Handle(face, Width - 32, 86, 32, Height - 112);
+            ModPaperWindow.Handle(face, 0, Height - 26, Width, 26);
             BuildHousing();
             Sprite(face, SpriteKeys.Editor(true), 66, 18, 52, 42);
             var lights = Region(face, "Capacity", Width - 174, 30, 42, 12);

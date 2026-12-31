@@ -9,8 +9,7 @@ using static BraindanceExpansion.RoughCutSession;
 namespace BraindanceExpansion
 {
     // The native paper canvas handles focus, Escape and blocking inventory clicks.
-    internal sealed class RoughCutPanel : MonoBehaviour, IPointerDownHandler, IPointerUpHandler,
-        IPointerMoveHandler, IPointerExitHandler, IDragHandler, IScrollHandler
+    internal sealed class RoughCutPanel : MonoBehaviour
     {
         private static RoughCutPanel? active;
         private GameItem owner = null!;
@@ -65,13 +64,7 @@ namespace BraindanceExpansion
             root.SetActive(false);
             try
             {
-                var frame = (RectTransform)root.transform;
-                frame.SetParent(canvas.transform, false);
-                frame.anchorMin = Vector2.zero;
-                frame.anchorMax = Vector2.one;
-                frame.offsetMin = frame.offsetMax = Vector2.zero;
-                ReaderPointerShield.Attach(root);
-                root.GetComponent<Image>().color = new Color32(16, 13, 25, 154);
+                ModPaperWindow.Attach(root, (RectTransform)canvas.transform, Width * 2, Height * 2, 1f, 1f, "rough_cut", 28f);
                 var panel = root.AddComponent<RoughCutPanel>();
                 panel.owner = machine;
                 panel.game = new RoughCutSession(masterId, grade);
@@ -134,14 +127,22 @@ namespace BraindanceExpansion
             face.anchorMin = face.anchorMax = face.pivot = new Vector2(.5f, .5f);
             face.anchoredPosition = Vector2.zero;
             face.sizeDelta = new Vector2(Width * 2, Height * 2);
-            Fit();
             texture = new Texture2D(Width, Height, TextureFormat.RGBA32, false)
             {
                 filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = "Braindance.RoughCut.Display"
             };
             var image = face.gameObject.AddComponent<RawImage>();
             image.texture = texture;
-            image.raycastTarget = false;
+            image.raycastTarget = true;
+            face.gameObject.AddComponent<PuzzleInput>().Owner = this;
+            // Only genuine bezel and noninteractive title gaps. Speed, Close,
+            // the animated tracks, gain dial, meter and Finish remain puzzle inputs.
+            ModPaperWindow.Handle(face, 0, 0, Width * 2, 8);
+            ModPaperWindow.Handle(face, 12, 8, 430, 54);
+            ModPaperWindow.Handle(face, 554, 8, 40, 54);
+            ModPaperWindow.Handle(face, 0, 62, 17, Height * 2 - 84);
+            ModPaperWindow.Handle(face, Width * 2 - 17, 62, 17, Height * 2 - 84);
+            ModPaperWindow.Handle(face, 0, Height * 2 - 24, Width * 2, 24);
             var ink = new Color32(41,34,52,255);
             var light = new Color32(222,219,192,255);
             Label("Title", ExpansionMod.L("rough_cutter"), 63, 5, 153, 27, 27, ink, true);
@@ -155,18 +156,6 @@ namespace BraindanceExpansion
             finish = Label("Finish", ExpansionMod.L("rough_cutter_finish"), 314, 218, 105, 33, 24, ink).gameObject;
             openedAt = Time.unscaledTimeAsDouble;
             Draw(-1,-1);
-        }
-
-        private void OnRectTransformDimensionsChange()
-        {
-            if (face != null && !closing) Fit();
-        }
-        private void Fit()
-        {
-            var bounds = ((RectTransform)transform).rect;
-            if (bounds.width <= 0 || bounds.height <= 0) return;
-            float scale = Mathf.Min(1f, Mathf.Min(bounds.width / (2*Width + 28), bounds.height / (2*Height + 28)));
-            face.localScale = new Vector3(scale,scale,1);
         }
 
         private TextMeshProUGUI Label(string name, string text, int x, int y, int w, int h, int size,
@@ -226,6 +215,19 @@ namespace BraindanceExpansion
             x = Mathf.FloorToInt((point.x + Width)*.5f);
             y = Mathf.FloorToInt((Height - point.y)*.5f);
             return true;
+        }
+
+        // Own the puzzle's body events separately from the native root drag.
+        private sealed class PuzzleInput : MonoBehaviour, IPointerDownHandler, IPointerUpHandler,
+            IPointerMoveHandler, IPointerExitHandler, IDragHandler, IScrollHandler
+        {
+            internal RoughCutPanel Owner = null!;
+            public void OnPointerDown(PointerEventData e) => Owner.OnPointerDown(e);
+            public void OnPointerUp(PointerEventData e) => Owner.OnPointerUp(e);
+            public void OnPointerMove(PointerEventData e) => Owner.OnPointerMove(e);
+            public void OnPointerExit(PointerEventData e) => Owner.OnPointerExit(e);
+            public void OnDrag(PointerEventData e) => Owner.OnDrag(e);
+            public void OnScroll(PointerEventData e) => Owner.OnScroll(e);
         }
 
         public void OnPointerMove(PointerEventData e) => Point(e,out mouseX,out mouseY);

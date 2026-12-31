@@ -65,12 +65,7 @@ namespace BraindanceExpansion
             root.SetActive(false);
             try
             {
-                var rect=(RectTransform)root.transform;
-                rect.SetParent(canvas.transform,false);
-                rect.anchorMin=Vector2.zero;rect.anchorMax=Vector2.one;
-                rect.offsetMin=rect.offsetMax=Vector2.zero;
-                ReaderPointerShield.Attach(root);
-                root.GetComponent<Image>().color=new Color32(16,13,25,154);
+                ModPaperWindow.Attach(root,(RectTransform)canvas.transform,Width*2,Height*2,.84f,.82f,"shell_printer");
                 var panel=root.AddComponent<ShellPrinterPanel>();
                 panel.manager=manager;panel.valid=valid;panel.commit=commit;panel.hint=hint;panel.closed=closed;
                 panel.initial=look;panel.choice=ShellCatalog.NormalizeFor(look,isBlack);panel.original=original;panel.native=native;
@@ -174,7 +169,12 @@ namespace BraindanceExpansion
         {
             face=(RectTransform)new GameObject("PrinterFace",typeof(RectTransform)).transform;
             face.SetParent(transform,false);face.anchorMin=face.anchorMax=face.pivot=new Vector2(.5f,.5f);
-            face.sizeDelta=new Vector2(Width*2,Height*2);face.anchoredPosition=Vector2.zero;Fit();
+            face.sizeDelta=new Vector2(Width*2,Height*2);face.anchoredPosition=Vector2.zero;
+            ModPaperWindow.ProtectBody(face);
+            ModPaperWindow.Handle(face,6,0,Width*2-12,76);
+            ModPaperWindow.Handle(face,0,76,20,Height*2-100);
+            ModPaperWindow.Handle(face,Width*2-20,76,20,Height*2-100);
+            ModPaperWindow.Handle(face,0,Height*2-24,Width*2,24);
             var background=Sprite("bd-shell-ui-face")??throw new InvalidOperationException("Printer face is missing.");
             Art(face,"Housing",0,0,Width,Height,background);
             var printerIcon=Art(face,"Printer",33,9,26,21,Sprite(ShellPrinter.Id+"_off"));
@@ -377,13 +377,6 @@ namespace BraindanceExpansion
             }
             var offset=FitOffset(sprite.rect.width,sprite.rect.height,rt.sizeDelta.x,rt.sizeDelta.y,shift.x,shift.y);
             rt.anchoredPosition=center+new Vector2(offset.x,offset.y);
-        }
-        private void OnRectTransformDimensionsChange(){if(face!=null&&!closing)Fit();}
-        private void Fit()
-        {
-            var r=((RectTransform)transform).rect;if(r.width<=0||r.height<=0)return;
-            float scale=Mathf.Min(1f,Mathf.Min(r.width*.84f/(2*Width),r.height*.82f/(2*Height)));
-            face.localScale=new Vector3(scale,scale,1);
         }
     }
 }

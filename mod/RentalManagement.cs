@@ -177,10 +177,7 @@ namespace BraindanceExpansion
             root.SetActive(false);
             try
             {
-                var rt=(RectTransform)root.transform;rt.SetParent(canvas.transform,false);
-                rt.anchorMin=Vector2.zero;rt.anchorMax=Vector2.one;rt.offsetMin=rt.offsetMax=Vector2.zero;
-                ReaderPointerShield.Attach(root);
-                root.GetComponent<Image>().color=new Color32(16,13,25,154);
+                ModPaperWindow.Attach(root,(RectTransform)canvas.transform,Width*2,Height*2,.90f,.86f,"rental_management");
                 var panel=root.AddComponent<RentalManagementPanel>();panel.manager=manager;
                 active=panel;panel.Build();root.SetActive(true);PaperPanelFocusStamp.BumpPanel(root);
             }
@@ -234,7 +231,12 @@ namespace BraindanceExpansion
         {
             face=(RectTransform)new GameObject("Face",typeof(RectTransform)).transform;
             face.SetParent(transform,false);face.anchorMin=face.anchorMax=face.pivot=new Vector2(.5f,.5f);
-            face.sizeDelta=new Vector2(Width*2,Height*2);face.anchoredPosition=Vector2.zero;Fit();
+            face.sizeDelta=new Vector2(Width*2,Height*2);face.anchoredPosition=Vector2.zero;
+            ModPaperWindow.ProtectBody(face);
+            ModPaperWindow.Handle(face,6,0,Width*2-12,76);
+            ModPaperWindow.Handle(face,0,76,16,Height*2-100);
+            ModPaperWindow.Handle(face,Width*2-16,76,16,Height*2-100);
+            ModPaperWindow.Handle(face,0,Height*2-24,Width*2,24);
             Art(face,"Housing",0,0,Width,Height,Color.white,Sprite("bd-shell-ui-face")??throw new InvalidOperationException("Missing rental UI face"));
             Art(face,"Icon",36,9,22,18,Color.white,Sprite("edit-chip-c-rental"));
             Text(face,"Heading",ExpansionMod.L("rental_management_title"),70,6,242,28,14,Ink,true,true);
@@ -310,13 +312,6 @@ namespace BraindanceExpansion
             Color stateColor=row.CanDismiss?Red:state==RentalLedger.DisplayStatus.Tracking||row.Review?Amber:row.AwaitingPickup?Good:Cyan;
             // Allow longer localized seizure captions to fit without covering the tracker badge.
             Text(r,"Status",ExpansionMod.L(statusKey),71,64,61,12,8,stateColor,false,row.CanDismiss,true);
-        }
-        private void OnRectTransformDimensionsChange(){if(face!=null&&!closing)Fit();}
-        private void Fit()
-        {
-            var r=((RectTransform)transform).rect;if(r.width<=0||r.height<=0)return;
-            float scale=Mathf.Min(1f,Mathf.Min(r.width*.90f/(Width*2),r.height*.86f/(Height*2)));
-            face.localScale=new Vector3(scale,scale,1);
         }
     }
 }

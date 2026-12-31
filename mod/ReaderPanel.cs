@@ -60,6 +60,18 @@ namespace BraindanceExpansion
             {
                 var rect = (RectTransform)panel.transform;
                 CopyRect(source, rect, source.parent);
+                if (LetterboxManager.DockRoot != null && source.parent == LetterboxManager.DockRoot &&
+                    StoreUIManager.Instance?.paperUICanvasObject?.transform is RectTransform home)
+                {
+                    var sourceDrag = source.GetComponent<UIDragHandler>();
+                    float ratio = sourceDrag != null && sourceDrag.DockScaleRatio > 0f ? sourceDrag.DockScaleRatio : 1f;
+                    // Enter through the native paper home so the new reader has its own
+                    // docking record and remains a valid Escape target independently.
+                    rect.SetParent(home, false);
+                    rect.localScale = new Vector3(source.localScale.x / ratio, source.localScale.y / ratio, source.localScale.z);
+                    rect.anchorMin = rect.anchorMax = new Vector2(.5f, .5f);
+                    rect.anchoredPosition = Vector2.zero;
+                }
                 // Reuse native alignment, fonts, materials, colors, outlines and panel proportions.
                 var imageMap = new Dictionary<RectTransform, RectTransform> { [source] = rect };
                 var passiveImages = new List<Image>();
@@ -150,6 +162,7 @@ namespace BraindanceExpansion
                 // docking/undocking and receives pointer events from the shell Image.
                 var nativeDrag = source.GetComponentInChildren<UIDragHandler>(true);
                 ReaderPointerShield.Attach(panel);
+                ModWindowFocus.Register(panel);
                 var drag = panel.AddComponent<UIDragHandler>();
                 drag.id = "braindance_expansion.content_reader";
                 drag.ignoreClamp = nativeDrag != null && nativeDrag.ignoreClamp;

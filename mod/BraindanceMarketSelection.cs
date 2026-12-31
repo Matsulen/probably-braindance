@@ -76,9 +76,10 @@ namespace BraindanceExpansion
             session.SelectionFrames.Clear();
             session.CountLabel = null;
             session.Confirm = null;
+            var position = NativeBuilderWindowFocus.ScreenPosition(session.Window);
             var ui = manager.CreateWindow(WindowId, "", "paper");
             session.Window = ui.Handle;
-            ui.UseMachineryStyle(true).SetSize(600f, 480f).SetDraggable(false).SetCloseOnEscape().OnClose(() =>
+            ui.UseMachineryStyle(true).SetSize(600f, 480f).SetDraggable(true).SetCloseOnEscape(false).OnClose(() =>
             {
                 if (token == generation && ReferenceEquals(current, session))
                 {
@@ -151,8 +152,11 @@ namespace BraindanceExpansion
                 pc?.storePC?.RefreshState();
             });
             session.Confirm = ui.Last;
-            ui.End().Center().Show();
+            ui.End();
+            ui.Center().Show();
+            NativeBuilderWindowFocus.RestorePosition(session.Window, position);
             ReaderPointerShield.Attach(session.Window.root);
+            NativeBuilderWindowFocus.Attach(session.Window);
             UpdateSelection();
 
             bool Valid() => token == generation && ReferenceEquals(current, session) &&

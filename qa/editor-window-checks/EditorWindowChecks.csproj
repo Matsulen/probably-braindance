@@ -8,6 +8,6 @@
     <NuGetAudit>false</NuGetAudit>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../mod/EditorWindowInput.cs" />
+    <Compile Include="../../mod/EditorWindowInput.cs;../../mod/ModWindowFocus.cs;../../mod/NativeBuilderWindowFocus.cs" />
   </ItemGroup>
 </Project>

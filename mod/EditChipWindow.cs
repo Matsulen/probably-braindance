@@ -36,7 +36,7 @@ namespace BraindanceExpansion
             bool alive = old?.IsAlive == true;
             bool same = alive && ReferenceEquals(chip, current);
             if (toggle && same) { Close(); return; }
-            Vector2? pos = alive ? old!.Rect.anchoredPosition : (Vector2?)null;
+            var pos = NativeBuilderWindowFocus.ScreenPosition(old);
             Vector2? offset = same && list != null ? list.anchoredPosition : (Vector2?)null;
             CustomUIBuilder ui;
             replacing = alive;
@@ -44,7 +44,7 @@ namespace BraindanceExpansion
             finally { replacing = false; }
             current = chip;
             int token = ++generation;
-            ui.SetSize(640f, 375f).SetDraggable(true).SetCloseOnEscape().OnClose(() =>
+            ui.SetSize(640f, 375f).SetDraggable(true).SetCloseOnEscape(false).OnClose(() =>
             {
                 if (token != generation || replacing) return;
                 list = null;
@@ -83,9 +83,9 @@ namespace BraindanceExpansion
             ui.BeginRow(6f, TextAnchor.MiddleLeft);
             ui.AddButton(ExpansionMod.L("program_chip_all"), () => Run(() => ProgrammableEditChip.ScanAll(chip) > 0, "scanner_activate"));
             ui.End();
-            if (pos.HasValue) ui.SetPosition(pos.Value);
-            else ui.Center();
-            ui.Show();
+            ui.Center().Show();
+            NativeBuilderWindowFocus.RestorePosition(ui.Handle, pos);
+            NativeBuilderWindowFocus.Attach(ui.Handle);
             // Finish this window's native layout before restoring the scroll position.
             if (offset.HasValue && list != null)
             {

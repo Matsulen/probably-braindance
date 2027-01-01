@@ -38,10 +38,15 @@ namespace BraindanceExpansion
             return roll < cut.Item1 ? 0 : roll < cut.Item2 ? 1 : roll < cut.Item3 ? 2 : 3;
         }
 
+        internal static bool FactionCutDue(int day, int last, bool serviceUnlocked, out int first)
+        {
+            first = Balance.Int("supply.cut_faction_first_day", 15, 1, 1000000, "势力代剪最早来访日。");
+            return serviceUnlocked && day >= first && (last <= 0 || (long)day - last >= 2);
+        }
+
         internal static int FactionCutChance(double reputation, int day, int last, bool serviceUnlocked)
         {
-            int first = Balance.Int("supply.cut_faction_first_day", 15, 1, 1000000, "势力代剪最早来访日。");
-            if (!serviceUnlocked || day < first || double.IsNaN(reputation) || (last > 0 && (long)day - last < 2)) return 0;
+            if (!FactionCutDue(day, last, serviceUnlocked, out int first) || double.IsNaN(reputation)) return 0;
             int threshold = Balance.Int("supply.cut_faction_min_reputation", 20, 0, 200, "势力代剪开始出现的声望门槛。");
             if (reputation < threshold) return 0;
             int middle = System.Math.Max(first, Balance.Int("supply.cut_faction_middle_day", 30, 1, 1000000, "势力代剪中期档起始日。"));

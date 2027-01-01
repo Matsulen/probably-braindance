@@ -185,6 +185,8 @@ namespace BraindanceExpansion
             Log = null;
         }
 
+        // Nest inside normal-priority save filters and undo in reverse order.
+        [HarmonyPriority(Priority.Last)]
         private static void Prefix(PlayerStore __instance, out Scope? __state) =>
             __state = PlayerStore.HasInstance && ReferenceEquals(__instance, PlayerStore.Instance)
                 ? BeginNativeSave(__instance) : null;
@@ -236,6 +238,7 @@ namespace BraindanceExpansion
             }
         }
 
+        [HarmonyPriority(Priority.First)]
         private static void Finalizer(PlayerStore __instance, Scope? __state) => __state?.Undo(__instance);
     }
 }

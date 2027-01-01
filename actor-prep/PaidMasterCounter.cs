@@ -44,7 +44,7 @@ namespace BraindanceExpansion
                     media.Destroy();
                     return Delivery.Pending;
                 }
-                TrackPickup(media, shop, collected, storyDelivery);
+                var wasCollected = TrackPickup(media, shop, collected, storyDelivery);
                 ModHelper.SetItemOwnerShip(media, true);
                 // Wilde's card uses the middle of the outside counter. No fallback
                 // to player storage: a blocked story handover remains paid and due.
@@ -52,6 +52,8 @@ namespace BraindanceExpansion
                     ? GraphUtils.TryAcceptAllMid(front, media, 1) == 0 &&
                         ReferenceEquals(media.parentInventory, front) && GeneralHelper.IsItemOwned(media)
                     : TryPlaceOnFront(front, media);
+                // A counter callback can finish pickup before placement returns.
+                if (wasCollected()) return Delivery.Collected;
                 if (placed) return Delivery.Ready;
                 media.Destroy();
                 log?.Log("Paid actor master remains pending: no free ordinary slot on the outside counter.");
@@ -60,7 +62,7 @@ namespace BraindanceExpansion
             finally { transacting = false; }
         }
 
-        private static void TrackPickup(GameItem media, EmporiumEntry shop, Action collected, bool storyDelivery)
+        private static Func<bool> TrackPickup(GameItem media, EmporiumEntry shop, Action collected, bool storyDelivery)
         {
             var playerStore = PlayerStore.Instance;
             var run = playerStore.runID;
@@ -78,6 +80,7 @@ namespace BraindanceExpansion
                 media.onSlotAddItemFunc -= OnMoved;
             }
             media.onSlotAddItemFunc += OnMoved;
+            return () => claimed;
         }
 
         private static bool TryPlaceOnFront(GameInventory front, GameItem item)

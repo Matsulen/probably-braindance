@@ -1,6 +1,7 @@
 #if BRAINDANCE_ACTORS
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 
 namespace BraindanceExpansion
 {
@@ -17,10 +18,25 @@ namespace BraindanceExpansion
         private static readonly Func<StoreClient> UpperFactory = () => Create(true);
         private static bool enabled;
 
+        // Factory registration outlives a run. Remember only rows actually added for this store.
+        private sealed class Forecast
+        {
+            internal (string? Run, int Day) Black, Upper;
+        }
+
+        private static readonly ConditionalWeakTable<PlayerStore, Forecast> forecasts =
+            new ConditionalWeakTable<PlayerStore, Forecast>();
+
+        private static void ClearForecast()
+        {
+            if (PlayerStore.HasInstance) forecasts.Remove(PlayerStore.Instance);
+        }
+
         internal static void Enable()
         {
             if (enabled) return;
             enabled = true;
+            ModHook.OnGameLoadedInit += ClearForecast;
             ModHook.OnGenerateCustomerVeryLate += QueueFallback;
         }
 
@@ -29,6 +45,8 @@ namespace BraindanceExpansion
             if (!enabled) return;
             enabled = false;
             ModHook.OnGenerateCustomerVeryLate -= QueueFallback;
+            ModHook.OnGameLoadedInit -= ClearForecast;
+            ClearForecast();
             var directory = StoreClientListDict.storeClientDict;
             if (directory?.TryGetValue(BlackId, out var b) == true && ReferenceEquals(b, BlackFactory)) directory.Remove(BlackId);
             if (directory?.TryGetValue(UpperId, out var u) == true && ReferenceEquals(u, UpperFactory)) directory.Remove(UpperId);
@@ -73,13 +91,20 @@ namespace BraindanceExpansion
         {
             if (!HasContext()) return;
             int day = StoreStation.GetDayCounter();
-            var manager = PlayerStore.Instance.storeClientManager;
+            var store = PlayerStore.Instance;
+            var manager = store.storeClientManager;
             if (day <= 0 || manager == null || Present(manager) || Last(DecisionDay) == day) return;
             var weights = Weights(day);
             if (weights.Black > 0 && !rows.Exists(r => r.ClientId == BlackId))
+            {
                 rows.Add((BlackId, weights.Black, ""));
+                forecasts.GetOrCreateValue(store).Black = (store.runID, day);
+            }
             if (weights.Upper > 0 && !rows.Exists(r => r.ClientId == UpperId))
+            {
                 rows.Add((UpperId, weights.Upper, ""));
+                forecasts.GetOrCreateValue(store).Upper = (store.runID, day);
+            }
         }
 
         private static void QueueFallback(StoreClientManager manager)
@@ -99,11 +124,7 @@ namespace BraindanceExpansion
             else
             {
                 choice = BuybackRules.PickFactionCut(weights.Black, weights.Upper, Roll(100));
-                // Save the roll, not the transient queue. Reload may restore an unserved
-                // visitor but never changes the chosen route or turns a miss into a hit.
-                Set(QuoteSeed, choice == 0 ? 0 : UnityEngine.Random.Range(1, int.MaxValue));
-                Set(DecisionKey, choice);
-                Set(DecisionDay, day);
+                SaveDecision(day, choice);
             }
             if (choice == 1 && weights.Black > 0 || choice == 2 && weights.Upper > 0)
             {
@@ -118,23 +139,54 @@ namespace BraindanceExpansion
             }
         }
 
+        // Keep one decision and one quote seed even if the transient queue is rebuilt.
+        private static void SaveDecision(int day, int choice)
+        {
+            Set(QuoteSeed, choice == 0 ? 0 : UnityEngine.Random.Range(1, int.MaxValue));
+            Set(DecisionKey, choice);
+            Set(DecisionDay, day);
+        }
+
         private static StoreClient Create(bool upper)
         {
+            var owner = PlayerStore.HasInstance ? PlayerStore.Instance : null;
+            var created = (Run: owner?.runID, Day: StoreStation.GetDayCounter());
+            string id = upper ? UpperId : BlackId;
+            // A later preview must not qualify a blueprint that already existed.
+            bool forecasted = owner != null && forecasts.TryGetValue(owner, out var shown) &&
+                (upper ? shown.Upper : shown.Black) == created;
             var tier = upper ? ActorTier.Upper : ActorTier.Dark;
             string key = upper ? "cut_client_upper" : "cut_client_black";
-            var client = CustomerRoughCut.CreateVisitClient(upper ? UpperId : BlackId,
+            var client = CustomerRoughCut.CreateVisitClient(id,
                 ExpansionMod.L(key + "_name"), ActorPortrait.ForTier(tier),
                 upper ? (Action<StoreClient>)StoreClientFactionSetup.InitUpperLevelCitizen :
                     StoreClientFactionSetup.InitBlackMarket, key + "_offer",
-                _ =>
+                guest =>
                 {
                     int day = StoreStation.GetDayCounter();
+                    if (!enabled || owner == null || !ReferenceEquals(owner, PlayerStore.Instance) ||
+                        !owner.isClientArrived || !ReferenceEquals(owner.currentClientInstance?.GetClientBlueprint(), guest) ||
+                        guest.sourceModId != ExpansionMod.Id || guest.identifier != id ||
+                        day <= 0 || created != (owner.runID, day) || day == Last(BlackVisit) || day == Last(UpperVisit)) return null;
                     string last = upper ? UpperVisit : BlackVisit;
-                    if (!HasContext() || day != Last(DecisionDay) || Last(DecisionKey) != (upper ? 2 : 1) ||
-                        day <= 0 || day == Last(BlackVisit) || day == Last(UpperVisit) ||
-                        BuybackRules.FactionCutChance(Reputation(upper), day, Last(last), ActorAppointments.Unlocked(tier)) <= 0) return null;
+                    int choice = upper ? 2 : 1;
+                    int decisionDay = Last(DecisionDay);
+                    if (decisionDay == day)
+                    {
+                        // A queued visitor keeps the offer if the sign, machine or reputation changes.
+                        if (Last(DecisionKey) != choice ||
+                            !BuybackRules.FactionCutDue(day, Last(last), ActorAppointments.Unlocked(tier), out _)) return null;
+                    }
+                    else
+                    {
+                        // A forecast consumer can queue this factory before Queue runs. Only a real,
+                        // eligible arrival may fill a missing decision. Never retry a miss or switch routes.
+                        if (!forecasted || decisionDay > day || !HasContext() ||
+                            BuybackRules.FactionCutChance(Reputation(upper), day, Last(last), ActorAppointments.Unlocked(tier)) <= 0) return null;
+                    }
                     var source = upper ? ConfirmedThemeCatalog.UpperExclusive() : ConfirmedThemeCatalog.Black();
                     if (source.Length == 0) return null;
+                    if (decisionDay != day) SaveDecision(day, choice);
 
                     var random = new Random(Last(QuoteSeed));
                     var theme = source[random.Next(source.Length)];

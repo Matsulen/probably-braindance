@@ -511,6 +511,7 @@ actor_night_pending,{0} (previous commission pending)
 actor_night_unavailable,{0} (unavailable)
 # 广告代表无法在柜台摆放芯片时的提示
 betterfeel_ad_followup_no_stock,Looks like there’s no room on the counter.
+betterfeel_ad_followup_retry,"Sorry, I can’t put the chips out right now."
 # ========== 成品题材与粗剪芯片 ==========
 # 未完成超梦的原版物品分类标签
 native_bd_unfinished,Unfinished
@@ -1456,3 +1457,4 @@ update_note_body_1.0.11-a,- Fixed an issue that prevented you from selecting pro
 update_note_body_1.0.11-b,- The editor’s manual slot is now on the far right.\n- The editing screen shows the required workload.\n- Fixed the buyer heart position on vertical discs.\n- Replaced chips return to their original spots when possible.\n- You can remove idle chips. The plan updates automatically.\n- Removed the persistent red border around edit chip slots.
 update_note_body_1.0.11-c,"- Fixed editor window overlap and unintended closing of other windows.\n- Fixed chips not returning to their original slots during automatic replacement."
 update_note_body_1.0.12,- Braindance interfaces can now be brought to the front by clicking and moved by dragging their edges.\n- Fixed overlap and unintended closing between custom and vanilla windows.
+update_note_body_1.0.13,- The BetterFeel contact now works better with other mods that change how the phone book is saved.\n- The message shown when ad chips can’t be placed on the counter is now more accurate.\n- Fixed a bug that could make a performer’s braindance master disappear if it was picked up automatically on delivery.\n- Fixed an issue where Upper-Level and Black Market rough-cut clients could leave as soon as they reached the counter.

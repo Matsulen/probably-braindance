@@ -512,6 +512,7 @@ actor_night_pending,{0} (encargo anterior pendiente)
 actor_night_unavailable,{0} (no disponible)
 # 广告代表无法在柜台摆放芯片时的提示
 betterfeel_ad_followup_no_stock,Parece que no hay espacio en el mostrador.
+betterfeel_ad_followup_retry,"Lo siento, ahora no puedo poner los chips en el mostrador."
 # ========== 成品题材与粗剪芯片 ==========
 # 未完成超梦的原版物品分类标签
 native_bd_unfinished,Sin terminar
@@ -1583,3 +1584,4 @@ update_note_body_1.0.11-a,- Se ha corregido un error que impedía seleccionar en
 update_note_body_1.0.11-b,"- La ranura del manual de la editora pasa al extremo derecho.\n- La pantalla de edición muestra la carga de trabajo.\n- Se ha corregido la posición del corazón del comprador en discos verticales.\n- Al cambiar chips, la editora los devuelve a su sitio si es posible.\n- Puedes retirar los chips inactivos. El plan se actualiza solo.\n- Se ha quitado el borde rojo fijo de las ranuras de chips de edición."
 update_note_body_1.0.11-c,"- Corregidos los problemas de superposición y cierre de ventanas del editor.\n- Corregido un fallo que impedía devolver los chips a su sitio al sustituirlos automáticamente."
 update_note_body_1.0.12,- Las interfaces de braindance ahora se pueden traer al frente con un clic y mover arrastrando sus bordes.\n- Corregidos problemas de superposición y cierres involuntarios entre ventanas del mod y del juego base.
+update_note_body_1.0.13,- Mejorada la compatibilidad del contacto de BetterFeel con otros mods que cambian cómo se guardan los contactos telefónicos.\n- El aviso al no poder colocar los chips de publicidad en el mostrador es más preciso.\n- Corregido un fallo que podía hacer desaparecer la cinta maestra de un actor si se recogía automáticamente en el momento de la entrega.\n- Corregido un fallo que hacía que algunos clientes de corte en bruto del nivel superior y del mercado negro se marcharan nada más llegar al mostrador.

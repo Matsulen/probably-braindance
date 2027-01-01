@@ -134,8 +134,9 @@ namespace BraindanceExpansion
             bool opened = false;
             previous.NextDialogue().ResolveOnStart(client.displayName, prices, () =>
             {
-                opened = BetterFeelAdMerchant.OfferStock(client, introductory);
-                return opened ? prices : ExpansionMod.L("betterfeel_ad_followup_no_stock");
+                opened = BetterFeelAdMerchant.OfferStock(client, introductory, out bool counterFull);
+                return opened ? prices : ExpansionMod.L(counterFull
+                    ? "betterfeel_ad_followup_no_stock" : "betterfeel_ad_followup_retry");
             }, last => last.SetEndAction(() =>
             {
                 if (!BetterFeelAdMerchant.IsCurrent(client, out _)) return;

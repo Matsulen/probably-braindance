@@ -511,6 +511,7 @@ actor_night_pending,{0} (poprzednie zlecenie oczekuje na realizację)
 actor_night_unavailable,{0} (niedostępny)
 # 广告代表无法在柜台摆放芯片时的提示
 betterfeel_ad_followup_no_stock,Wygląda na to, że na ladzie nie ma miejsca.
+betterfeel_ad_followup_retry,"Przepraszam, teraz nie mogę wyłożyć czipów."
 # ========== 成品题材与粗剪芯片 ==========
 # 未完成超梦的原版物品分类标签
 native_bd_unfinished,Niedokończony
@@ -1581,3 +1582,4 @@ update_note_body_1.0.11-a,- Naprawiono błąd uniemożliwiający wybór program�
 update_note_body_1.0.11-b,- Gniazdo instrukcji edytora jest teraz po prawej stronie na końcu.\n- Ekran montażu pokazuje nakład pracy.\n- Poprawiono położenie serca kupca na pionowych płytach.\n- Przy wymianie edytor w miarę możliwości odkłada czip na jego miejsce.\n- Możesz wyjąć nieużywane czipy. Plan zaktualizuje się automatycznie.\n- Usunięto stałe czerwone ramki gniazd czipów montażowych.
 update_note_body_1.0.11-c,"- Naprawiono nakładanie się okien edytora i ich niezamierzone zamykanie.\n- Naprawiono odkładanie czipów na poprzednie miejsce przy automatycznej wymianie."
 update_note_body_1.0.12,"- Interfejsy braindance można teraz przenosić na pierwszy plan kliknięciem i przesuwać, przeciągając krawędzie okien.\n- Naprawiono nakładanie się i niezamierzone zamykanie okien moda oraz gry podstawowej."
+update_note_body_1.0.13,"- Poprawiono zgodność wpisu BetterFeel w książce telefonicznej z innymi modami zmieniającymi sposób zapisywania kontaktów.\n- Komunikat wyświetlany, gdy nie uda się wyłożyć czipów reklamowych na ladę, jest teraz dokładniejszy.\n- Naprawiono błąd, przez który taśma główna od wykonawcy mogła zniknąć przy automatycznym odbiorze w chwili dostawy.\n- Naprawiono błąd powodujący, że klienci z Górnej Dzielnicy i czarnego rynku zlecający wstępny montaż czasem odchodzili zaraz po podejściu do lady."

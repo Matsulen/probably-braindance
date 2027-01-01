@@ -60,8 +60,9 @@ namespace BraindanceExpansion
             return true;
         }
 
-        internal static bool OfferStock(StoreClient client, bool introductory)
+        internal static bool OfferStock(StoreClient client, bool introductory, out bool counterFull)
         {
+            counterFull = false;
             if (!IsCurrent(client, out var store) || Day <= 0 || visits.TryGetValue(client, out _) ||
                 !BetterFeelBatchTracking.TryRead(out var state) ||
                 !(introductory ? state.MayQueueIntro(Day) : state.MayQueuePhone(Day))) return false;
@@ -84,8 +85,13 @@ namespace BraindanceExpansion
                     if (item.parentInventory != null || item.unitCount != 1) return false;
                     item.mayStackItemFunc = (first, second) => false;
                     ModHelper.SetItemOwnerShip(item, false);
-                    if (GraphUtils.TryAcceptAll(front, item, 1) != 0 ||
-                        !ReferenceEquals(item.parentInventory, front) || GeneralHelper.IsItemOwned(item)) return false;
+                    if (GraphUtils.TryAcceptAll(front, item, 1) != 0)
+                    {
+                        // These chips each need one cell. A lock can also reject placement.
+                        counterFull = front.inventoryShape != null && !front.HasFreeCell();
+                        return false;
+                    }
+                    if (!ReferenceEquals(item.parentInventory, front) || GeneralHelper.IsItemOwned(item)) return false;
                 }
                 if (visit.Stock.Count != (state.Missing == BetterFeelChips.Both ? 2 : 1)) return false;
                 if (introductory)

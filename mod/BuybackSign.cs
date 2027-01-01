@@ -147,19 +147,29 @@ namespace BraindanceExpansion
         private const string LastVisitKey = "buyback_sign_last_visit_day";
 
         // The forecast also feeds the native quota loop. Only the panel should see our rows.
-        [ThreadStatic] private static bool generatingNormal;
+        private enum NormalRoll { Idle, Started, ReadForecast, Queued }
+        [ThreadStatic] private static NormalRoll normalRoll;
         private static int missedDay = -1;
 
         [HarmonyPatch(typeof(StoreClientManager), "HandleNormalClient")]
         private static class NormalInvitations
         {
-            private static void Prefix(out bool __state)
+            // A replacement prefix can roll the forecast itself and skip the native method.
+            [HarmonyPriority(Priority.First)]
+            private static void Prefix(out NormalRoll __state)
             {
-                __state = generatingNormal;
-                generatingNormal = true;
+                __state = normalRoll;
+                normalRoll = NormalRoll.Started;
             }
 
-            private static void Finalizer(bool __state) => generatingNormal = __state;
+            private static void Postfix(StoreClientManager __instance)
+            {
+                // Without an injection point the existing VeryLate hooks already handle this.
+                if (hasNormalQueueBoundary && normalRoll == NormalRoll.ReadForecast)
+                    QueueAfterNativeSignGuests(__instance);
+            }
+
+            private static void Finalizer(NormalRoll __state) => normalRoll = __state;
             private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
             {
                 var code = instructions.ToList();
@@ -190,6 +200,7 @@ namespace BraindanceExpansion
 
         private static void QueueAfterNativeSignGuests(StoreClientManager manager)
         {
+            normalRoll = NormalRoll.Queued;
             QueueSignGuest(manager);
 #if BRAINDANCE_ACTORS
             FactionRoughCut.Queue(manager);
@@ -231,7 +242,9 @@ namespace BraindanceExpansion
         {
             private static void Postfix(List<(string ClientId, int Chance, string AttractedItemId)> __result)
             {
-                if (!generatingNormal && __result != null)
+                if (__result == null) return;
+                if (normalRoll == NormalRoll.Started) normalRoll = NormalRoll.ReadForecast;
+                if (normalRoll == NormalRoll.Idle)
                 {
                     BuybackRules.AppendForecast(__result, SignChances(forQueue: false));
 #if BRAINDANCE_ACTORS
